@@ -21,4 +21,8 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
+export ReproductionMethod, reproduction_number
+
+include("reproduction_number.jl")
+
 end # module ReproductionNumber

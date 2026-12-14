@@ -32,6 +32,9 @@ pages = [
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
     ],
+    "Explanation" => [
+        "Methods and dimensions" => "explanation/methods-and-dimensions.md",
+    ],
     "Reference" => [
         "Public API" => "lib/public.md",
         "Internal API" => "lib/internals.md",

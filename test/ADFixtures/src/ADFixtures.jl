@@ -28,17 +28,40 @@ function _reference(f, θ, contexts)
     )
 end
 
+# A fixture-only elementwise method, so the skeleton's lift is tested
+# under AD before any real method exists.
+struct Double <: ReproductionMethod end
+ReproductionNumber.reproduction_number(::Double, x::Real) = 2x
+
+# Build a gradient scenario with an optional ForwardDiff reference.
+function _scenario(f, θ, name, with_reference)
+    return DIT.Scenario{:gradient, :out}(
+        f, θ; name = name,
+        res1 = with_reference ? _reference(f, θ, ()) : nothing
+    )
+end
+
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
 The AD gradient scenarios, each a `DIT.Scenario{:gradient, :out}` whose
 `res1` carries a ForwardDiff reference when `with_reference = true`.
-
-The registry starts empty. Each method added to the package adds its
-scenarios here, built with `_reference` for the ForwardDiff gradient.
 """
 function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
-    return DIT.Scenario{:gradient, :out}[]
+    lifted_vector = θ -> sum(abs2, reproduction_number(Double(), θ))
+    lifted_matrix = θ -> sum(
+        abs2, reproduction_number(Double(), reshape(θ, 2, 2))
+    )
+    return [
+        _scenario(
+            lifted_vector, [0.5, 1.0, 1.5], "skeleton: lifted vector",
+            with_reference
+        ),
+        _scenario(
+            lifted_matrix, [0.5, 1.0, 1.5, 2.0], "skeleton: lifted matrix",
+            with_reference
+        ),
+    ]
 end
 
 """

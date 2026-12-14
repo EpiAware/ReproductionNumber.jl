@@ -218,7 +218,9 @@ const TUTORIALS = Pair{String, Any}[]
 const HOW_TO_GUIDES = Pair{String, Any}[]
 
 # Explanation: concept pages, under `docs/src/explanation/`.
-const EXPLANATION = Pair{String, Any}[]
+const EXPLANATION = Pair{String, Any}[
+    "Methods and dimensions" => "methods-and-dimensions.md",
+]
 
 # Reference pages after the generated API pages and Extensions, under
 # `docs/src/reference/`. A `docs/src/refs.bib` adds the generated
