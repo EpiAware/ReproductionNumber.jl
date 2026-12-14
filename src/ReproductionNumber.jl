@@ -17,11 +17,14 @@ module ReproductionNumber
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using ComposableRecurrences: ComposableRecurrences, Recurrence
-using ConvolvedDistributions: pgf
-using Distributions: DiscreteUnivariateDistribution, Gamma,
-    UnivariateDistribution, mean, mgf, params, partype
+using ConvolvedDistributions: ConvolvedDistributions, compound, gl_integrate,
+    pgf
+using Distributions: Distributions, Bernoulli, ContinuousUnivariateDistribution,
+    Dirac, DiscreteUnivariateDistribution, Gamma,
+    UnivariateDistribution, insupport, mean, mgf, params, partype, pdf, var
 using EpiAwareADTools: nondifferentiable
 using LinearAlgebra: dot, eigen
+using Random: AbstractRNG
 using Roots: find_zero
 
 const CR = ComposableRecurrences
@@ -38,6 +41,8 @@ export WallingaTeunis
 export NextGeneration
 export Offspring
 export extinction_probability
+export controlled
+public Controlled
 
 include("reproduction_number.jl")
 include("growth_rate.jl")
@@ -47,5 +52,6 @@ include("wallinga_teunis.jl")
 include("next_generation.jl")
 include("offspring.jl")
 include("extinction.jl")
+include("controlled.jl")
 
 end # module ReproductionNumber

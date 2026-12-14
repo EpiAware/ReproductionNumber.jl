@@ -18,7 +18,7 @@ import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
 using CensoredDistributions: CensoredDistributions
-using Distributions: Gamma, NegativeBinomial, mean
+using Distributions: Beta, Gamma, NegativeBinomial, logpdf, mean
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -209,6 +209,41 @@ function _extinction_scenarios(with_reference)
     ]
 end
 
+# Log R, log k and the logit survival probability of the control scenario.
+const CONTROL0 = [log(2.0), log(0.5), log(0.3 / 0.7)]
+
+# Log a and log b of the Beta law for p in the shared-control scenario.
+const CONTROL_BETA0 = log.([4.0, 2.0])
+
+# The log pmf of a controlled negative binomial at 0 to 3 cases, as offsets
+# from `CONTROL0`, so the scenario is evaluated at zero, where compiled
+# ReverseDiff tapes are recorded.
+function _controlled_scenarios(with_reference)
+    control = function (θ)
+        x = CONTROL0 .+ θ
+        R, k = exp(x[1]), exp(x[2])
+        p = 1 / (1 + exp(-x[3]))
+        law = controlled(NegativeBinomial(k, k / (k + R)), p)
+        return sum(n -> logpdf(law, n), 0:3)
+    end
+    # Extinction under a per-case p ~ Beta(a, b), in (log a, log b) as
+    # offsets from `CONTROL_BETA0`.
+    shared = function (θ)
+        a, b = exp.(CONTROL_BETA0 .+ θ)
+        law = controlled(NegativeBinomial(0.5, 0.5 / 4.5), Beta(a, b))
+        return extinction_probability(law; generations = 20)
+    end
+    return [
+        _scenario(
+            control, zeros(3), "controlled: NegBin logpdf", with_reference
+        ),
+        _scenario(
+            shared, zeros(2), "controlled: extinction with Beta p",
+            with_reference
+        ),
+    ]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
@@ -239,6 +274,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _next_generation_scenarios(with_reference),
         _offspring_scenarios(with_reference),
         _extinction_scenarios(with_reference),
+        _controlled_scenarios(with_reference),
     )
 end
 
