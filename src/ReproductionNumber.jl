@@ -1,7 +1,8 @@
-"""
+@doc raw"""
     ReproductionNumber
 
-A fresh EpiAware package. Replace this skeleton with the package's API.
+Reproduction numbers from growth rates, incidence and offspring data,
+through one entry point with methods selected by dispatch.
 
 # Examples
 
@@ -14,7 +15,7 @@ module ReproductionNumber
 # All genuine module-scope `using`/`import` statements live here, in
 # the main module file, rather than scattered across included files.
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
-                           TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
+    TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 
 # Register the standard EpiAware docstring conventions before any
 # docstrings are defined (see src/docstrings.jl).

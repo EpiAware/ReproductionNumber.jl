@@ -144,7 +144,12 @@ const EXTENSIONS_SINGLE_PAGE = false
 
 # Regexes for URLs to skip during the (full-build) linkcheck, e.g. a page
 # published by a separate workflow that is not yet live.
-const LINKCHECK_IGNORE = Regex[]
+# The repository is private, so its own pages and docs site are not
+# reachable yet. Remove these when the repository is public.
+const LINKCHECK_IGNORE = Regex[
+    r"^https://github\.com/EpiAware/ReproductionNumber\.jl",
+    r"^https://epiaware\.org/ReproductionNumber\.jl",
+]
 
 # README -> index.md link rewrites: `from => to` pairs applied line by line,
 # e.g. rewriting an absolute docs URL to an in-site `@ref`.

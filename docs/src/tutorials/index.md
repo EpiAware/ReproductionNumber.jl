@@ -12,8 +12,10 @@ using ReproductionNumber
 
 ## A first example
 
-_Replace this with a short, runnable example that shows the package's main
-entry point._
+The package is being built against the design in
+[issue #4](https://github.com/EpiAware/ReproductionNumber.jl/issues/4).
+A first example will follow once `reproduction_number` and its first
+method are in place.
 
 ## Where to go next
 

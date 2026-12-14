@@ -28,30 +28,17 @@ function _reference(f, θ, contexts)
     )
 end
 
-"""
+@doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
-The AD gradient scenarios. Each is a `DIT.Scenario{:gradient, :out}` whose
-`res1` carries a ForwardDiff reference when `with_reference = true`. Replace the
-placeholder with the package's own differentiable log densities; group them by
-`category` if the package distinguishes scenario groups (e.g. `:marginal` vs
-`:latent`).
+The AD gradient scenarios, each a `DIT.Scenario{:gradient, :out}` whose
+`res1` carries a ForwardDiff reference when `with_reference = true`.
+
+The registry starts empty. Each method added to the package adds its
+scenarios here, built with `_reference` for the ForwardDiff gradient.
 """
 function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
-    out = DIT.Scenario{:gradient, :out}[]
-    # Placeholder: a plain differentiable function so the harness runs out of
-    # the box. Swap for a real log density, e.g.
-    #   f = (θ, obs) -> sum(x -> logpdf(SomeDist(θ...), x), obs)
-    θ = [1.0, 2.0]
-    f = θ -> sum(abs2, θ)
-    push!(
-        out,
-        DIT.Scenario{:gradient, :out}(
-            f, θ; name = "placeholder sum_squares",
-            res1 = with_reference ? _reference(f, θ, ()) : nothing
-        )
-    )
-    return out
+    return DIT.Scenario{:gradient, :out}[]
 end
 
 """
