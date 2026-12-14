@@ -212,7 +212,10 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # The getting-started sub-group is always placed first. A Literate page is
 # named by its rendered `.md`, and its source is registered above by the same
 # relative path (`"getting-started/first-fit.jl"`).
-const TUTORIALS = Pair{String, Any}[]
+const TUTORIALS = Pair{String, Any}[
+    "Offspring, control and extinction" => "offspring.md",
+    "Fitting an offspring law" => "fitting-an-offspring-law.md",
+]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.
 const HOW_TO_GUIDES = Pair{String, Any}[]

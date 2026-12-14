@@ -31,6 +31,8 @@ pages = [
     "Home" => "index.md",
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
+        "Offspring, control and extinction" => "tutorials/offspring.md",
+        "Fitting an offspring law" => "tutorials/fitting-an-offspring-law.md",
     ],
     "Explanation" => [
         "Methods and dimensions" => "explanation/methods-and-dimensions.md",

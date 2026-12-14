@@ -17,6 +17,7 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
+using Distributions: NegativeBinomial
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -52,7 +53,17 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     lifted_matrix = θ -> sum(
         abs2, reproduction_number(Double(), reshape(θ, 2, 2))
     )
+    # (log R, log k), so every input, including the zero vector the harness
+    # prepares with, gives a valid law.
+    offspring = function (θ)
+        R, k = exp(θ[1]), exp(θ[2])
+        return reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R)))
+    end
     return [
+        _scenario(
+            offspring, log.([2.0, 0.5]), "Offspring: NegBin (log R, log k)",
+            with_reference
+        ),
         _scenario(
             lifted_vector, [0.5, 1.0, 1.5], "skeleton: lifted vector",
             with_reference
