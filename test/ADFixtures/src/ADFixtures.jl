@@ -103,6 +103,25 @@ function _growth_rate_scenarios(with_reference)
     ]
 end
 
+# Rt over 10 days, then the log shape and log scale of a Gamma GT.
+const INCIDENCE0 = [fill(1.2, 5); fill(0.9, 5); log(2.5); log(2.0)]
+
+# Expected incidence from Rt. The parameters are offsets from `INCIDENCE0`,
+# so the scenario is evaluated at zero, where compiled ReverseDiff tapes are
+# recorded.
+function _incidence_scenarios(with_reference)
+    incidence = function (θ)
+        x = INCIDENCE0 .+ θ
+        m = Incidence(Gamma(exp(x[11]), exp(x[12])); lags = 15)
+        return sum(reproduction_number(m, x[1:10]; history = fill(10.0, 15)))
+    end
+    return [
+        _scenario(
+            incidence, zeros(12), "Incidence: Rt and GT", with_reference
+        ),
+    ]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
@@ -127,6 +146,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     return vcat(
         _skeleton_scenarios(with_reference),
         _growth_rate_scenarios(with_reference),
+        _incidence_scenarios(with_reference),
         _offspring_scenarios(with_reference),
     )
 end

@@ -214,6 +214,7 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # relative path (`"getting-started/first-fit.jl"`).
 const TUTORIALS = Pair{String, Any}[
     "R from a growth rate" => "growth-rate.md",
+    "Renewal incidence" => "incidence.md",
     "Offspring, control and extinction" => "offspring.md",
     "Fitting an offspring law" => "fitting-an-offspring-law.md",
 ]

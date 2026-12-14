@@ -29,10 +29,12 @@ include("docstrings.jl")
 
 export ReproductionMethod, reproduction_number
 export GrowthRate, growth_rate
+export Incidence
 export Offspring
 
 include("reproduction_number.jl")
 include("growth_rate.jl")
+include("incidence.jl")
 include("offspring.jl")
 
 end # module ReproductionNumber
