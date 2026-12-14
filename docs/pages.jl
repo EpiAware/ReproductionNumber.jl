@@ -31,6 +31,7 @@ pages = [
     "Home" => "index.md",
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
+        "R from a growth rate" => "tutorials/growth-rate.md",
         "Offspring, control and extinction" => "tutorials/offspring.md",
         "Fitting an offspring law" => "tutorials/fitting-an-offspring-law.md",
     ],

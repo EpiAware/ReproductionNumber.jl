@@ -213,6 +213,7 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # named by its rendered `.md`, and its source is registered above by the same
 # relative path (`"getting-started/first-fit.jl"`).
 const TUTORIALS = Pair{String, Any}[
+    "R from a growth rate" => "growth-rate.md",
     "Offspring, control and extinction" => "offspring.md",
     "Fitting an offspring law" => "fitting-an-offspring-law.md",
 ]

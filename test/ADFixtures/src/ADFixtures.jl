@@ -17,7 +17,8 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
-using Distributions: NegativeBinomial
+using CensoredDistributions: CensoredDistributions
+using Distributions: Gamma, NegativeBinomial
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -42,28 +43,13 @@ function _scenario(f, θ, name, with_reference)
     )
 end
 
-@doc raw"""
-    scenarios(; with_reference = false, category = :marginal)
-
-The AD gradient scenarios, each a `DIT.Scenario{:gradient, :out}` whose
-`res1` carries a ForwardDiff reference when `with_reference = true`.
-"""
-function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
+# The skeleton's lift from a scalar method to vectors and matrices.
+function _skeleton_scenarios(with_reference)
     lifted_vector = θ -> sum(abs2, reproduction_number(Double(), θ))
     lifted_matrix = θ -> sum(
         abs2, reproduction_number(Double(), reshape(θ, 2, 2))
     )
-    # (log R, log k), so every input, including the zero vector the harness
-    # prepares with, gives a valid law.
-    offspring = function (θ)
-        R, k = exp(θ[1]), exp(θ[2])
-        return reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R)))
-    end
     return [
-        _scenario(
-            offspring, log.([2.0, 0.5]), "Offspring: NegBin (log R, log k)",
-            with_reference
-        ),
         _scenario(
             lifted_vector, [0.5, 1.0, 1.5], "skeleton: lifted vector",
             with_reference
@@ -73,6 +59,76 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             with_reference
         ),
     ]
+end
+
+# The growth rate and the log shape and log scale of a Gamma GT.
+const GROWTH0 = [0.1, log(2.5), log(2.0)]
+
+# R from a growth rate. Positive parameters are on the log scale, so every
+# input, including the zero vector the harness prepares with, is valid.
+function _growth_rate_scenarios(with_reference)
+    # (r, log shape, log scale) of a Gamma GT.
+    closed = θ -> reproduction_number(
+        GrowthRate(Gamma(exp(θ[2]), exp(θ[3]))), θ[1]
+    )
+    # The same GT discretised through ComposableRecurrences. The parameters
+    # are offsets from `GROWTH0`, so the scenario is evaluated at zero:
+    # compiled ReverseDiff tapes keep the branches taken where they are
+    # recorded, which the harness does at zero parameters.
+    discretised = function (θ)
+        x = GROWTH0 .+ θ
+        return reproduction_number(
+            GrowthRate(Gamma(exp(x[2]), exp(x[3])); lags = 30), x[1]
+        )
+    end
+    # Daily GT masses from a softmax, then a vector of growth rates.
+    masses = function (θ)
+        w = exp.(θ[2:4])
+        m = GrowthRate(w ./ sum(w))
+        return sum(reproduction_number(m, [θ[1], 2θ[1]]))
+    end
+    return [
+        _scenario(
+            closed, [0.1, log(2.5), log(2.0)], "GrowthRate: closed form",
+            with_reference
+        ),
+        _scenario(
+            discretised, zeros(3),
+            "GrowthRate: discretised GT", with_reference
+        ),
+        _scenario(
+            masses, [0.1, 0.0, 0.5, -0.2], "GrowthRate: GT masses",
+            with_reference
+        ),
+    ]
+end
+
+# R from a negative binomial offspring law in (log R, log k).
+function _offspring_scenarios(with_reference)
+    offspring = function (θ)
+        R, k = exp(θ[1]), exp(θ[2])
+        return reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R)))
+    end
+    return [
+        _scenario(
+            offspring, log.([2.0, 0.5]), "Offspring: NegBin (log R, log k)",
+            with_reference
+        ),
+    ]
+end
+
+@doc raw"""
+    scenarios(; with_reference = false, category = :marginal)
+
+The AD gradient scenarios, each a `DIT.Scenario{:gradient, :out}` whose
+`res1` carries a ForwardDiff reference when `with_reference = true`.
+"""
+function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
+    return vcat(
+        _skeleton_scenarios(with_reference),
+        _growth_rate_scenarios(with_reference),
+        _offspring_scenarios(with_reference),
+    )
 end
 
 """

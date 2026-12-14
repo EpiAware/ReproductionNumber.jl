@@ -16,16 +16,23 @@ module ReproductionNumber
 # the main module file, rather than scattered across included files.
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
-using Distributions: DiscreteUnivariateDistribution, mean
+using ComposableRecurrences: ComposableRecurrences, Recurrence
+using Distributions: DiscreteUnivariateDistribution, UnivariateDistribution,
+    mean, mgf
+using Roots: find_zero
+
+const CR = ComposableRecurrences
 
 # Register the standard EpiAware docstring conventions before any
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
 export ReproductionMethod, reproduction_number
+export GrowthRate, growth_rate
 export Offspring
 
 include("reproduction_number.jl")
+include("growth_rate.jl")
 include("offspring.jl")
 
 end # module ReproductionNumber
