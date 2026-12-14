@@ -265,6 +265,24 @@ function _end_of_outbreak_scenarios(with_reference)
     ]
 end
 
+# Log R and log k of the transmission-share scenario.
+const SHARE0 = log.([2.5, 0.16])
+
+# The share of transmission from the top 20% of cases, in log R and log k
+# as offsets from `SHARE0`, so the scenario is evaluated at zero, where
+# compiled ReverseDiff tapes are recorded.
+function _summaries_scenarios(with_reference)
+    share = function (θ)
+        R, k = exp.(SHARE0 .+ θ)
+        return transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2)
+    end
+    return [
+        _scenario(
+            share, zeros(2), "transmission_share: NegBin", with_reference
+        ),
+    ]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
@@ -297,6 +315,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _extinction_scenarios(with_reference),
         _controlled_scenarios(with_reference),
         _end_of_outbreak_scenarios(with_reference),
+        _summaries_scenarios(with_reference),
     )
 end
 

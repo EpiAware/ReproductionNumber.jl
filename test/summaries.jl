@@ -1,0 +1,101 @@
+@testsnippet HandTrees begin
+    # Index case 1 infects 2 and 3; 2 infects 4 and 5; 3 infects 6. The
+    # stopping rule cut off generation 2, so its cases are open.
+    stopped = (;
+        cases = (;
+            id = 1:6, parent = [0, 1, 1, 2, 2, 3],
+            generation = [0, 1, 1, 2, 2, 2],
+            infection_time = [0.0, 4.0, 5.0, 8.0, 9.0, 10.0],
+            open = [false, false, false, true, true, true],
+        ),
+        contacts = (;),
+    )
+    # A chain that ended on its own: 1 infects 2 and 3, and neither infects
+    # anyone.
+    ended = (;
+        cases = (;
+            id = 1:3, parent = [0, 1, 1], generation = [0, 1, 1],
+            infection_time = [0.0, 4.0, 6.5], open = [false, false, false],
+        ),
+        contacts = (;),
+    )
+end
+
+@testitem "Generations R by generation" setup = [HandTrees] begin
+    @test reproduction_number(Generations(), stopped) == [2.0, 1.5]
+    # The last generation of a chain that ended has R zero.
+    @test reproduction_number(Generations(), ended) == [2.0, 0.0]
+    @test reproduction_number(Generations(), [stopped, ended]) ==
+        [[2.0, 1.5], [2.0, 0.0]]
+end
+
+@testitem "chain_summary and extinction_share" setup = [HandTrees] begin
+    @test chain_summary(stopped) ==
+        (; size = 6, generations = 3, duration = 10.0, extinct = false)
+    @test chain_summary(ended) ==
+        (; size = 3, generations = 2, duration = 6.5, extinct = true)
+    @test extinction_share([stopped, ended, ended, stopped]) == 0.5
+end
+
+@testitem "Empirical transmission and case shares" setup = [HandTrees] begin
+    # Closed cases infect 2, 2 and 1 cases.
+    @test transmission_share(stopped; top = 1 / 3) ≈ 2 / 5
+    @test transmission_share(stopped; top = 0.5) ≈ (2 + 0.5 * 2) / 5
+    @test case_share(stopped; top = 2 / 5) ≈ 1 / 3
+    @test case_share(stopped; top = 3 / 5) ≈ 0.5
+end
+
+@testitem "cluster_share from a tree of several clusters" begin
+    # Clusters of sizes 3, 1 and 2, rooted at cases 1, 4 and 5.
+    cases = (;
+        id = 1:6, parent = [0, 1, 1, 0, 0, 5],
+        generation = [0, 1, 1, 0, 0, 1],
+        infection_time = [0.0, 3, 4, 1, 2, 6], open = falses(6),
+    )
+    tree = (; cases, contacts = (;))
+    @test cluster_share(tree; size = 0) == 1
+    @test cluster_share(tree; size = 1) ≈ 2 / 3
+    @test cluster_share(tree; size = 2) ≈ 1 / 3
+    @test cluster_share(tree; size = 3) == 0
+    # A vector of trees pools their clusters: sizes 3, 1, 2 and 3.
+    single = (;
+        cases = (;
+            id = 1:3, parent = [0, 1, 1], generation = [0, 1, 1],
+            infection_time = [0.0, 4.0, 6.5], open = falses(3),
+        ),
+        contacts = (;),
+    )
+    @test cluster_share([tree, single]; size = 2) ≈ 2 / 4
+end
+
+@testitem "An open last generation decides extinction" setup = [HandTrees] begin
+    closed = (; ended..., cases = (; ended.cases..., open = falses(3)))
+    opened = (; ended..., cases = (; ended.cases..., open = [false, true, true]))
+    @test chain_summary(closed).extinct
+    @test !chain_summary(opened).extinct
+end
+
+@testitem "Negative binomial transmission share by gamma-Poisson quadrature" begin
+    using Distributions, QuadGK
+    R, k = 2.5, 0.16
+    law = NegativeBinomial(k, k / (k + R))
+    # The pmf of the gamma-Poisson mixture, by quadrature over ν.
+    ν = Gamma(k, R / k)
+    pmf(z) = quadgk(v -> pdf(Poisson(v), z) * pdf(ν, v), 0, Inf)[1]
+    zmax = 2000
+    p = [pmf(z) for z in 0:zmax]
+    for top in (0.1, 0.2, 0.5)
+        # Rank cases from the highest offspring count down.
+        share, mass = 0.0, 0.0
+        for z in zmax:-1:0
+            mass >= top && break
+            take = min(p[z + 1], top - mass)
+            share += z * take
+            mass += take
+        end
+        @test transmission_share(law; top = top) ≈ share / R rtol = 1.0e-6
+    end
+    for top in (0.5, 0.8, 0.95)
+        @test transmission_share(law; top = case_share(law; top = top)) ≈ top
+    end
+end
