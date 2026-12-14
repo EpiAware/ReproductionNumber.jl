@@ -17,8 +17,9 @@ module ReproductionNumber
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using ComposableRecurrences: ComposableRecurrences, Recurrence
+using ConvolvedDistributions: pgf
 using Distributions: DiscreteUnivariateDistribution, Gamma,
-    UnivariateDistribution, mean, mgf, params
+    UnivariateDistribution, mean, mgf, params, partype
 using EpiAwareADTools: nondifferentiable
 using LinearAlgebra: dot, eigen
 using Roots: find_zero
@@ -36,6 +37,7 @@ export Cori
 export WallingaTeunis
 export NextGeneration
 export Offspring
+export extinction_probability
 
 include("reproduction_number.jl")
 include("growth_rate.jl")
@@ -44,5 +46,6 @@ include("cori.jl")
 include("wallinga_teunis.jl")
 include("next_generation.jl")
 include("offspring.jl")
+include("extinction.jl")
 
 end # module ReproductionNumber

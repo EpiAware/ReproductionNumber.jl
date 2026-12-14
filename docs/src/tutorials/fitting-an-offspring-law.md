@@ -40,5 +40,9 @@ law = objective_to_distribution(prob, Optim.minimizer(fit))
 reproduction_number(Offspring(), law)
 ```
 
+```@example fitting
+extinction_probability(law; generations = 100)
+```
+
 The same law works with any other function that takes an offspring law.
 Swapping the optimiser for a sampler changes the fit, not this call.

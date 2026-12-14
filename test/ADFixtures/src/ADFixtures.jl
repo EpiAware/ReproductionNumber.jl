@@ -189,6 +189,26 @@ function _next_generation_scenarios(with_reference)
     ]
 end
 
+# Log R and log k of the extinction scenario.
+const EXTINCTION0 = log.([2.0, 0.5])
+
+# Extinction probability of a negative binomial offspring law, in log R and
+# log k as offsets from `EXTINCTION0`, so the scenario is evaluated at zero,
+# where compiled ReverseDiff tapes are recorded.
+function _extinction_scenarios(with_reference)
+    extinction = function (θ)
+        R, k = exp.(EXTINCTION0 .+ θ)
+        law = NegativeBinomial(k, k / (k + R))
+        return extinction_probability(law; generations = 30)
+    end
+    return [
+        _scenario(
+            extinction, zeros(2), "extinction: NegBin (log R, log k)",
+            with_reference
+        ),
+    ]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
@@ -218,6 +238,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _wallinga_teunis_scenarios(with_reference),
         _next_generation_scenarios(with_reference),
         _offspring_scenarios(with_reference),
+        _extinction_scenarios(with_reference),
     )
 end
 
