@@ -140,6 +140,26 @@ function _cori_scenarios(with_reference)
     return [_scenario(cori, zeros(2), "Cori: GT", with_reference)]
 end
 
+# Case onsets for the Wallinga–Teunis scenario, and the log shape and log
+# scale of its Gamma GT.
+const WT_ONSETS = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
+const WT0 = [log(2.5), log(2.0)]
+
+# Wallinga–Teunis R in the GT parameters, as offsets from `WT0` so the
+# scenario is evaluated at zero, where compiled ReverseDiff tapes are
+# recorded. The weights make the summary depend on the parameters, since the
+# plain sum of R does not.
+function _wallinga_teunis_scenarios(with_reference)
+    wt = function (θ)
+        x = WT0 .+ θ
+        m = WallingaTeunis(Gamma(exp(x[1]), exp(x[2])); lags = 15)
+        return sum((1:10) .* reproduction_number(m, WT_ONSETS))
+    end
+    return [
+        _scenario(wt, zeros(2), "WallingaTeunis: GT", with_reference),
+    ]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
@@ -166,6 +186,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _growth_rate_scenarios(with_reference),
         _incidence_scenarios(with_reference),
         _cori_scenarios(with_reference),
+        _wallinga_teunis_scenarios(with_reference),
         _offspring_scenarios(with_reference),
     )
 end

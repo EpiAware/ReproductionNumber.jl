@@ -36,3 +36,31 @@ The columns are the time, the posterior mean and the 95% interval.
 The estimate lags the drop in Rt by about half a window.
 The posteriors are distributions, so take `mean`, `quantile` or `rand` as
 needed.
+
+## Wallinga–Teunis
+
+[`WallingaTeunis`](@ref) works from case onset days.
+We turn the incidence into a line list with one onset day per case.
+
+```@example outbreak
+counts = round.(Int, incidence)
+onsets = reduce(vcat, [fill(t, n) for (t, n) in enumerate(counts)])
+R = reproduction_number(WallingaTeunis(gt; lags = 20), onsets)
+length(R) == length(onsets)
+```
+
+Each case gets its own R.
+The daily Rt is the mean over the cases with onset on each day.
+
+```@example outbreak
+using Statistics
+
+Rt_wt = [mean(R[onsets .== t]) for t in times]
+[times round.(Rt_wt; digits = 2)]
+```
+
+Wallinga–Teunis looks forward: a case's R counts the cases it later
+infected.
+So it leads the change in Rt, where Cori et al. lags it.
+Cases near the end have few later cases to count, so their R is biased
+down.

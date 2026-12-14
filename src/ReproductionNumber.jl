@@ -31,12 +31,14 @@ export ReproductionMethod, reproduction_number
 export GrowthRate, growth_rate
 export Incidence
 export Cori
+export WallingaTeunis
 export Offspring
 
 include("reproduction_number.jl")
 include("growth_rate.jl")
 include("incidence.jl")
 include("cori.jl")
+include("wallinga_teunis.jl")
 include("offspring.jl")
 
 end # module ReproductionNumber
