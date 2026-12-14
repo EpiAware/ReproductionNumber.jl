@@ -37,6 +37,7 @@ pages = [
         "R0 from a compartmental model" => "tutorials/next-generation.md",
         "Offspring, control and extinction" => "tutorials/offspring.md",
         "Fitting an offspring law" => "tutorials/fitting-an-offspring-law.md",
+        "End of an outbreak" => "tutorials/end-of-outbreak.md",
     ],
     "Explanation" => [
         "Methods and dimensions" => "explanation/methods-and-dimensions.md",

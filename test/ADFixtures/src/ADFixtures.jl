@@ -244,6 +244,27 @@ function _controlled_scenarios(with_reference)
     ]
 end
 
+# Onsets for the end-of-outbreak scenario, and the log R, log k, log shape
+# and log scale of its offspring law and generation time.
+const EOO_ONSETS = [0.0, 3.0, 5.0, 5.5, 9.0]
+const EOO0 = log.([1.5, 0.5, 2.5, 2.0])
+
+# The end-of-outbreak probability, as offsets from `EOO0` so the scenario is
+# evaluated at zero, where compiled ReverseDiff tapes are recorded.
+function _end_of_outbreak_scenarios(with_reference)
+    eoo = function (θ)
+        R, k, a, b = exp.(EOO0 .+ θ)
+        law = NegativeBinomial(k, k / (k + R))
+        return end_of_outbreak(law, Gamma(a, b), EOO_ONSETS; at = 14.0)
+    end
+    return [
+        _scenario(
+            eoo, zeros(4), "end_of_outbreak: NegBin and Gamma GT",
+            with_reference
+        ),
+    ]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
@@ -275,6 +296,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _offspring_scenarios(with_reference),
         _extinction_scenarios(with_reference),
         _controlled_scenarios(with_reference),
+        _end_of_outbreak_scenarios(with_reference),
     )
 end
 

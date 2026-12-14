@@ -1,0 +1,28 @@
+# [End of an outbreak](@id end-of-outbreak)
+
+After the last case, an outbreak can be declared over once further cases are
+unlikely.
+[`end_of_outbreak`](@ref) gives the probability that no case after a time is
+infected by the cases so far, from an offspring law and a generation time.
+
+```@example eoo
+using ReproductionNumber, Distributions
+
+R, k = 1.5, 0.5
+law = NegativeBinomial(k, k / (k + R))
+gt = Gamma(2.5, 2.0)
+onsets = [0.0, 3.0, 5.0, 5.5, 9.0]
+days = 10.0:5.0:40.0
+[collect(days) round.(end_of_outbreak(law, gt, onsets; at = collect(days)); digits = 3)]
+```
+
+The probability rises as time passes with no new cases.
+A common rule declares the outbreak over once it passes 0.95.
+
+Overdispersion matters: at the same R, a smaller `k` means more cases infect
+no one, so the outbreak is more likely to be over.
+
+```@example eoo
+[end_of_outbreak(NegativeBinomial(k, k / (k + R)), gt, onsets; at = 20.0)
+    for k in (0.1, 0.5, 10.0)]
+```
