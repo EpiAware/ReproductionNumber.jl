@@ -17,8 +17,8 @@ module ReproductionNumber
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using ComposableRecurrences: ComposableRecurrences, Recurrence
-using Distributions: DiscreteUnivariateDistribution, UnivariateDistribution,
-    mean, mgf
+using Distributions: DiscreteUnivariateDistribution, Gamma,
+    UnivariateDistribution, mean, mgf, params
 using Roots: find_zero
 
 const CR = ComposableRecurrences
@@ -30,11 +30,13 @@ include("docstrings.jl")
 export ReproductionMethod, reproduction_number
 export GrowthRate, growth_rate
 export Incidence
+export Cori
 export Offspring
 
 include("reproduction_number.jl")
 include("growth_rate.jl")
 include("incidence.jl")
+include("cori.jl")
 include("offspring.jl")
 
 end # module ReproductionNumber

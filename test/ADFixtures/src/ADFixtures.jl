@@ -18,7 +18,7 @@ import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
 using CensoredDistributions: CensoredDistributions
-using Distributions: Gamma, NegativeBinomial
+using Distributions: Gamma, NegativeBinomial, mean
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -122,6 +122,24 @@ function _incidence_scenarios(with_reference)
     ]
 end
 
+# Incidence for the Cori scenario, and the log shape and log scale of its
+# Gamma GT.
+const CORI_INCIDENCE = 10.0 .* exp.(0.05 .* (1:12))
+const CORI0 = [log(2.5), log(2.0)]
+
+# Cori posterior means in the GT parameters, as offsets from `CORI0` so the
+# scenario is evaluated at zero, where compiled ReverseDiff tapes are
+# recorded.
+function _cori_scenarios(with_reference)
+    cori = function (θ)
+        x = CORI0 .+ θ
+        m = Cori(Gamma(exp(x[1]), exp(x[2])); window = 4, lags = 15)
+        post = reproduction_number(m, CORI_INCIDENCE; history = fill(8.0, 15))
+        return sum(mean.(post))
+    end
+    return [_scenario(cori, zeros(2), "Cori: GT", with_reference)]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
@@ -147,6 +165,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _skeleton_scenarios(with_reference),
         _growth_rate_scenarios(with_reference),
         _incidence_scenarios(with_reference),
+        _cori_scenarios(with_reference),
         _offspring_scenarios(with_reference),
     )
 end

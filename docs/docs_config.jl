@@ -215,6 +215,7 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 const TUTORIALS = Pair{String, Any}[
     "R from a growth rate" => "growth-rate.md",
     "Renewal incidence" => "incidence.md",
+    "Rt from an outbreak" => "rt-from-an-outbreak.md",
     "Offspring, control and extinction" => "offspring.md",
     "Fitting an offspring law" => "fitting-an-offspring-law.md",
 ]

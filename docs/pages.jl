@@ -33,6 +33,7 @@ pages = [
         "Overview" => "tutorials/index.md",
         "R from a growth rate" => "tutorials/growth-rate.md",
         "Renewal incidence" => "tutorials/incidence.md",
+        "Rt from an outbreak" => "tutorials/rt-from-an-outbreak.md",
         "Offspring, control and extinction" => "tutorials/offspring.md",
         "Fitting an offspring law" => "tutorials/fitting-an-offspring-law.md",
     ],
