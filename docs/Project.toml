@@ -15,6 +15,7 @@ DocumenterCitations = "daee34ce-89f3-4625-b898-19384cb65244"
 DocumenterVitepress = "4710194d-e776-4893-9690-8d956a29c365"
 EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
 Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
+LoweredDistributions = "8539b7eb-0b85-40d0-a8a6-65093c3d0137"
 Optim = "429524aa-4258-5aef-a3af-852621145aeb"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
@@ -23,6 +24,7 @@ ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 ReproductionNumber = {path = ".."}
 ADFixtures = {path = "../test/ADFixtures"}
 CensoredDistributions = {url = "https://github.com/EpiAware/CensoredDistributions.jl", rev = "5d924b0f47fcfa69690f262532bf23dcb0ea57de"}
+LoweredDistributions = {url = "https://github.com/EpiAware/LoweredDistributions.jl", rev = "eda1c358c4809de34e488af186df20e90bc00503"}
 DistributionsInference = {url = "https://github.com/EpiAware/DistributionsInference.jl", rev = "754236237f38b017fbb1aac1fd6489594377b8aa"}
 
 [compat]
@@ -41,5 +43,6 @@ DocumenterCitations = "1"
 DocumenterVitepress = "0.3"
 EpiAwarePackageTools = "0.5"
 Literate = "2"
+LoweredDistributions = "0.2"
 Optim = "2"
 Random = "1"

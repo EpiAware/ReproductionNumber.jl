@@ -34,6 +34,7 @@ pages = [
         "R from a growth rate" => "tutorials/growth-rate.md",
         "Renewal incidence" => "tutorials/incidence.md",
         "Rt from an outbreak" => "tutorials/rt-from-an-outbreak.md",
+        "R0 from a compartmental model" => "tutorials/next-generation.md",
         "Offspring, control and extinction" => "tutorials/offspring.md",
         "Fitting an offspring law" => "tutorials/fitting-an-offspring-law.md",
     ],
@@ -43,6 +44,9 @@ pages = [
     "Reference" => [
         "Public API" => "lib/public.md",
         "Internal API" => "lib/internals.md",
+        "Extensions" => [
+            "LoweredDistributions" => "extensions/lowered-distributions.md",
+        ],
     ],
     "Benchmarks" => [
         "AD comparison" => "benchmarks/ad-comparison.md",

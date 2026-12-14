@@ -11,6 +11,8 @@ Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
 ExplicitImports = "7d51a73a-1435-4ff3-83d9-f097790105c7"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+LoweredDistributions = "8539b7eb-0b85-40d0-a8a6-65093c3d0137"
 Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
 ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 SnoopCompile = "aa65fe97-06da-5843-b5b1-d5d13cad87d2"
@@ -21,6 +23,7 @@ TestItemRunner = "f8b46487-2199-4994-9208-9a1283c18c0a"
 TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 
 [sources]
+LoweredDistributions = {url = "https://github.com/EpiAware/LoweredDistributions.jl", rev = "eda1c358c4809de34e488af186df20e90bc00503"}
 CensoredDistributions = {url = "https://github.com/EpiAware/CensoredDistributions.jl", rev = "5d924b0f47fcfa69690f262532bf23dcb0ea57de"}
 ReproductionNumber = {path = ".."}
 
@@ -37,6 +40,8 @@ Documenter = "1"
 EpiAwarePackageTools = "0.5"
 ExplicitImports = "1.6"
 ForwardDiff = "0.10, 1"
+LinearAlgebra = "1"
+LoweredDistributions = "0.2"
 Pkg = "1"
 SnoopCompile = "3"
 SnoopCompileCore = "3"

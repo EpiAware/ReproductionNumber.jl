@@ -160,6 +160,35 @@ function _wallinga_teunis_scenarios(with_reference)
     ]
 end
 
+# Log rates of the SEIR and two-group next-generation scenarios.
+const SEIR0 = log.([0.5, 0.2, 0.25])
+const GROUPS0 = log.([0.4, 0.1, 0.2, 0.3, 0.25])
+
+# R0 from next-generation matrices, in log rates as offsets from `SEIR0` and
+# `GROUPS0`, so each scenario is evaluated at zero, where compiled
+# ReverseDiff tapes are recorded.
+function _next_generation_scenarios(with_reference)
+    seir = function (θ)
+        β, σ, γ = exp.(SEIR0 .+ θ)
+        F = [zero(β) β; zero(β) zero(β)]
+        V = [σ zero(σ); -σ γ]
+        return reproduction_number(NextGeneration(V), F)
+    end
+    groups = function (θ)
+        x = exp.(GROUPS0 .+ θ)
+        B = [x[1] x[2]; x[3] x[4]]
+        γ = x[5]
+        V = [γ zero(γ); zero(γ) γ]
+        return reproduction_number(NextGeneration(V), B)
+    end
+    return [
+        _scenario(seir, zeros(3), "NextGeneration: SEIR", with_reference),
+        _scenario(
+            groups, zeros(5), "NextGeneration: two groups", with_reference
+        ),
+    ]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
@@ -187,6 +216,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _incidence_scenarios(with_reference),
         _cori_scenarios(with_reference),
         _wallinga_teunis_scenarios(with_reference),
+        _next_generation_scenarios(with_reference),
         _offspring_scenarios(with_reference),
     )
 end

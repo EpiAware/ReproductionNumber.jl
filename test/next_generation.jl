@@ -1,0 +1,62 @@
+@testitem "NextGeneration for SIR and SEIR" begin
+    β, σ, γ = 0.5, 0.2, 0.25
+    @test reproduction_number(NextGeneration(fill(γ, 1, 1)), fill(β, 1, 1)) ≈
+        β / γ
+    F = [0.0 β; 0.0 0.0]
+    V = [σ 0.0; -σ γ]
+    @test reproduction_number(NextGeneration(V), F) ≈ β / γ
+    @inferred reproduction_number(NextGeneration(V), F)
+end
+
+@testitem "NextGeneration gradient for SEIR" begin
+    using ForwardDiff
+    # R0 = β / γ, so the gradient in (β, σ, γ) is (1 / γ, 0, -β / γ^2).
+    function R0(θ)
+        β, σ, γ = θ
+        F = [zero(β) β; zero(β) zero(β)]
+        V = [σ zero(σ); -σ γ]
+        return reproduction_number(NextGeneration(V), F)
+    end
+    β, σ, γ = 0.5, 0.2, 0.25
+    @test ForwardDiff.gradient(R0, [β, σ, γ]) ≈ [1 / γ, 0, -β / γ^2] atol = 1.0e-10
+end
+
+@testitem "NextGeneration for an Erlang infectious period" begin
+    β, mean_period, n = 0.3, 4.0, 3
+    k = n / mean_period
+    # Stages 1 to n of the infectious period, each transmitting at β.
+    F = zeros(n, n)
+    F[1, :] .= β
+    V = [i == j ? k : (i == j + 1 ? -k : 0.0) for i in 1:n, j in 1:n]
+    @test reproduction_number(NextGeneration(V), F) ≈ β * mean_period
+end
+
+@testitem "NextGeneration for two groups" begin
+    using LinearAlgebra
+    B = [0.4 0.1; 0.2 0.3]
+    γ = 0.25
+    tr, dt = sum(diag(B)), det(B)
+    R0 = (tr + sqrt(tr^2 - 4dt)) / 2 / γ
+    @test reproduction_number(NextGeneration(Matrix(γ * I, 2, 2)), B) ≈ R0
+    # Groups that only infect each other give a real dominant eigenvalue.
+    C = [0.0 0.4; 0.1 0.0]
+    @test reproduction_number(NextGeneration(Matrix(γ * I, 2, 2)), C) ≈
+        sqrt(0.4 * 0.1) / γ
+end
+
+@testitem "NextGeneration over time" begin
+    V = [0.2 0.0; -0.2 0.25]
+    Fs = [[0.0 b; 0.0 0.0] for b in (0.25, 0.5, 0.75)]
+    @test reproduction_number(NextGeneration(V), Fs) ≈ [1.0, 2.0, 3.0]
+end
+
+@testitem "NextGeneration from a LoweredDistributions lowering" begin
+    using LoweredDistributions, Distributions
+    β, mean_period, n = 0.3, 4.0, 3
+    chain = lower(Gamma(n, mean_period / n))
+    F = zeros(n, n)
+    F[1, :] .= β
+    m = NextGeneration(chain)
+    @test m.V == -permutedims(LoweredDistributions.subgenerator(chain))
+    @test reproduction_number(m, F) ≈ β * mean_period
+end

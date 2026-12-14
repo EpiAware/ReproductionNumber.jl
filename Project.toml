@@ -7,15 +7,27 @@ version = "0.1.0"
 ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
 DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
+EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Roots = "f2b01f46-fcfa-551c-844a-d8ac1e96c665"
+
+[weakdeps]
+LoweredDistributions = "8539b7eb-0b85-40d0-a8a6-65093c3d0137"
+
+[extensions]
+ReproductionNumberLoweredDistributionsExt = "LoweredDistributions"
 
 [sources]
 ComposableRecurrences = {url = "https://github.com/EpiAware/ComposableRecurrences.jl", rev = "e780614e2eb43de518136723948fb29b0f149e55"}
+EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "0369a684bc7cc733f53a404d01b2ec9d98d24858"}  # pragma: allowlist secret
 
 [compat]
 ComposableRecurrences = "0.2"
 Distributions = "0.25"
 DocStringExtensions = "0.9.5"
+EpiAwareADTools = "0.2.5"
+LinearAlgebra = "1"
+LoweredDistributions = "0.2"
 Roots = "2, 3"
 julia = "1.12"
 

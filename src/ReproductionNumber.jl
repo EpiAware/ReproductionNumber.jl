@@ -19,6 +19,8 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 using ComposableRecurrences: ComposableRecurrences, Recurrence
 using Distributions: DiscreteUnivariateDistribution, Gamma,
     UnivariateDistribution, mean, mgf, params
+using EpiAwareADTools: nondifferentiable
+using LinearAlgebra: dot, eigen
 using Roots: find_zero
 
 const CR = ComposableRecurrences
@@ -32,6 +34,7 @@ export GrowthRate, growth_rate
 export Incidence
 export Cori
 export WallingaTeunis
+export NextGeneration
 export Offspring
 
 include("reproduction_number.jl")
@@ -39,6 +42,7 @@ include("growth_rate.jl")
 include("incidence.jl")
 include("cori.jl")
 include("wallinga_teunis.jl")
+include("next_generation.jl")
 include("offspring.jl")
 
 end # module ReproductionNumber
