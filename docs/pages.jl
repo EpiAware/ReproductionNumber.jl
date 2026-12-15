@@ -41,6 +41,9 @@ pages = [
         "End of an outbreak" => "tutorials/end-of-outbreak.md",
         "Superspreading and transmission trees" => "tutorials/superspreading.md",
     ],
+    "How-to guides" => [
+        "Rt with observation error" => "how-to/observation-error.md",
+    ],
     "Explanation" => [
         "Methods and dimensions" => "explanation/methods-and-dimensions.md",
     ],
