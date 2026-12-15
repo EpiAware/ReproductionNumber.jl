@@ -109,7 +109,8 @@ end
     history = [2.0, 4.0, 6.0]
     I = [5.0, 8.0, 10.0, 6.0]
     prior = Gamma(1.0, 5.0)
-    @test mean(prior) == 5 && std(prior) == 5
+    @test mean(prior) == 5
+    @test std(prior) == 5
     expected = Dict(
         1 => ([6.0, 9.0, 11.0, 7.0], [4.0, 5.4, 6.1, 7.7]),
         3 => ([6.0, 14.0, 24.0, 25.0], [4.0, 9.2, 15.1, 18.8]),

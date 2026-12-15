@@ -12,7 +12,7 @@ We simulate 300 onset gaps.
 
 ```@example fitting-gt
 using ReproductionNumber, GenerationTime, Distributions, Random
-using ReproductionNumber: GrowthRate
+using ReproductionNumber: Case, GrowthRate, Incidence, Instantaneous
 
 Random.seed!(1)
 gt_true = Gamma(2.5, 2.0)
