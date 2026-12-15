@@ -21,8 +21,7 @@ using ConvolvedDistributions: ConvolvedDistributions, compound, gl_integrate,
     pgf
 using Distributions: Distributions, Bernoulli, ContinuousUnivariateDistribution,
     Dirac, DiscreteUnivariateDistribution, Gamma,
-    UnivariateDistribution, insupport, mean, mgf, params, partype, pdf,
-    quantile, var
+    UnivariateDistribution, insupport, mean, mgf, params, partype, pdf, var
 using EpiAwareADTools: cdf_ad_safe, nondifferentiable
 using LinearAlgebra: dot, eigen
 using Random: AbstractRNG
