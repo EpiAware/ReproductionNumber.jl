@@ -141,9 +141,7 @@ end
 _identity(V) = [i == j ? 1.0 : 0.0 for i in axes(V, 1), j in axes(V, 2)]
 
 # The dominant eigenvalue of F x = λ B x at fixed plain vectors x and y.
-# Written with `sum` rather than `dot`: Enzyme forward mode has no batched
-# rule for a `dot` whose result is unused, as when a caller discards λ.
-_eigenvalue(F, B, x, y) = sum(y .* (F * x)) / sum(y .* (B * x))
+_eigenvalue(F, B, x, y) = dot(y, F * x) / dot(y, B * x)
 
 # The plain dominant solution of F x = λ B x: the right vector x with
 # B x = w, the eigenvector of K = F B⁻¹ with entries summing to one, and the
