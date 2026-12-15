@@ -1,4 +1,5 @@
 @testitem "NextGeneration for SIR and SEIR" begin
+    using ReproductionNumber: NextGeneration
     β, σ, γ = 0.5, 0.2, 0.25
     @test reproduction_number(NextGeneration(fill(γ, 1, 1)), fill(β, 1, 1)) ≈
         β / γ
@@ -9,6 +10,7 @@
 end
 
 @testitem "NextGeneration gradient for SEIR" begin
+    using ReproductionNumber: NextGeneration
     using ForwardDiff
     # R0 = β / γ, so the gradient in (β, σ, γ) is (1 / γ, 0, -β / γ^2).
     function R0(θ)
@@ -23,6 +25,7 @@ end
 end
 
 @testitem "NextGeneration for an Erlang infectious period" begin
+    using ReproductionNumber: NextGeneration
     β, mean_period, n = 0.3, 4.0, 3
     k = n / mean_period
     # Stages 1 to n of the infectious period, each transmitting at β.
@@ -33,6 +36,7 @@ end
 end
 
 @testitem "NextGeneration for two groups" begin
+    using ReproductionNumber: NextGeneration
     using LinearAlgebra
     B = [0.4 0.1; 0.2 0.3]
     γ = 0.25
@@ -46,12 +50,14 @@ end
 end
 
 @testitem "NextGeneration over time" begin
+    using ReproductionNumber: NextGeneration
     V = [0.2 0.0; -0.2 0.25]
     Fs = [[0.0 b; 0.0 0.0] for b in (0.25, 0.5, 0.75)]
     @test reproduction_number(NextGeneration(V), Fs) ≈ [1.0, 2.0, 3.0]
 end
 
 @testitem "NextGeneration from a LoweredDistributions lowering" begin
+    using ReproductionNumber: NextGeneration
     using LoweredDistributions, Distributions
     β, mean_period, n = 0.3, 4.0, 3
     chain = lower(Gamma(n, mean_period / n))
@@ -63,6 +69,7 @@ end
 end
 
 @testitem "NextGeneration agrees with the SEIR generation time" begin
+    using ReproductionNumber: GrowthRate, NextGeneration
     using ConvolvedDistributions, Distributions, LinearAlgebra, QuadGK
     β, σ, γ = 0.5, 0.2, 0.25
     F = [0.0 β; 0.0 0.0]

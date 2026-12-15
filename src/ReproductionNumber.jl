@@ -33,18 +33,15 @@ const CR = ComposableRecurrences
 # docstrings are defined (see src/docstrings.jl).
 include("docstrings.jl")
 
-export ReproductionMethod, reproduction_number
-export GrowthRate, growth_rate
-export Incidence
-export Instantaneous, Case
-export NextGeneration
-export Offspring
-export extinction_probability
-export controlled
-public Controlled
-export end_of_outbreak
-export Generations, chain_summary, extinction_share, transmission_share,
-    case_share, cluster_share
+export reproduction_number, growth_rate
+export extinction_probability, controlled, end_of_outbreak
+export chain_summary, extinction_share, transmission_share, case_share,
+    cluster_share
+
+# The method types are public but not exported, so they are written
+# `ReproductionNumber.Instantaneous` or imported by name.
+public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case,
+    NextGeneration, Offspring, Generations, Controlled
 
 include("reproduction_number.jl")
 include("growth_rate.jl")

@@ -29,6 +29,7 @@ We then estimate the time-varying reproduction number back from the cases, with 
 
 ```julia
 using ReproductionNumber, Distributions
+using ReproductionNumber: Incidence, Instantaneous
 
 gt = [0.1, 0.3, 0.3, 0.2, 0.1]  # daily generation-time distribution
 Rt = [fill(1.5, 20); fill(0.8, 20)]

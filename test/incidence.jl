@@ -1,4 +1,5 @@
 @testitem "Incidence equals the direct ComposableRecurrences call" begin
+    using ReproductionNumber: Incidence
     using ComposableRecurrences, CensoredDistributions, Distributions
     gt = Gamma(2.5, 2.0)
     Rt = [fill(1.5, 30); fill(0.8, 30)]
@@ -9,6 +10,7 @@
 end
 
 @testitem "Incidence is flat at Rt = 1 with normalised GT masses" begin
+    using ReproductionNumber: Incidence
     masses = [0.2, 0.5, 0.3]
     y = reproduction_number(
         Incidence(masses), ones(10); history = fill(5.0, 3)
@@ -20,6 +22,7 @@ end
 end
 
 @testitem "Incidence over strata matches each stratum alone" begin
+    using ReproductionNumber: Incidence
     using CensoredDistributions, Distributions
     m = Incidence(Gamma(2.5, 2.0); lags = 20)
     Rt = [fill(1.5, 30); fill(0.8, 30)]

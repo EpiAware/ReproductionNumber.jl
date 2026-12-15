@@ -10,6 +10,7 @@ This page measures that from an offspring law, and summarises observed or simula
 
 ```@example spread
 using ReproductionNumber, Distributions
+using ReproductionNumber: Generations
 
 R = 2.5
 laws = [NegativeBinomial(k, k / (k + R)) for k in (0.16, 1.0, 10.0)]

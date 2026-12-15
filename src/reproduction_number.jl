@@ -33,6 +33,8 @@ methods itself, and these take precedence over the lift.
 ```jldoctest
 julia> using ReproductionNumber
 
+julia> using ReproductionNumber: ReproductionMethod
+
 julia> struct Double <: ReproductionMethod end
 
 julia> ReproductionNumber.reproduction_number(::Double, x::Real) = 2x;

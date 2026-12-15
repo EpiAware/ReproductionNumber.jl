@@ -1,5 +1,6 @@
 @testsnippet DoubleMethod begin
     using ReproductionNumber
+    using ReproductionNumber: ReproductionMethod
     struct Double <: ReproductionMethod end
     ReproductionNumber.reproduction_number(::Double, x::Real) = 2x
     struct Unknown <: ReproductionMethod end

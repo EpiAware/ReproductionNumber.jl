@@ -5,6 +5,7 @@ The stages of the lowering are the infected compartments, and ``V = -S^\top`` fo
 
 ```@example lowered
 using ReproductionNumber, LoweredDistributions, Distributions
+using ReproductionNumber: NextGeneration
 
 chain = lower(Gamma(3.0, 4.0 / 3.0))
 β = 0.3

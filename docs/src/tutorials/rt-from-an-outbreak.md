@@ -10,6 +10,7 @@ We simulate incidence with the renewal forward map, so the true Rt is known.
 
 ```@example outbreak
 using ReproductionNumber, CensoredDistributions, Distributions
+using ReproductionNumber: Case, Incidence, Instantaneous
 
 gt = Gamma(2.5, 2.0)
 Rt = [fill(1.5, 25); fill(0.8, 25)]

@@ -7,6 +7,7 @@ The renewal equation gives the expected incidence from a reproduction number ove
 
 ```@example incidence
 using ReproductionNumber, CensoredDistributions, Distributions
+using ReproductionNumber: Incidence
 
 gt = Gamma(2.5, 2.0)
 Rt = [fill(1.5, 30); fill(0.8, 30)]

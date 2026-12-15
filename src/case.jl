@@ -36,6 +36,8 @@ incidence = [count(==(t), onsets) for t in first_day:last_day]
 ```jldoctest
 julia> using ReproductionNumber
 
+julia> using ReproductionNumber: Case
+
 julia> m = Case([0.5, 0.5]);
 
 julia> reproduction_number(m, [1.0, 1.0, 1.0]; history = [0.0, 0.0])

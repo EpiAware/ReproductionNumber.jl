@@ -15,6 +15,7 @@
 end
 
 @testitem "Instantaneous matches a loop implementation" setup = [LoopReference] begin
+    using ReproductionNumber: Instantaneous
     w = [0.1, 0.3, 0.4, 0.2]
     I = [12.0, 15, 20, 18, 25, 30, 28, 35, 33, 40]
     history = [5.0, 7, 8, 10]
@@ -43,6 +44,7 @@ end
 end
 
 @testitem "Instantaneous posterior mean tends to 1 at constant incidence" begin
+    using ReproductionNumber: Instantaneous
     using Distributions
     w = [0.2, 0.5, 0.3]
     post = reproduction_number(
@@ -52,6 +54,7 @@ end
 end
 
 @testitem "Instantaneous over strata matches each stratum alone" begin
+    using ReproductionNumber: Instantaneous
     using CensoredDistributions, Distributions
     m = Instantaneous(Gamma(2.5, 2.0); window = 7, lags = 20)
     I1 = 10.0 .* exp.(0.05 .* (1:30))
@@ -67,10 +70,12 @@ end
 end
 
 @testitem "Instantaneous checks its window" begin
+    using ReproductionNumber: Instantaneous
     @test_throws ArgumentError Instantaneous([0.5, 0.5]; window = 0)
 end
 
 @testitem "Instantaneous uses each day alone by default" begin
+    using ReproductionNumber: Instantaneous
     using Distributions
     w = [0.2, 0.5, 0.3]
     I = [10.0, 30, 5, 20]
@@ -85,6 +90,7 @@ end
 end
 
 @testitem "Instantaneous matches a hand-worked posterior" begin
+    using ReproductionNumber: Instantaneous
     using Distributions
     # GT masses 0.2, 0.5, 0.3 on lags 1 to 3; history 2, 4, 6 (6 the day
     # before day 1); incidence 5, 8, 10, 6; the EpiEstim-style prior with

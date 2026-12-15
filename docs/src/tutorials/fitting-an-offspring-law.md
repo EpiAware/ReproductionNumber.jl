@@ -10,6 +10,7 @@ We simulate the number of secondary cases of 200 index cases.
 
 ```@example fitting
 using ReproductionNumber, Distributions, Random
+using ReproductionNumber: Offspring
 
 Random.seed!(1)
 R, k = 1.6, 0.3

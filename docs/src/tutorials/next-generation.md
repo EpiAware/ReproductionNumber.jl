@@ -11,6 +11,7 @@ New infections enter E at rate ``\beta`` per infectious person, E moves to I at 
 
 ```@example ngm
 using ReproductionNumber
+using ReproductionNumber: NextGeneration
 
 β, σ, γ = 0.5, 0.2, 0.25
 F = [0.0 β; 0.0 0.0]

@@ -9,6 +9,7 @@ For a GT with moment generating function ``M``, the Euler–Lotka equation gives
 
 ```@example growth
 using ReproductionNumber, Distributions
+using ReproductionNumber: GrowthRate
 
 gt = Gamma(2.5, 2.0)
 reproduction_number(GrowthRate(gt), 0.1)

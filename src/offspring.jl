@@ -16,6 +16,8 @@ or built with another transform.
 ```jldoctest
 julia> using ReproductionNumber, Distributions
 
+julia> using ReproductionNumber: Offspring
+
 julia> R, k = 2.0, 0.5;
 
 julia> reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R)))

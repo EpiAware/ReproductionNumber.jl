@@ -22,6 +22,7 @@
 end
 
 @testitem "Generations R by generation" setup = [HandTrees] begin
+    using ReproductionNumber: Generations
     @test reproduction_number(Generations(), stopped) == [2.0, 1.5]
     # The last generation of a chain that ended has R zero.
     @test reproduction_number(Generations(), ended) == [2.0, 0.0]

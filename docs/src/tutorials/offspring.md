@@ -11,6 +11,7 @@ A negative binomial law with mean `R` and dispersion `k` is a common choice.
 
 ```@example offspring
 using ReproductionNumber, Distributions
+using ReproductionNumber: Offspring
 
 R, k = 2.0, 0.5
 law = NegativeBinomial(k, k / (k + R))
