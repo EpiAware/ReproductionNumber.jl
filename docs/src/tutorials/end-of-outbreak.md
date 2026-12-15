@@ -23,3 +23,28 @@ Overdispersion matters: at the same R, a smaller `k` means more cases infect no 
 [end_of_outbreak(NegativeBinomial(k, k / (k + R)), gt, onsets; at = 20.0)
     for k in (0.1, 0.5, 10.0)]
 ```
+
+The probability rises with the days since the last case, faster for smaller `k`.
+
+```@example eoo
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+at = collect(9.0:0.5:40.0)
+df = reduce(vcat, [
+    DataFrame(
+        days = at .- 9.0, k = string(kk),
+        p = end_of_outbreak(
+            NegativeBinomial(kk, kk / (kk + R)), gt, onsets; at = at
+        ),
+    ) for kk in (0.1, 0.5, 10.0)
+])
+draw(
+    data(df) *
+        mapping(
+        :days => "Days since the last case",
+        :p => "Probability the outbreak is over", color = :k
+    ) *
+        visual(Lines, linewidth = 2)
+)
+```

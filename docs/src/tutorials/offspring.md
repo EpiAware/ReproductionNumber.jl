@@ -46,6 +46,30 @@ Heavier overdispersion, a smaller `k` at the same `R`, makes extinction more lik
     for k in (0.1, 0.5, 2.0, 10.0)]
 ```
 
+Across R, extinction is certain up to R = 1 and then falls, more slowly for small `k`.
+
+```@example offspring
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+Rs = collect(range(0.5, 4.0; length = 36))
+df = reduce(vcat, [
+    DataFrame(
+        R = Rs, k = string(kk),
+        extinction = [
+            extinction_probability(
+                    NegativeBinomial(kk, kk / (kk + r)); generations = 200
+                ) for r in Rs
+        ],
+    ) for kk in (0.1, 0.5, 2.0, 10.0)
+])
+draw(
+    data(df) *
+        mapping(:R, :extinction => "Extinction probability", color = :k) *
+        visual(Lines, linewidth = 2)
+)
+```
+
 ## Control
 
 An intervention that stops each transmission with some probability thins the offspring law.

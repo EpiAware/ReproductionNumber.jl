@@ -32,6 +32,25 @@ y = reproduction_number(Incidence(gt; lags = 20), Rm; history = history)
 size(y)
 ```
 
+```@example incidence
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+df = DataFrame(
+    day = repeat(1:size(y, 2); outer = 2),
+    infections = vec(permutedims(y)),
+    stratum = repeat(["1", "2"]; inner = size(y, 2)),
+)
+draw(
+    data(df) *
+        mapping(
+        :day => "Day", :infections => "Expected infections",
+        color = :stratum => "Stratum"
+    ) *
+        visual(Lines, linewidth = 2)
+)
+```
+
 Pass a `coupling` matrix to `Incidence` to mix strata, as in ComposableRecurrences' `Recurrence`.
 
 Estimating Rt from observed incidence is not part of this package.

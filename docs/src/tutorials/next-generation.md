@@ -45,3 +45,18 @@ reproduction_number(NextGeneration(V), Fs)
 ```
 
 The result is differentiable in ``F`` and ``V`` on every AD backend the package tests.
+
+R0 grows linearly with the transmission rate.
+
+```@example ngm
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+βs = collect(range(0.1, 1.0; length = 50))
+R0 = reproduction_number(NextGeneration(V), [[0.0 b; 0.0 0.0] for b in βs])
+df = DataFrame(beta = βs, R0 = R0)
+draw(
+    data(df) * mapping(:beta => "Transmission rate β", :R0 => "R0") *
+        visual(Lines, linewidth = 2)
+)
+```
