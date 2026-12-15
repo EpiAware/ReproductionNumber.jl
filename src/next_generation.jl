@@ -89,3 +89,92 @@ end
 
 # The same on plain values, held out of differentiation.
 const _dominant_vectors = nondifferentiable(_perron_vectors)
+
+@doc raw"""
+The dominant eigenvalue and eigenvectors of a next-generation matrix.
+
+For new-infection rates ``F``, transitions ``V`` and a growth rate ``r``,
+this is the dominant eigenvalue ``\lambda`` of ``K = F (rI + V)^{-1}`` with
+its right eigenvector ``w`` and left eigenvector ``u``,
+normalised so that ``\sum_i w_i = 1`` and ``u^\top w = 1``.
+At ``r = 0``, ``\lambda`` is ``R_0``, ``w`` is the mix of new infections
+across the infected stages, and ``u`` their reproductive values.
+
+The derivatives of all three are exact on every AD backend.
+The eigenproblem ``F x = \lambda (rI + V) x`` is solved on plain values,
+then one Newton step on its equations is taken from that solution with the
+Jacobian held at its plain value.
+The step leaves the values unchanged, and by the implicit function theorem
+its derivative is that of the eigenvalue and eigenvectors.
+It needs only products of plain matrices with the inputs, not a solve
+on differentiated matrices.
+
+# Arguments
+
+  - `F`: the new-infection rates into the infected stages.
+  - `V`: the transitions between and out of the infected stages.
+
+# Keyword Arguments
+
+  - `r`: the growth rate, zero by default.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> β, σ, γ = 0.5, 0.2, 0.25;
+
+julia> F = [0.0 β; 0.0 0.0]; V = [σ 0.0; -σ γ];
+
+julia> λ, w, u = ReproductionNumber.next_generation_eigen(F, V);
+
+julia> λ ≈ β / γ
+true
+
+julia> w ≈ [1.0, 0.0]
+true
+```
+"""
+function next_generation_eigen(
+        F::AbstractMatrix{<:Real}, V::AbstractMatrix{<:Real}; r::Real = 0
+    )
+    B = V .+ r .* _identity(V)
+    x0, λ0, y0, Jx, Jy = _eigen_solution(F, B)
+
+    # Right vector and eigenvalue: (F - λB) x = 0 with 1'Bx = 1.
+    Gx = vcat((F - λ0 .* B) * x0, sum(B * x0) - 1)
+    step = Jx * Gx
+    x = x0 .- step[1:(end - 1)]
+    λ = λ0 - step[end]
+    w = B * x
+
+    # Left vector: (F - λB)'y = 0 with y'w = 1.
+    Gy = vcat(permutedims(F - λ0 .* B) * y0, dot(y0, w) - 1)
+    u = y0 .- (Jy * Gy)[1:(end - 1)]
+    return λ, w, u
+end
+
+# A plain identity matrix the size of V.
+_identity(V) = [i == j ? 1.0 : 0.0 for i in axes(V, 1), j in axes(V, 2)]
+
+# The plain dominant solution of F x = λ B x and its left counterpart, with
+# the inverse Jacobians of the Newton steps in `next_generation_eigen`.
+function _eigen_pair(F, B)
+    K = F / B
+    eK = eigen(K)
+    i = argmax(real.(eK.values))
+    λ = real(eK.values[i])
+    w = real.(eK.vectors[:, i])
+    w = w ./ sum(w)
+    eL = eigen(permutedims(K))
+    u = real.(eL.vectors[:, argmax(real.(eL.values))])
+    u = u ./ dot(u, w)
+    x = B \ w
+    A = F - λ .* B
+    Jx = inv([A -(B * x); permutedims(permutedims(B) * ones(size(B, 1))) 0])
+    Jy = inv([permutedims(A) -(permutedims(B) * u); permutedims(w) 0])
+    return x, λ, u, Jx, Jy
+end
+
+const _eigen_solution = nondifferentiable(_eigen_pair)
