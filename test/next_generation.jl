@@ -61,3 +61,25 @@ end
     @test m.V == -permutedims(LoweredDistributions.subgenerator(chain))
     @test reproduction_number(m, F) ≈ β * mean_period
 end
+
+@testitem "NextGeneration agrees with the SEIR generation time" begin
+    using ConvolvedDistributions, Distributions, LinearAlgebra, QuadGK
+    β, σ, γ = 0.5, 0.2, 0.25
+    F = [0.0 β; 0.0 0.0]
+    V = [σ 0.0; -σ γ]
+    R0 = reproduction_number(NextGeneration(V), F)
+    # A case infects at rate β while in I, so its infectiousness at age τ is
+    # β times the I entry of exp(-V τ) from E. Its integral is R0, and
+    # divided by R0 it is the generation-time density, Exp(σ) + Exp(γ).
+    kernel(τ) = β * exp(-V * τ)[2, 1]
+    @test quadgk(kernel, 0, Inf)[1] ≈ R0
+    gt = convolved(Exponential(1 / σ), Exponential(1 / γ))
+    for τ in (0.5, 3.0, 10.0)
+        @test kernel(τ) ≈ R0 * pdf(gt, τ)
+    end
+    # The Jacobian of the infected compartments, F - V, grows at rate r,
+    # which solves the Euler–Lotka equation R0 E[exp(-r T)] = 1.
+    r = maximum(real, eigvals(F - V))
+    @test R0 * mgf(gt, -r) ≈ 1
+    @test growth_rate(GrowthRate(gt), R0) ≈ r
+end
