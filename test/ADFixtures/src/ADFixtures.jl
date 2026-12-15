@@ -12,7 +12,8 @@
 # https://github.com/EpiAware/EpiAwareADTools.jl.
 module ADFixtures
 
-using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake, AutoMooncakeForward
+using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
+    AutoMooncakeForward
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
@@ -287,7 +288,8 @@ end
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
         R, k = exp(θ[1]), exp(θ[2])
-        return reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R)))
+        law = NegativeBinomial(k, k / (k + R))
+        return reproduction_number(Offspring(), law)
     end
     return [
         _scenario(
@@ -319,7 +321,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     )
 end
 
-"""
+@doc raw"""
     backends()
 
 The AD backends to test, as `(; name, backend)` named tuples. Seeded to match
@@ -330,8 +332,11 @@ supports.
 function backends()
     return [
         (name = "ForwardDiff", backend = AutoForwardDiff()),
-        (name = "ReverseDiff (tape)", backend = AutoReverseDiff(compile = false)),
-        (name = "ReverseDiff (compiled)", backend = AutoReverseDiff(compile = true)),
+        (name = "ReverseDiff (tape)", backend = AutoReverseDiff()),
+        (
+            name = "ReverseDiff (compiled)",
+            backend = AutoReverseDiff(compile = true),
+        ),
         (name = "Enzyme forward", backend = AutoEnzyme(mode = Enzyme.Forward)),
         (name = "Enzyme reverse", backend = AutoEnzyme(mode = Enzyme.Reverse)),
         (name = "Mooncake reverse", backend = AutoMooncake(config = nothing)),

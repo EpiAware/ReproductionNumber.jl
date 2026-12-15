@@ -5,9 +5,9 @@
 module ReproductionNumberLoweredDistributionsExt
 
 using ReproductionNumber: ReproductionNumber, NextGeneration
-using LoweredDistributions: LoweredDistributions, subgenerator
+using LoweredDistributions: AbstractLowering, subgenerator
 
-function ReproductionNumber.NextGeneration(m::LoweredDistributions.AbstractLowering)
+function ReproductionNumber.NextGeneration(m::AbstractLowering)
     return NextGeneration(-permutedims(subgenerator(m)))
 end
 
