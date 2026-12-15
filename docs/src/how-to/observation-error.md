@@ -45,7 +45,21 @@ logpdf(d, counts)
 ```
 
 A matrix of Rt, strata by time, gives a matrix of expected counts and a matrix-variate product law.
-Per-stratum ascertainment is a `gain` vector, or a ComposableRecurrences `PerStratum` kernel for per-stratum delays.
+`gain` follows the shape of the infections, so a vector is ascertainment over time and a strata-by-time matrix gives each stratum its own.
+A ComposableRecurrences `PerStratum` kernel gives each stratum its own delay.
+
+```@example obs
+Rt2 = permutedims([Rt 0.9 .* Rt])
+infections2 = reproduction_number(
+    Incidence(gt; lags = 20), Rt2; history = fill(20.0, 2, 20)
+)
+expected2 = Convolution(delay)(
+    infections2; history = fill(20.0, 2, 14),
+    gain = repeat([0.3, 0.5], 1, length(Rt))
+)
+d2 = product_distribution([NegativeBinomial(k, k / (k + μ)) for μ in expected2])
+size(expected2), size(d2)
+```
 
 ```@example obs
 using CairoMakie, AlgebraOfGraphics, DataFramesMeta
@@ -86,4 +100,4 @@ A worked fit is pending three DistributionsInference issues:
 - [DistributionsInference.jl#200](https://github.com/EpiAware/DistributionsInference.jl/issues/200): an example of a random-walk prior through `extra_logprior`.
 
 A negative binomial count law needs only Distributions.
-Fitting its dispersion `k` as well uses DistributionsInference's `NegBin(R, k)`.
+Its mean comes from the model, so fitting its dispersion `k` as well adds one scalar parameter to the log-likelihood.
