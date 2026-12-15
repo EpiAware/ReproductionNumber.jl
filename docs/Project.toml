@@ -15,6 +15,7 @@ Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 DocumenterCitations = "daee34ce-89f3-4625-b898-19384cb65244"
 DocumenterVitepress = "4710194d-e776-4893-9690-8d956a29c365"
 EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
+GenerationTime = "f8b1f485-f988-42a9-b2c2-a7033dd19341"
 Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
 LoweredDistributions = "8539b7eb-0b85-40d0-a8a6-65093c3d0137"
 Optim = "429524aa-4258-5aef-a3af-852621145aeb"
@@ -29,6 +30,7 @@ CensoredDistributions = {url = "https://github.com/EpiAware/CensoredDistribution
 LoweredDistributions = {url = "https://github.com/EpiAware/LoweredDistributions.jl", rev = "eda1c358c4809de34e488af186df20e90bc00503"}
 ComposedDistributions = {url = "https://github.com/EpiAware/ComposedDistributions.jl", rev = "6660dc1757d7eed1557bad48252e3bf19f5ab753"}
 DistributionsInference = {url = "https://github.com/EpiAware/DistributionsInference.jl", rev = "754236237f38b017fbb1aac1fd6489594377b8aa"}
+GenerationTime = {url = "https://github.com/EpiAware/GenerationTime.jl", rev = "7a991d044be1d9abf243bad45e7fb33d9c6bb41b"}
 
 [compat]
 AlgebraOfGraphics = "0.13.2"
@@ -46,6 +48,7 @@ Documenter = "1"
 DocumenterCitations = "1"
 DocumenterVitepress = "0.3"
 EpiAwarePackageTools = "0.6"
+GenerationTime = "0.1"
 Literate = "2"
 LoweredDistributions = "0.2"
 Optim = "2"
