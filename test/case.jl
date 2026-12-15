@@ -1,17 +1,16 @@
-@testitem "Case infector probabilities" begin
-    w = [0.1, 0.4, 0.3, 0.2]
-    onsets = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
-    R = reproduction_number(Case(w), onsets)
-    @test length(R) == length(onsets)
-    # Every case but the index case has a possible infector, so each of
-    # their rows sums to one and R sums to their number.
-    @test sum(R) ≈ length(onsets) - 1
-    @inferred reproduction_number(Case(w), onsets)
+@testitem "Case matches a hand calculation" begin
+    # Lags 1 and 2 with mass 1/2 each, one case a day and none before:
+    # the pressure is 0, 1/2, 1, so the day-1 case infected both later
+    # cases with probabilities 1 and 1/2, and the day-2 case the other 1/2.
+    m = Case([0.5, 0.5])
+    @test reproduction_number(m, [1.0, 1.0, 1.0]; history = [0.0, 0.0]) ≈
+        [1.5, 0.5, 0.0]
+    @inferred reproduction_number(m, [1.0, 1.0, 1.0]; history = [0.0, 0.0])
 end
 
-@testitem "Case matches the pairwise formula" begin
+@testitem "Case matches the pairwise formula on a line list" begin
     w = [0.1, 0.4, 0.3, 0.2]
-    onsets = [0, 1, 1, 3, 4, 9]
+    onsets = [0, 1, 1, 3, 4, 9, 9, 10]
     n, L = length(onsets), length(w)
     mass(d) = 1 <= d <= L ? w[d] : 0.0
     p = zeros(n, n)
@@ -23,16 +22,49 @@ end
             p[i, j] = mass(onsets[i] - onsets[j]) / total
         end
     end
-    @test reproduction_number(Case(w), onsets) ≈ vec(sum(p; dims = 1))
-    # The last case has no infector within the GT lags.
-    @test sum(p[end, :]) == 0
+    pairwise = vec(sum(p; dims = 1))
+    incidence = [Float64(count(==(t), onsets)) for t in 0:10]
+    R = reproduction_number(Case(w), incidence; history = zeros(4))
+    @test R[onsets .+ 1] ≈ pairwise
 end
 
-@testitem "Case from a continuous GT" begin
-    using ComposableRecurrences, CensoredDistributions, Distributions
-    gt = Gamma(2.5, 2.0)
+@testitem "Case cases with no possible infector add nothing" begin
+    # The day-6 case has no case within two days before it, so it adds
+    # nothing to the R of days 4 and 5, which would otherwise be 1/2.
+    m = Case([0.5, 0.5])
+    R = reproduction_number(m, [1.0, 0, 0, 0, 0, 1]; history = zeros(2))
+    @test R == zeros(6)
+end
+
+@testitem "Case over strata matches each stratum alone" begin
+    m = Case([0.2, 0.5, 0.3])
+    I = [1.0 4 2 0 3; 2 0 0 5 1]
+    H = [1.0 1 1; 0 0 0]
+    R = reproduction_number(m, I; history = H)
+    @test size(R) == size(I)
+    for i in 1:2
+        @test R[i, :] ≈ reproduction_number(m, I[i, :]; history = H[i, :])
+    end
+end
+
+@testitem "Case aligns a continuous GT on lags from 1" begin
+    using CensoredDistributions, Distributions
+    # A GT of exactly 2 days puts all its mass on lag 2.
+    gt = Dirac(2.0)
+    m = Case(gt; lags = 5)
+    incidence = [1.0, 0.0, 1.0]
+    R = reproduction_number(m, incidence; history = zeros(5))
+    # Only the day-1 case can infect the day-3 case, so it gets all of it.
+    @test R ≈ [1.0, 0.0, 0.0]
+end
+
+@testitem "Case index-case R from a Gamma GT" begin
+    using CensoredDistributions, Distributions
+    # The value with the GT masses on lags 1, 2, …, checked independently
+    # in review; a one-day shift gives 3.918.
     onsets = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
-    m = Case(gt; lags = 20)
-    @test m.masses == ComposableRecurrences.delay_masses(gt, 20)
-    @test sum(reproduction_number(m, onsets)) ≈ length(onsets) - 1
+    incidence = [Float64(count(==(t), onsets)) for t in 0:9]
+    m = Case(Gamma(2.5, 2.0); lags = 20)
+    R = reproduction_number(m, incidence; history = zeros(19))
+    @test R[1] ≈ 3.061 atol = 1.0e-3
 end
