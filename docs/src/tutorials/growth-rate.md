@@ -1,7 +1,7 @@
 # [R from a growth rate](@id growth-rate)
 
 An epidemic that grows at rate ``r`` per day has a reproduction number set by the generation time (GT).
-[`GrowthRate`](@ref) maps between the two.
+[`GrowthRate`](@ref ReproductionNumber.GrowthRate) maps between the two.
 
 ## The closed form
 

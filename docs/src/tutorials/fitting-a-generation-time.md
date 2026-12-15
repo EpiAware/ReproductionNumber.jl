@@ -1,7 +1,7 @@
 # [From a fitted generation time to R](@id fitting-gt)
 
 ReproductionNumber does no fitting.
-This demo fits a generation time to serial intervals with GenerationTime and DistributionsInference, then passes the fitted generation time to [`GrowthRate`](@ref).
+This demo fits a generation time to serial intervals with GenerationTime and DistributionsInference, then passes the fitted generation time to [`GrowthRate`](@ref ReproductionNumber.GrowthRate).
 Both are docs dependencies only.
 
 ## Serial intervals

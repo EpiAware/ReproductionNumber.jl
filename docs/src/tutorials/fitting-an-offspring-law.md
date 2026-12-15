@@ -1,7 +1,7 @@
 # [Fitting an offspring law](@id fitting-offspring)
 
 ReproductionNumber does no fitting.
-This demo fits an offspring law with DistributionsInference, then passes the fitted law to [`Offspring`](@ref).
+This demo fits an offspring law with DistributionsInference, then passes the fitted law to [`Offspring`](@ref ReproductionNumber.Offspring).
 DistributionsInference is a docs dependency only.
 
 ## Offspring counts

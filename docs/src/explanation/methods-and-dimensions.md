@@ -7,7 +7,7 @@ Dispatch on that type selects the method.
 
 ## The entry point
 
-A method is a subtype of [`ReproductionMethod`](@ref).
+A method is a subtype of [`ReproductionMethod`](@ref ReproductionNumber.ReproductionMethod).
 The example below defines a toy method that doubles its input.
 Real methods follow the same pattern.
 

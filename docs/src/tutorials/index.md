@@ -22,13 +22,13 @@ reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])
 
 | Method | Input | Output | Tutorial |
 |---|---|---|---|
-| [`GrowthRate`](@ref) | growth rate | R | [R from a growth rate](@ref growth-rate) |
-| [`Incidence`](@ref) | Rt | expected incidence | [Renewal incidence](@ref incidence) |
-| [`Instantaneous`](@ref) | incidence | Gamma posterior of Rt | [Rt from an outbreak](@ref rt-from-an-outbreak) |
-| [`Case`](@ref) | incidence | R per day of cases | [Rt from an outbreak](@ref rt-from-an-outbreak) |
-| [`NextGeneration`](@ref) | transmission matrix | R0 | [R0 from a compartmental model](@ref next-generation) |
-| [`Offspring`](@ref) | offspring law | R | [Offspring, control and extinction](@ref offspring) |
-| [`Generations`](@ref) | transmission tree | R by generation | [Superspreading and transmission trees](@ref superspreading) |
+| [`GrowthRate`](@ref ReproductionNumber.GrowthRate) | growth rate | R | [R from a growth rate](@ref growth-rate) |
+| [`Incidence`](@ref ReproductionNumber.Incidence) | Rt | expected incidence | [Renewal incidence](@ref incidence) |
+| [`Instantaneous`](@ref ReproductionNumber.Instantaneous) | incidence | Gamma posterior of Rt | [Rt from an outbreak](@ref rt-from-an-outbreak) |
+| [`Case`](@ref ReproductionNumber.Case) | incidence | R per day of cases | [Rt from an outbreak](@ref rt-from-an-outbreak) |
+| [`NextGeneration`](@ref ReproductionNumber.NextGeneration) | transmission matrix | R0 | [R0 from a compartmental model](@ref next-generation) |
+| [`Offspring`](@ref ReproductionNumber.Offspring) | offspring law | R | [Offspring, control and extinction](@ref offspring) |
+| [`Generations`](@ref ReproductionNumber.Generations) | transmission tree | R by generation | [Superspreading and transmission trees](@ref superspreading) |
 
 A continuous generation time is discretised by ComposableRecurrences, which needs `using CensoredDistributions`.
 

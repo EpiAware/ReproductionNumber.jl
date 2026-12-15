@@ -21,7 +21,7 @@ round.(incidence[[1, 25, 50]]; digits = 1)
 
 ## Instantaneous reproduction number
 
-[`Instantaneous`](@ref) returns the Gamma posterior of Rt at each time.
+[`Instantaneous`](@ref ReproductionNumber.Instantaneous) returns the Gamma posterior of Rt at each time.
 By default it uses each day alone; here we pool a sliding window of 7 days.
 
 ```@example outbreak
@@ -52,7 +52,7 @@ round.(mean.(post_1[times]); digits = 2)
 
 ## Case reproduction number
 
-[`Case`](@ref) takes the same daily incidence.
+[`Case`](@ref ReproductionNumber.Case) takes the same daily incidence.
 It gives the case reproduction number for each day: the mean number of cases infected by a case with onset that day.
 
 ```@example outbreak
