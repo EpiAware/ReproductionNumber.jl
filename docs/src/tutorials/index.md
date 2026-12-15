@@ -23,8 +23,8 @@ reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])
 |---|---|---|---|
 | [`GrowthRate`](@ref) | growth rate | R | [R from a growth rate](@ref growth-rate) |
 | [`Incidence`](@ref) | Rt | expected incidence | [Renewal incidence](@ref incidence) |
-| [`Cori`](@ref) | incidence | Gamma posterior of Rt | [Rt from an outbreak](@ref rt-from-an-outbreak) |
-| [`WallingaTeunis`](@ref) | onset days | R per case | [Rt from an outbreak](@ref rt-from-an-outbreak) |
+| [`Instantaneous`](@ref) | incidence | Gamma posterior of Rt | [Rt from an outbreak](@ref rt-from-an-outbreak) |
+| [`Case`](@ref) | onset days | R per case | [Rt from an outbreak](@ref rt-from-an-outbreak) |
 | [`NextGeneration`](@ref) | transmission matrix | R0 | [R0 from a compartmental model](@ref next-generation) |
 | [`Offspring`](@ref) | offspring law | R | [Offspring, control and extinction](@ref offspring) |
 | [`Generations`](@ref) | transmission tree | R by generation | [Superspreading and transmission trees](@ref superspreading) |
@@ -37,7 +37,9 @@ using CensoredDistributions
 incidence = reproduction_number(
     Incidence(gt; lags = 20), fill(1.2, 30); history = fill(10.0, 20)
 )
-post = reproduction_number(Cori(gt; lags = 20), incidence; history = fill(10.0, 20))
+post = reproduction_number(
+    Instantaneous(gt; lags = 20), incidence; history = fill(10.0, 20)
+)
 round(mean(post[end]); digits = 2)
 ```
 

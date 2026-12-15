@@ -1,5 +1,5 @@
 @doc raw"""
-Cori et al. sliding-window Rt with its conjugate Gamma posterior.
+The instantaneous reproduction number Rt, with its conjugate Gamma posterior.
 
 The total infectiousness at time ``t`` is
 
@@ -8,8 +8,8 @@ The total infectiousness at time ``t`` is
 ```
 
 where ``w`` are the daily generation time (GT) masses on ``L`` lags.
-With a `Gamma(a, b)` prior (shape, scale) on Rt, the posterior for the window
-of `window` days ending at ``t`` is
+With a `Gamma(a, b)` prior (shape, scale) on Rt, the posterior from the
+`window` days ending at ``t`` is
 
 ```math
 R_t \mid I \sim \mathrm{Gamma}\left(
@@ -19,13 +19,14 @@ R_t \mid I \sim \mathrm{Gamma}\left(
 \qquad s = \max(1, t - \mathrm{window} + 1), \dots, t.
 ```
 
+The default `window = 1` uses each day alone; a wider window pools days.
 Early times use the days available.
 ComposableRecurrences computes ``\Lambda``, so
-`Cori(gt; window, prior, kwargs...)` takes the keywords of its
+`Instantaneous(gt; window, prior, kwargs...)` takes the keywords of its
 `Recurrence`, such as `lags`.
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
-`Cori(masses; window, prior)` takes the daily GT masses directly.
+`Instantaneous(masses; window, prior)` takes the daily GT masses directly.
 The `recurrence`, `window` and `prior` fields hold these choices.
 
 # Examples
@@ -33,7 +34,7 @@ The `recurrence`, `window` and `prior` fields hold these choices.
 ```jldoctest
 julia> using ReproductionNumber, Distributions
 
-julia> m = Cori([0.2, 0.5, 0.3]; window = 3);
+julia> m = Instantaneous([0.2, 0.5, 0.3]; window = 3);
 
 julia> post = reproduction_number(m, fill(10.0, 6); history = fill(10.0, 3));
 
@@ -46,16 +47,22 @@ julia> round.(mean.(post); digits = 3)
  1.026
  1.026
 ```
+
+# References
+
+Cori A, Ferguson NM, Fraser C, Cauchemez S (2013). A new framework and
+software to estimate time-varying reproduction numbers during epidemics.
+*American Journal of Epidemiology* 178(9), 1505–1512.
 """
-struct Cori{R <: Recurrence, P <: Gamma} <: ReproductionMethod
+struct Instantaneous{R <: Recurrence, P <: Gamma} <: ReproductionMethod
     "The renewal recurrence over the GT."
     recurrence::R
     "The window length in days."
     window::Int
     "The Gamma prior on Rt, as shape and scale."
     prior::P
-    function Cori(
-            gt; window::Integer = 7, prior::Gamma = Gamma(1.0, 5.0), kwargs...
+    function Instantaneous(
+            gt; window::Integer = 1, prior::Gamma = Gamma(1.0, 5.0), kwargs...
         )
         window >= 1 || throw(ArgumentError("window must be at least 1"))
         recurrence = Recurrence(gt; kwargs...)
@@ -72,7 +79,7 @@ The output has the shape of `incidence`.
 
 # Arguments
 
-  - `method`: a [`Cori`](@ref) method.
+  - `method`: a [`Instantaneous`](@ref) method.
   - `incidence`: the incidence, a vector over time or a matrix of strata by
     time.
 
@@ -82,7 +89,7 @@ The output has the shape of `incidence`.
     GT lags, with one row per stratum for a matrix `incidence`.
 """
 function reproduction_number(
-        method::Cori, incidence::AbstractVecOrMat; history
+        method::Instantaneous, incidence::AbstractVecOrMat; history
     )
     Λ = CR.pressure(method.recurrence, incidence; history = history)
     a, b = params(method.prior)
