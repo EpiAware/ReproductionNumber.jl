@@ -1,15 +1,15 @@
-@testitem "WallingaTeunis infector probabilities" begin
+@testitem "Case infector probabilities" begin
     w = [0.1, 0.4, 0.3, 0.2]
     onsets = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
-    R = reproduction_number(WallingaTeunis(w), onsets)
+    R = reproduction_number(Case(w), onsets)
     @test length(R) == length(onsets)
     # Every case but the index case has a possible infector, so each of
     # their rows sums to one and R sums to their number.
     @test sum(R) ≈ length(onsets) - 1
-    @inferred reproduction_number(WallingaTeunis(w), onsets)
+    @inferred reproduction_number(Case(w), onsets)
 end
 
-@testitem "WallingaTeunis matches the pairwise formula" begin
+@testitem "Case matches the pairwise formula" begin
     w = [0.1, 0.4, 0.3, 0.2]
     onsets = [0, 1, 1, 3, 4, 9]
     n, L = length(onsets), length(w)
@@ -23,16 +23,16 @@ end
             p[i, j] = mass(onsets[i] - onsets[j]) / total
         end
     end
-    @test reproduction_number(WallingaTeunis(w), onsets) ≈ vec(sum(p; dims = 1))
+    @test reproduction_number(Case(w), onsets) ≈ vec(sum(p; dims = 1))
     # The last case has no infector within the GT lags.
     @test sum(p[end, :]) == 0
 end
 
-@testitem "WallingaTeunis from a continuous GT" begin
+@testitem "Case from a continuous GT" begin
     using ComposableRecurrences, CensoredDistributions, Distributions
     gt = Gamma(2.5, 2.0)
     onsets = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
-    m = WallingaTeunis(gt; lags = 20)
+    m = Case(gt; lags = 20)
     @test m.masses == ComposableRecurrences.delay_masses(gt, 20)
     @test sum(reproduction_number(m, onsets)) ≈ length(onsets) - 1
 end

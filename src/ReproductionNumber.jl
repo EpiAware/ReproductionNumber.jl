@@ -37,8 +37,7 @@ include("docstrings.jl")
 export ReproductionMethod, reproduction_number
 export GrowthRate, growth_rate
 export Incidence
-export Cori
-export WallingaTeunis
+export Instantaneous, Case
 export NextGeneration
 export Offspring
 export extinction_probability
@@ -51,8 +50,8 @@ export Generations, chain_summary, extinction_share, transmission_share,
 include("reproduction_number.jl")
 include("growth_rate.jl")
 include("incidence.jl")
-include("cori.jl")
-include("wallinga_teunis.jl")
+include("instantaneous.jl")
+include("case.jl")
 include("next_generation.jl")
 include("offspring.jl")
 include("extinction.jl")

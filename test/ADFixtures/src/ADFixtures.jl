@@ -123,41 +123,45 @@ function _incidence_scenarios(with_reference)
     ]
 end
 
-# Incidence for the Cori scenario, and the log shape and log scale of its
-# Gamma GT.
-const CORI_INCIDENCE = 10.0 .* exp.(0.05 .* (1:12))
-const CORI0 = [log(2.5), log(2.0)]
+# Incidence for the instantaneous Rt scenario, and the log shape and log
+# scale of its Gamma GT.
+const INSTANTANEOUS_INCIDENCE = 10.0 .* exp.(0.05 .* (1:12))
+const INSTANTANEOUS0 = [log(2.5), log(2.0)]
 
-# Cori posterior means in the GT parameters, as offsets from `CORI0` so the
-# scenario is evaluated at zero, where compiled ReverseDiff tapes are
-# recorded.
-function _cori_scenarios(with_reference)
-    cori = function (θ)
-        x = CORI0 .+ θ
-        m = Cori(Gamma(exp(x[1]), exp(x[2])); window = 4, lags = 15)
-        post = reproduction_number(m, CORI_INCIDENCE; history = fill(8.0, 15))
+# Instantaneous Rt posterior means in the GT parameters, as offsets from
+# `INSTANTANEOUS0` so the scenario is evaluated at zero, where compiled
+# ReverseDiff tapes are recorded.
+function _instantaneous_scenarios(with_reference)
+    instantaneous = function (θ)
+        x = INSTANTANEOUS0 .+ θ
+        m = Instantaneous(Gamma(exp(x[1]), exp(x[2])); window = 4, lags = 15)
+        post = reproduction_number(
+            m, INSTANTANEOUS_INCIDENCE; history = fill(8.0, 15)
+        )
         return sum(mean.(post))
     end
-    return [_scenario(cori, zeros(2), "Cori: GT", with_reference)]
+    return [
+        _scenario(instantaneous, zeros(2), "Instantaneous: GT", with_reference),
+    ]
 end
 
-# Case onsets for the Wallinga–Teunis scenario, and the log shape and log
+# Case onsets for the case Rt scenario, and the log shape and log
 # scale of its Gamma GT.
-const WT_ONSETS = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
-const WT0 = [log(2.5), log(2.0)]
+const CASE_ONSETS = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
+const CASE0 = [log(2.5), log(2.0)]
 
-# Wallinga–Teunis R in the GT parameters, as offsets from `WT0` so the
+# Case R in the GT parameters, as offsets from `CASE0` so the
 # scenario is evaluated at zero, where compiled ReverseDiff tapes are
 # recorded. The weights make the summary depend on the parameters, since the
 # plain sum of R does not.
-function _wallinga_teunis_scenarios(with_reference)
-    wt = function (θ)
-        x = WT0 .+ θ
-        m = WallingaTeunis(Gamma(exp(x[1]), exp(x[2])); lags = 15)
-        return sum((1:10) .* reproduction_number(m, WT_ONSETS))
+function _case_scenarios(with_reference)
+    case = function (θ)
+        x = CASE0 .+ θ
+        m = Case(Gamma(exp(x[1]), exp(x[2])); lags = 15)
+        return sum((1:10) .* reproduction_number(m, CASE_ONSETS))
     end
     return [
-        _scenario(wt, zeros(2), "WallingaTeunis: GT", with_reference),
+        _scenario(case, zeros(2), "Case: GT", with_reference),
     ]
 end
 
@@ -310,8 +314,8 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _skeleton_scenarios(with_reference),
         _growth_rate_scenarios(with_reference),
         _incidence_scenarios(with_reference),
-        _cori_scenarios(with_reference),
-        _wallinga_teunis_scenarios(with_reference),
+        _instantaneous_scenarios(with_reference),
+        _case_scenarios(with_reference),
         _next_generation_scenarios(with_reference),
         _offspring_scenarios(with_reference),
         _extinction_scenarios(with_reference),

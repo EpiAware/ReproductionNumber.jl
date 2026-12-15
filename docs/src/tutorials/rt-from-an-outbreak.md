@@ -1,6 +1,8 @@
 # [Rt from an outbreak](@id rt-from-an-outbreak)
 
-This page estimates Rt from the incidence of one outbreak with the method of Cori et al. [@placeholder].
+This page estimates the reproduction number from the incidence of one outbreak in two ways.
+The instantaneous reproduction number uses the method of Cori et al. [@placeholder].
+The case reproduction number uses the method of Wallinga and Teunis [@placeholder].
 
 ## The data
 
@@ -16,13 +18,14 @@ incidence = reproduction_number(Incidence(gt; lags = 20), Rt; history = history)
 round.(incidence[[1, 25, 50]]; digits = 1)
 ```
 
-## Cori et al.
+## Instantaneous reproduction number
 
-[`Cori`](@ref) returns the Gamma posterior of Rt at each time, from a sliding window over the incidence.
+[`Instantaneous`](@ref) returns the Gamma posterior of Rt at each time.
+By default it uses each day alone; here we pool a sliding window of 7 days.
 
 ```@example outbreak
 post = reproduction_number(
-    Cori(gt; window = 7, lags = 20), incidence; history = history
+    Instantaneous(gt; window = 7, lags = 20), incidence; history = history
 )
 times = [10, 20, 30, 40, 50]
 [times round.(mean.(post[times]); digits = 2) round.(
@@ -34,15 +37,15 @@ The columns are the time, the posterior mean and the 95% interval.
 The estimate lags the drop in Rt by about half a window.
 The posteriors are distributions, so take `mean`, `quantile` or `rand` as needed.
 
-## Wallinga–Teunis
+## Case reproduction number
 
-[`WallingaTeunis`](@ref) works from case onset days.
+[`Case`](@ref) works from case onset days.
 We turn the incidence into a line list with one onset day per case.
 
 ```@example outbreak
 counts = round.(Int, incidence)
 onsets = reduce(vcat, [fill(t, n) for (t, n) in enumerate(counts)])
-R = reproduction_number(WallingaTeunis(gt; lags = 20), onsets)
+R = reproduction_number(Case(gt; lags = 20), onsets)
 length(R) == length(onsets)
 ```
 
@@ -52,10 +55,10 @@ The daily Rt is the mean over the cases with onset on each day.
 ```@example outbreak
 using Statistics
 
-Rt_wt = [mean(R[onsets .== t]) for t in times]
-[times round.(Rt_wt; digits = 2)]
+Rt_case = [mean(R[onsets .== t]) for t in times]
+[times round.(Rt_case; digits = 2)]
 ```
 
-Wallinga–Teunis looks forward: a case's R counts the cases it later infected.
-So it leads the change in Rt, where Cori et al. lags it.
+The case reproduction number looks forward: a case's R counts the cases it later infected.
+So it leads the change in Rt, where the instantaneous reproduction number lags it.
 Cases near the end have few later cases to count, so their R is biased down.

@@ -1,5 +1,5 @@
 @doc raw"""
-Wallinga–Teunis case-based R from case onset times and a generation time
+The case reproduction number, from case onset times and a generation time
 (GT).
 
 With ``w`` the daily GT masses on lags ``1, \dots, L`` (zero elsewhere), the
@@ -13,9 +13,9 @@ and the reproduction number of case ``j`` is ``R_j = \sum_i p_{ij}``.
 A case with no possible infector, such as the index case, infects no row.
 The `masses` field holds ``w``.
 
-`WallingaTeunis(gt; lags)` discretises `gt` with ComposableRecurrences'
+`Case(gt; lags)` discretises `gt` with ComposableRecurrences'
 `delay_masses`; a continuous `gt` needs `using CensoredDistributions` first.
-`WallingaTeunis(masses)` takes the daily GT masses directly.
+`Case(masses)` takes the daily GT masses directly.
 
 The daily Rt is the mean of ``R_j`` over the cases with onset on each day:
 
@@ -29,7 +29,7 @@ Rt = [mean(R[onsets .== d]) for d in days]
 ```jldoctest
 julia> using ReproductionNumber
 
-julia> m = WallingaTeunis([0.5, 0.5]);
+julia> m = Case([0.5, 0.5]);
 
 julia> reproduction_number(m, [0, 1, 2])
 3-element Vector{Float64}:
@@ -37,15 +37,21 @@ julia> reproduction_number(m, [0, 1, 2])
  0.5
  0.0
 ```
+
+# References
+
+Wallinga J, Teunis P (2004). Different epidemic curves for severe acute
+respiratory syndrome reveal similar impacts of control measures.
+*American Journal of Epidemiology* 160(6), 509–516.
 """
-struct WallingaTeunis{W <: AbstractVector{<:Real}} <: ReproductionMethod
+struct Case{W <: AbstractVector{<:Real}} <: ReproductionMethod
     "The daily GT masses on lags 1, 2, …"
     masses::W
-    function WallingaTeunis(gt; lags::Integer)
+    function Case(gt; lags::Integer)
         masses = CR.delay_masses(gt, lags)
         return new{typeof(masses)}(masses)
     end
-    function WallingaTeunis(masses::AbstractVector{<:Real})
+    function Case(masses::AbstractVector{<:Real})
         return new{typeof(masses)}(masses)
     end
 end
@@ -57,11 +63,11 @@ The output has one value per case, in the order of `onsets`.
 
 # Arguments
 
-  - `method`: a [`WallingaTeunis`](@ref) method.
+  - `method`: a [`Case`](@ref) method.
   - `onsets`: the onset day of each case.
 """
 function reproduction_number(
-        method::WallingaTeunis, onsets::AbstractVector{<:Integer}
+        method::Case, onsets::AbstractVector{<:Integer}
     )
     w = method.masses
     # W[i, j]: the GT mass at the lag from case j to case i.
