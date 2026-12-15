@@ -1,7 +1,8 @@
 @testitem "Poisson extinction probability" begin
     using Distributions
     # Subcritical: the process dies out.
-    @test extinction_probability(Poisson(0.8); generations = 500) ≈ 1 atol = 1.0e-6
+    q_sub = extinction_probability(Poisson(0.8); generations = 500)
+    @test q_sub ≈ 1 atol = 1.0e-6
     # Supercritical: the smallest root of s = exp(R (s - 1)).
     R = 2.0
     q = extinction_probability(Poisson(R); generations = 200)

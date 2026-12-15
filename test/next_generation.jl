@@ -18,7 +18,8 @@ end
         return reproduction_number(NextGeneration(V), F)
     end
     β, σ, γ = 0.5, 0.2, 0.25
-    @test ForwardDiff.gradient(R0, [β, σ, γ]) ≈ [1 / γ, 0, -β / γ^2] atol = 1.0e-10
+    exact = [1 / γ, 0, -β / γ^2]
+    @test ForwardDiff.gradient(R0, [β, σ, γ]) ≈ exact atol = 1.0e-10
 end
 
 @testitem "NextGeneration for an Erlang infectious period" begin

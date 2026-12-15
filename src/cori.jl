@@ -95,7 +95,7 @@ end
 # cumulative sums; early times sum the times available. This is
 # ComposableRecurrences' `window_sums`, written out because that needs Enzyme
 # runtime activity in forward mode when its input is constant, as observed
-# incidence is (ComposableRecurrences.jl#1119).
+# incidence is.
 function _sliding_sums(x::AbstractVector, window::Int)
     T = length(x)
     c = cumsum(vcat(zero(eltype(x)), x))

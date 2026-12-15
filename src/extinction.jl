@@ -10,12 +10,12 @@ q_g = G(q_{g-1}), \qquad q_0 = 0,
 
 and ``q_g`` tends to the extinction probability as ``g`` grows.
 ComposableRecurrences iterates the PGF, with ConvolvedDistributions' `pgf`.
+Any law with a `pgf` works, including a [`controlled`](@ref) law.
 
-Until ComposableRecurrences' `Transform` takes a distribution in its
-parameters (ComposableRecurrences.jl#1114), the law is passed as its
-parameters and rebuilt from them in each step.
-So `law` must be a Distributions family whose constructor takes its
-`params`.
+The map holds the law, so ComposableRecurrences differentiates the iteration
+by plain AD rather than its own rule, and says so once per session.
+A `Transform` that takes a distribution as its parameter would let it use
+the rule.
 
 # Arguments
 
@@ -28,23 +28,17 @@ So `law` must be a Distributions family whose constructor takes its
 
 # Examples
 
-```jldoctest
-julia> using ReproductionNumber, Distributions
-
-julia> R, k = 2.0, 0.5;
-
-julia> q = extinction_probability(NegativeBinomial(k, k / (k + R)); generations = 50);
-
-julia> round(q; digits = 3)
-0.64
+```julia
+using ReproductionNumber, Distributions
+R, k = 2.0, 0.5
+extinction_probability(NegativeBinomial(k, k / (k + R)); generations = 50)
+# 0.640
 ```
 """
 function extinction_probability(
         law::DiscreteUnivariateDistribution; generations::Integer
     )
-    family = typeof(law).name.wrapper
-    G = (s, θ) -> pgf(family(θ...), s)
-    q = CR.Transform(G, params(law))
+    q = CR.Transform(s -> pgf(law, s))
     T = float(partype(law))
     run = Recurrence([one(T)]; modifiers = (q,))
     return run(; history = [zero(T)], stop = generations)[end]

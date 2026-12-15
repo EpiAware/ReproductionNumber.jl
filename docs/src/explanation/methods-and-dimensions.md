@@ -1,10 +1,8 @@
 # [Methods and dimensions](@id methods-and-dimensions)
 
-Every reproduction number in this package comes from one function,
-[`reproduction_number`](@ref).
+Every reproduction number in this package comes from one function, [`reproduction_number`](@ref).
 Its first argument is a method, and its second is the data the method uses.
-The method is a small type that holds only what the method needs, such as a
-generation time.
+The method is a small type that holds only what the method needs, such as a generation time.
 Dispatch on that type selects the method.
 
 ## The entry point
@@ -23,8 +21,7 @@ reproduction_number(Double(), 1.5)
 ```
 
 A new method type is added only for a new estimand or estimator.
-A new data format is a new method of `reproduction_number` for an existing
-type.
+A new data format is a new method of `reproduction_number` for an existing type.
 
 ## The dimension rule
 
@@ -47,6 +44,5 @@ reproduction_number(Double(), [0.5, 1.0, 1.5])
 reproduction_number(Double(), [0.5 1.0 1.5; 2.0 2.5 3.0])
 ```
 
-A method that needs the whole series, such as a renewal model over time,
-writes its own vector and matrix methods.
+A method that needs the whole series, such as a renewal model over time, writes its own vector and matrix methods.
 These take precedence over the lift.
