@@ -16,8 +16,11 @@
 
 using TestItemRunner
 
+# Items that are neither QA nor AD.
+is_unit(ti) = !(:quality in ti.tags) && !(:ad in ti.tags)
+
 if "skip_quality" in ARGS
-    @run_package_tests filter = ti -> !(:quality in ti.tags) && !(:ad in ti.tags)
+    @run_package_tests filter = is_unit
 elseif "quality_only" in ARGS
     @run_package_tests filter = ti -> :quality in ti.tags
 elseif "readme_only" in ARGS

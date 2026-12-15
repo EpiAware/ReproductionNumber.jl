@@ -1,0 +1,56 @@
+@doc raw"""
+The probability that an outbreak is over at time `at`: that no case after
+`at` is infected by the cases so far.
+
+With ``G`` the probability generating function (PGF) of the offspring law
+and ``F`` the cumulative distribution function of the generation time,
+
+```math
+P(\text{over at } T) = \prod_{i} G\left(F(T - t_i)\right),
+```
+
+over the cases with onset times ``t_i``.
+A case after ``T`` contributes ``G(0)``, the probability that it infects no
+one, since none of its infectees can have been infected by ``T``.
+For Poisson offspring with mean ``R`` this is
+``\exp\left(-R \sum_i \left(1 - F(T - t_i)\right)\right)``.
+The PGF comes from ConvolvedDistributions, and ``F`` from EpiAwareADTools'
+`cdf_ad_safe`, so it is differentiable in the parameters of both laws.
+
+# Arguments
+
+  - `law`: the offspring law, with a `pgf`.
+  - `gt`: the generation time.
+  - `onsets`: the onset time of each case.
+
+# Keyword Arguments
+
+  - `at`: the time to evaluate at; a vector gives one probability per time.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> p = end_of_outbreak(Poisson(1.5), Gamma(2.5, 2.0), [0.0, 3.0, 5.0]; at = [10.0, 20.0]);
+
+julia> round.(p; digits = 3)
+2-element Vector{Float64}:
+ 0.344
+ 0.976
+```
+"""
+function end_of_outbreak(law, gt, onsets::AbstractVector{<:Real}; at)
+    return _end_of_outbreak(law, gt, onsets, at)
+end
+
+function _end_of_outbreak(law, gt, onsets, at::Real)
+    return prod(t -> pgf(law, _gt_cdf(gt, at - t)), onsets)
+end
+
+function _end_of_outbreak(law, gt, onsets, at::AbstractVector{<:Real})
+    return map(T -> _end_of_outbreak(law, gt, onsets, T), at)
+end
+
+# The generation time has no mass before zero.
+_gt_cdf(gt, u) = ifelse(u > 0, cdf_ad_safe(gt, max(u, zero(u))), zero(float(u)))
