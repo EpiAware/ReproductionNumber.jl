@@ -215,8 +215,12 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 const TUTORIALS = Pair{String, Any}[
     "R from a growth rate" => "growth-rate.md",
     "Renewal incidence" => "incidence.md",
+    "Rt from an outbreak" => "rt-from-an-outbreak.md",
+    "R0 from a compartmental model" => "next-generation.md",
     "Offspring, control and extinction" => "offspring.md",
     "Fitting an offspring law" => "fitting-an-offspring-law.md",
+    "End of an outbreak" => "end-of-outbreak.md",
+    "Superspreading and transmission trees" => "superspreading.md",
 ]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.
