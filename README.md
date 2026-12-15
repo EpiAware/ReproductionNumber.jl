@@ -36,8 +36,11 @@ extinction_probability(law; generations = 100)
 
 ## Related packages
 
-- [ComposableRecurrences.jl](https://github.com/EpiAware/ComposableRecurrences.jl) is the engine for the renewal equation and other recursive quantities.
-- [DistributionsInference.jl](https://github.com/EpiAware/DistributionsInference.jl) can fit the inputs these transforms take; the documentation shows how.
+- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/) is the engine for the renewal equation and other recursive quantities.
+- [ConvolvedDistributions.jl](https://convolveddistributions.epiaware.org/stable/) gives the probability generating functions and compound laws behind the offspring methods.
+- [LoweredDistributions.jl](https://lowereddistributions.epiaware.org/stable/) turns a delay into a chain of compartments, from which `NextGeneration` gives R0.
+- [GenerationTime.jl](https://epiaware.org/GenerationTime.jl/stable/) gives the generation and serial intervals these methods take.
+- [DistributionsInference.jl](https://distributionsinference.epiaware.org/stable/) fits those inputs; the documentation shows how.
 
 ## Where to learn more
 

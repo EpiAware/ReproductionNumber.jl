@@ -1,0 +1,88 @@
+# [From a fitted generation time to R](@id fitting-gt)
+
+ReproductionNumber does no fitting.
+This demo fits a generation time to serial intervals with GenerationTime and DistributionsInference, then passes the fitted generation time to [`GrowthRate`](@ref).
+Both are docs dependencies only.
+
+## Serial intervals
+
+Contact tracing records the gap between the symptom onsets of linked cases, the serial interval.
+`serial_interval` from GenerationTime turns a generation time and an incubation period into the serial interval.
+We simulate 300 onset gaps.
+
+```@example fitting-gt
+using ReproductionNumber, GenerationTime, Distributions, Random
+
+Random.seed!(1)
+gt_true = Gamma(2.5, 2.0)
+incubation = LogNormal(1.6, 0.5)
+gaps = rand(serial_interval(gt_true, incubation), 300)
+round.(first(gaps, 5); digits = 1)
+```
+
+## Fit the generation time
+
+The template is a Gamma generation time.
+The log-likelihood scores the gaps under the serial interval it implies, with the incubation period known.
+
+```@example fitting-gt
+using DistributionsInference, Bijectors, Optim
+
+si_loglik(gt, gaps) = loglikelihood(serial_interval(gt, incubation), gaps)
+
+prob = distribution_to_logdensity(Gamma(2.0, 2.0), gaps; loglik = si_loglik)
+objective = logdensity_to_objective(prob)
+start = DistributionsInference.to_unconstrained(prob)
+fit = optimize(objective, start, LBFGS())
+gt_fit = objective_to_distribution(prob, Optim.minimizer(fit))
+```
+
+## Pass the fitted generation time in
+
+At a growth rate of 0.1 a day, the fitted generation time gives R close to the true one.
+
+```@example fitting-gt
+r = 0.1
+(
+    truth = reproduction_number(GrowthRate(gt_true), r),
+    fitted = reproduction_number(GrowthRate(gt_fit), r),
+)
+```
+
+Using the serial interval in place of the generation time is a common shortcut.
+The serial interval has the same mean but is wider, so it gives a lower R.
+Here a Gamma with the mean and variance of the observed gaps stands in for it.
+
+```@example fitting-gt
+m, v = mean(gaps), var(gaps)
+si_as_gt = Gamma(m^2 / v, v / m)
+reproduction_number(GrowthRate(si_as_gt), r)
+```
+
+## Rt from incidence with the fitted generation time
+
+The fitted generation time also goes into the methods that work from incidence.
+We simulate incidence with the true generation time and an Rt that falls from 1.5 to 0.8, then estimate Rt with the fitted one.
+ComposableRecurrences discretises a continuous generation time with CensoredDistributions, so load it first.
+
+```@example fitting-gt
+using CensoredDistributions
+
+Rt = [fill(1.5, 25); fill(0.8, 25)]
+history = fill(10.0, 20)
+incidence = reproduction_number(
+    Incidence(gt_true; lags = 20), Rt; history = history
+)
+post = reproduction_number(
+    Instantaneous(gt_fit; window = 7, lags = 20), incidence; history = history
+)
+R_case = reproduction_number(
+    Case(gt_fit; lags = 20), incidence; history = history
+)
+days = [10, 20, 30, 40]
+estimates = [mean.(post[days]) R_case[days]]
+[days Rt[days] round.(estimates; digits = 2)]
+```
+
+The columns are the day, the true Rt, the instantaneous estimate and the case estimate.
+Both recover the drop in Rt; the case estimate leads it and the instantaneous estimate lags it.

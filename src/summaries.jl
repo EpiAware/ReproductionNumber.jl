@@ -151,13 +151,15 @@ julia> round(transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2); di
 ```
 """
 function transmission_share(law::DiscreteUnivariateDistribution; top::Real)
+    _check_top(top)
     R = mean(law)
-    z = _on_plain_values(_upper_quantile, law, top)
+    z = _upper_quantile(law, top)
     mass, transmission = _up_to(law, z)
     return (R - transmission + z * (top - (1 - mass))) / R
 end
 
 function transmission_share(tree::NamedTuple; top::Real)
+    _check_top(top)
     return _ranked_share(_closed_infectees(tree), top)
 end
 
@@ -189,14 +191,16 @@ true
 ```
 """
 function case_share(law::DiscreteUnivariateDistribution; top::Real)
+    _check_top(top)
     R = mean(law)
-    z = _on_plain_values(_transmission_quantile, law, top)
+    z = _transmission_quantile(law, top)
     mass, transmission = _up_to(law, z)
     # Cases with more than z secondary cases, then a share of those with z.
     return (1 - mass) + (top * R - (R - transmission)) / z
 end
 
 function case_share(tree::NamedTuple; top::Real)
+    _check_top(top)
     Z = sort(_closed_infectees(tree); rev = true)
     target = top * sum(Z)
     acc = zero(target)
@@ -274,16 +278,21 @@ function _up_to(law, z)
     return mass, transmission
 end
 
-# `f(law, top)` on plain values, held out of differentiation. The law passes
-# as its family and params, which `nondifferentiable` can strip.
-function _on_plain_values(f, law, top)
-    family = typeof(law).name.wrapper
-    plain = nondifferentiable((θ, t) -> f(family(θ...), t))
-    return plain(params(law), top)
+function _check_top(top)
+    0 < top <= 1 || throw(ArgumentError("top must be in (0, 1], got $top"))
+    return nothing
 end
 
-# The boundary value of the top `top` share of cases.
-_upper_quantile(law, top) = Int(quantile(law, 1 - top))
+# The boundary value of the top `top` share of cases: the smallest z with
+# P(Z > z) <= top. It reads only `pdf`, so any offspring law works.
+function _upper_quantile(law, top)
+    z, above = 0, 1 - pdf(law, 0)
+    while above > top
+        z += 1
+        above -= pdf(law, z)
+    end
+    return z
+end
 
 # The largest z whose cases and those above cause at least the `top` share
 # of transmission.

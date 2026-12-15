@@ -100,3 +100,35 @@ end
         @test transmission_share(law; top = case_share(law; top = top)) ≈ top
     end
 end
+
+@testitem "transmission_share and case_share check top" begin
+    using Distributions
+    law = NegativeBinomial(0.5, 0.2)
+    tree = (;
+        cases = (;
+            id = 1:2, parent = [0, 1], generation = [0, 1],
+            infection_time = [0.0, 3.0], open = falses(2),
+        ), contacts = (;),
+    )
+    for top in (0, -0.1, 1.5)
+        @test_throws ArgumentError transmission_share(law; top = top)
+        @test_throws ArgumentError case_share(law; top = top)
+        @test_throws ArgumentError transmission_share(tree; top = top)
+        @test_throws ArgumentError case_share(tree; top = top)
+    end
+    @test transmission_share(law; top = 1) ≈ 1
+end
+
+@testitem "transmission_share on a controlled law" begin
+    using Distributions
+    R, k = 2.0, 0.5
+    law = NegativeBinomial(k, k / (k + R))
+    # Thinning a negative binomial keeps it negative binomial, with mean pR.
+    thinned = NegativeBinomial(k, k / (k + 0.5 * R))
+    @test transmission_share(controlled(law, 0.5); top = 0.2) ≈
+        transmission_share(thinned; top = 0.2) rtol = 1.0e-6
+    @test case_share(controlled(law, 0.5); top = 0.8) ≈
+        case_share(thinned; top = 0.8) rtol = 1.0e-6
+    share = transmission_share(controlled(law, Beta(2.0, 2.0)); top = 0.2)
+    @test 0.2 < share < 1
+end
