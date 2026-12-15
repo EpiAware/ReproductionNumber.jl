@@ -145,3 +145,38 @@ end
         @test J ≈ Jfd rtol = 1.0e-6
     end
 end
+
+@testitem "NextGeneration with a repeated or zero dominant eigenvalue" begin
+    using ReproductionNumber: NextGeneration
+    using ForwardDiff
+    # Two identical groups that do not mix share the dominant eigenvalue.
+    γ = 0.25
+    V = [γ 0.0; 0.0 γ]
+    @test reproduction_number(NextGeneration(V), [0.5 0.0; 0.0 0.5]) ≈ 2
+    g = ForwardDiff.gradient(
+        b -> reproduction_number(NextGeneration(V), [b 0.0; 0.0 b]), [0.5]
+    )
+    @test g ≈ [1 / γ]
+    # No transmission gives R0 = 0, as on a day with no contacts.
+    Vseir = [0.2 0.0; -0.2 0.25]
+    @test reproduction_number(NextGeneration(Vseir), zeros(2, 2)) == 0
+    g0 = ForwardDiff.gradient(
+        b -> reproduction_number(NextGeneration(Vseir), [0.0 b[1]; 0.0 0.0]),
+        [0.0]
+    )
+    @test g0 ≈ [1 / 0.25]
+end
+
+@testitem "next_generation_eigen explains an undetermined mix" begin
+    using ReproductionNumber: next_generation_eigen
+    γ = 0.25
+    V = [γ 0.0; 0.0 γ]
+    # Identical groups that do not mix: the eigenvalue is repeated.
+    @test_throws "is repeated" next_generation_eigen([0.5 0.0; 0.0 0.5], V)
+    # No transmission.
+    @test_throws "no transmission" next_generation_eigen(zeros(2, 2), V)
+    # Groups that do not mix but differ are still determined.
+    λ, w, u = next_generation_eigen([0.5 0.0; 0.0 0.3], V)
+    @test λ ≈ 2
+    @test w ≈ [1.0, 0.0]
+end
