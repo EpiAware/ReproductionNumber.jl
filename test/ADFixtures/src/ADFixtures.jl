@@ -140,28 +140,49 @@ function _instantaneous_scenarios(with_reference)
         )
         return sum(mean.(post))
     end
+    # Posterior means in log-scale multipliers of `INSTANTANEOUS_INCIDENCE`,
+    # for incidence that is itself modelled.
+    from_incidence = function (θ)
+        incidence = INSTANTANEOUS_INCIDENCE .* exp.(θ)
+        m = Instantaneous([0.2, 0.5, 0.3]; window = 4)
+        post = reproduction_number(m, incidence; history = fill(8.0, 3))
+        return sum(mean.(post))
+    end
     return [
         _scenario(instantaneous, zeros(2), "Instantaneous: GT", with_reference),
+        _scenario(
+            from_incidence, zeros(12), "Instantaneous: incidence",
+            with_reference
+        ),
     ]
 end
 
-# Case onsets for the case Rt scenario, and the log shape and log
+# Daily incidence for the case Rt scenario, and the log shape and log
 # scale of its Gamma GT.
-const CASE_ONSETS = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
+const CASE_INCIDENCE = [1.0, 0, 1, 2, 0, 1, 2, 1, 1, 1]
 const CASE0 = [log(2.5), log(2.0)]
 
-# Case R in the GT parameters, as offsets from `CASE0` so the
-# scenario is evaluated at zero, where compiled ReverseDiff tapes are
-# recorded. The weights make the summary depend on the parameters, since the
-# plain sum of R does not.
+# Case R in the GT parameters, as offsets from `CASE0` so the scenario is
+# evaluated at zero, where compiled ReverseDiff tapes are recorded. The
+# weights make the summary depend on the parameters.
 function _case_scenarios(with_reference)
     case = function (θ)
         x = CASE0 .+ θ
         m = Case(Gamma(exp(x[1]), exp(x[2])); lags = 15)
-        return sum((1:10) .* reproduction_number(m, CASE_ONSETS))
+        R = reproduction_number(m, CASE_INCIDENCE; history = zeros(14))
+        return sum((1:10) .* R)
+    end
+    # Case R in log-scale multipliers of a growing incidence, for incidence
+    # that is itself modelled.
+    from_incidence = function (θ)
+        incidence = INSTANTANEOUS_INCIDENCE .* exp.(θ)
+        m = Case([0.2, 0.5, 0.3])
+        R = reproduction_number(m, incidence; history = fill(8.0, 3))
+        return sum((1:12) .* R)
     end
     return [
         _scenario(case, zeros(2), "Case: GT", with_reference),
+        _scenario(from_incidence, zeros(12), "Case: incidence", with_reference),
     ]
 end
 

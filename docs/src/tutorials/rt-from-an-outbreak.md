@@ -37,28 +37,38 @@ The columns are the time, the posterior mean and the 95% interval.
 The estimate lags the drop in Rt by about half a window.
 The posteriors are distributions, so take `mean`, `quantile` or `rand` as needed.
 
-## Case reproduction number
-
-[`Case`](@ref) works from case onset days.
-We turn the incidence into a line list with one onset day per case.
+The default prior is `Gamma(1, 5)`, with mean 5.
+With a window of 1 and only a few cases a day, it pulls a low Rt upwards.
+Pass another prior with the `prior` keyword, or widen the window.
 
 ```@example outbreak
-counts = round.(Int, incidence)
-onsets = reduce(vcat, [fill(t, n) for (t, n) in enumerate(counts)])
-R = reproduction_number(Case(gt; lags = 20), onsets)
-length(R) == length(onsets)
+post_1 = reproduction_number(
+    Instantaneous(gt; prior = Gamma(1.0, 1.0), lags = 20), incidence;
+    history = history
+)
+round.(mean.(post_1[times]); digits = 2)
 ```
 
-Each case gets its own R.
-The daily Rt is the mean over the cases with onset on each day.
+## Case reproduction number
+
+[`Case`](@ref) takes the same daily incidence.
+It gives the case reproduction number for each day: the mean number of cases infected by a case with onset that day.
 
 ```@example outbreak
-using Statistics
-
-Rt_case = [mean(R[onsets .== t]) for t in times]
-[times round.(Rt_case; digits = 2)]
+R_case = reproduction_number(Case(gt; lags = 20), incidence; history = history)
+[times round.(R_case[times]; digits = 2)]
 ```
 
 The case reproduction number looks forward: a case's R counts the cases it later infected.
 So it leads the change in Rt, where the instantaneous reproduction number lags it.
 Cases near the end have few later cases to count, so their R is biased down.
+
+## From a line list
+
+A line list has one onset day per case.
+Count the onsets on each day to get the daily incidence both methods take.
+
+```@example outbreak
+onsets = [1, 3, 3, 4, 6, 6, 6, 8]
+[count(==(t), onsets) for t in 1:8]
+```
