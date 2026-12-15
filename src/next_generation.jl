@@ -14,7 +14,8 @@ The `V` field holds ``V``.
 
 The eigenvalue is found on plain values, then evaluated as
 ``u^\top F v / u^\top V v`` with the dominant eigenvectors ``u`` and ``v``
-of ``F v = \lambda V v`` held fixed.
+of ``F v = \lambda V v`` held fixed, as in
+[`next_generation_eigen`](@ref ReproductionNumber.next_generation_eigen).
 This gives its exact derivative on every AD backend without differentiating
 an eigensolver.
 
@@ -58,9 +59,8 @@ vector.
   - `F`: the new-infection rates into the infected compartments.
 """
 function reproduction_number(method::NextGeneration, F::AbstractMatrix{<:Real})
-    V = method.V
-    u, v = _dominant_vectors(F, V)
-    return dot(u, F * v) / dot(u, V * v)
+    x, _, y = _plain_eigen(F, method.V)
+    return _eigenvalue(F, method.V, x, y)
 end
 
 function reproduction_number(
@@ -68,27 +68,6 @@ function reproduction_number(
     )
     return map(Ft -> reproduction_number(method, Ft), F)
 end
-
-# The eigenvector of the eigenvalue with the largest real part, which for a
-# non-negative matrix is the spectral radius, also when others tie with it
-# in modulus.
-function _dominant_vector(K)
-    e = eigen(K)
-    return real.(e.vectors[:, argmax(real.(e.values))])
-end
-
-# The left and right dominant vectors of F v = λ V v. With K = F V⁻¹, a
-# left eigenvector u of K already has u'F = λ u'V, and a right eigenvector
-# w of K gives v = V⁻¹ w.
-function _perron_vectors(F, V)
-    K = F / V
-    u = _dominant_vector(permutedims(K))
-    v = V \ _dominant_vector(K)
-    return u, v
-end
-
-# The same on plain values, held out of differentiation.
-const _dominant_vectors = nondifferentiable(_perron_vectors)
 
 @doc raw"""
 The dominant eigenvalue and eigenvectors of a next-generation matrix.
@@ -101,11 +80,13 @@ At ``r = 0``, ``\lambda`` is ``R_0``, ``w`` is the mix of new infections
 across the infected stages, and ``u`` their reproductive values.
 
 The derivatives of all three are exact on every AD backend.
-The eigenproblem ``F x = \lambda (rI + V) x`` is solved on plain values,
-then one Newton step on its equations is taken from that solution with the
-Jacobian held at its plain value.
+The eigenproblem ``F x = \lambda (rI + V) x`` is solved on plain values.
+The eigenvalue is then ``y^\top F x / y^\top (rI + V) x`` at the plain
+left and right vectors ``y`` and ``x``, as for `reproduction_number`.
+The eigenvectors take one Newton step on the eigen equations from the plain
+solution, with the Jacobian held at its plain value.
 The step leaves the values unchanged, and by the implicit function theorem
-its derivative is that of the eigenvalue and eigenvectors.
+its derivative is that of the eigenvectors.
 It needs only products of plain matrices with the inputs, not a solve
 on differentiated matrices.
 
@@ -140,13 +121,13 @@ function next_generation_eigen(
         F::AbstractMatrix{<:Real}, V::AbstractMatrix{<:Real}; r::Real = 0
     )
     B = V .+ r .* _identity(V)
-    x0, λ0, y0, Jx, Jy = _eigen_solution(F, B)
+    x0, λ0, y0 = _plain_eigen(F, B)
+    λ = _eigenvalue(F, B, x0, y0)
+    Jx, Jy = _newton_jacobians(F, B, x0, λ0, y0)
 
-    # Right vector and eigenvalue: (F - λB) x = 0 with 1'Bx = 1.
+    # Right vector: (F - λB) x = 0 with 1'Bx = 1.
     Gx = vcat((F - λ0 .* B) * x0, sum(B * x0) - 1)
-    step = Jx * Gx
-    x = x0 .- step[1:(end - 1)]
-    λ = λ0 - step[end]
+    x = x0 .- (Jx * Gx)[1:(end - 1)]
     w = B * x
 
     # Left vector: (F - λB)'y = 0 with y'w = 1.
@@ -158,8 +139,13 @@ end
 # A plain identity matrix the size of V.
 _identity(V) = [i == j ? 1.0 : 0.0 for i in axes(V, 1), j in axes(V, 2)]
 
-# The plain dominant solution of F x = λ B x and its left counterpart, with
-# the inverse Jacobians of the Newton steps in `next_generation_eigen`.
+# The dominant eigenvalue of F x = λ B x at fixed plain vectors x and y.
+_eigenvalue(F, B, x, y) = dot(y, F * x) / dot(y, B * x)
+
+# The plain dominant solution of F x = λ B x: the right vector x with
+# B x = w, the eigenvector of K = F B⁻¹ with entries summing to one, and the
+# left vector y of K with y'w = 1. The largest real part picks the spectral
+# radius of a non-negative K, also when others tie with it in modulus.
 function _eigen_pair(F, B)
     K = F / B
     eK = eigen(K)
@@ -168,13 +154,21 @@ function _eigen_pair(F, B)
     w = real.(eK.vectors[:, i])
     w = w ./ sum(w)
     eL = eigen(permutedims(K))
-    u = real.(eL.vectors[:, argmax(real.(eL.values))])
-    u = u ./ dot(u, w)
-    x = B \ w
-    A = F - λ .* B
-    Jx = inv([A -(B * x); permutedims(permutedims(B) * ones(size(B, 1))) 0])
-    Jy = inv([permutedims(A) -(permutedims(B) * u); permutedims(w) 0])
-    return x, λ, u, Jx, Jy
+    y = real.(eL.vectors[:, argmax(real.(eL.values))])
+    y = y ./ dot(y, w)
+    return B \ w, λ, y
 end
 
-const _eigen_solution = nondifferentiable(_eigen_pair)
+const _plain_eigen = nondifferentiable(_eigen_pair)
+
+# The inverse Jacobians of the Newton steps for the right and left vectors
+# in `next_generation_eigen`, at the plain solution.
+function _jacobians(F, B, x, λ, y)
+    A = F - λ .* B
+    w = B * x
+    Jx = inv([A -(B * x); permutedims(permutedims(B) * ones(size(B, 1))) 0])
+    Jy = inv([permutedims(A) -(permutedims(B) * y); permutedims(w) 0])
+    return Jx, Jy
+end
+
+const _newton_jacobians = nondifferentiable(_jacobians)
