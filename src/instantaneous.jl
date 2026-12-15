@@ -39,6 +39,8 @@ docs builds the same posterior and checks its coverage.
 ```jldoctest
 julia> using ReproductionNumber, Distributions
 
+julia> using ReproductionNumber: Instantaneous
+
 julia> m = Instantaneous([0.2, 0.5, 0.3]; window = 3);
 
 julia> post = reproduction_number(m, fill(10.0, 6); history = fill(10.0, 3));

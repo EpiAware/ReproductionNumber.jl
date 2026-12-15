@@ -7,12 +7,13 @@ Dispatch on that type selects the method.
 
 ## The entry point
 
-A method is a subtype of [`ReproductionMethod`](@ref).
+A method is a subtype of [`ReproductionMethod`](@ref ReproductionNumber.ReproductionMethod).
 The example below defines a toy method that doubles its input.
 Real methods follow the same pattern.
 
 ```@example dims
 using ReproductionNumber
+using ReproductionNumber: ReproductionMethod
 
 struct Double <: ReproductionMethod end
 ReproductionNumber.reproduction_number(::Double, x::Real) = 2x

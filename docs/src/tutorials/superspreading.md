@@ -10,6 +10,7 @@ This page measures that from an offspring law, and summarises observed or simula
 
 ```@example spread
 using ReproductionNumber, Distributions
+using ReproductionNumber: Generations
 
 R = 2.5
 laws = [NegativeBinomial(k, k / (k + R)) for k in (0.16, 1.0, 10.0)]
@@ -38,7 +39,7 @@ tree = (; cases, contacts = (;))
 reproduction_number(Generations(), tree)
 ```
 
-[`Generations`](@ref) leaves out the open last generation, whose offspring are unknown.
+[`Generations`](@ref ReproductionNumber.Generations) leaves out the open last generation, whose offspring are unknown.
 
 ```@example spread
 chain_summary(tree)

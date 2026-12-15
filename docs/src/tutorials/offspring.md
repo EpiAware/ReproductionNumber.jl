@@ -7,10 +7,11 @@ This page starts from a law and computes R, the extinction probability and R und
 ## R from an offspring law
 
 A negative binomial law with mean `R` and dispersion `k` is a common choice.
-[`Offspring`](@ref) takes the law however it was obtained.
+[`Offspring`](@ref ReproductionNumber.Offspring) takes the law however it was obtained.
 
 ```@example offspring
 using ReproductionNumber, Distributions
+using ReproductionNumber: Offspring
 
 R, k = 2.0, 0.5
 law = NegativeBinomial(k, k / (k + R))

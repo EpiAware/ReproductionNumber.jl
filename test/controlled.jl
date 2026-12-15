@@ -1,4 +1,5 @@
 @testitem "controlled thins the offspring law" begin
+    using ReproductionNumber: Offspring
     using Distributions
     law = NegativeBinomial(0.5, 0.2)
     for p in (0.1, 0.3, 0.9)

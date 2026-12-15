@@ -28,6 +28,8 @@ since ``S_{ij}`` is the rate from stage ``i`` to stage ``j``.
 ```jldoctest
 julia> using ReproductionNumber
 
+julia> using ReproductionNumber: NextGeneration
+
 julia> β, σ, γ = 0.5, 0.2, 0.25;
 
 julia> F = [0.0 β; 0.0 0.0];

@@ -33,6 +33,8 @@ A `Dirac` law for `p` gives the fixed-`p` law.
 ```jldoctest
 julia> using ReproductionNumber, Distributions
 
+julia> using ReproductionNumber: Offspring
+
 julia> law = controlled(NegativeBinomial(0.5, 0.2), 0.3);
 
 julia> reproduction_number(Offspring(), law) ≈ 0.3 * mean(NegativeBinomial(0.5, 0.2))

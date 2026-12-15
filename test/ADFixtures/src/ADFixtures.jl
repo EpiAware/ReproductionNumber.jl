@@ -18,6 +18,8 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
+using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
+    Instantaneous, NextGeneration, Offspring, ReproductionMethod
 using CensoredDistributions: CensoredDistributions
 using Distributions: Beta, Gamma, NegativeBinomial, logpdf, mean
 

@@ -2,7 +2,7 @@
 
 For a compartmental model, R0 is the spectral radius of the next-generation matrix ``F V^{-1}`` [@placeholder].
 ``F`` holds the rates of new infections into the infected compartments, and ``V`` the transitions between and out of them.
-[`NextGeneration`](@ref) takes ``V`` and is applied to ``F``.
+[`NextGeneration`](@ref ReproductionNumber.NextGeneration) takes ``V`` and is applied to ``F``.
 
 ## SEIR
 
@@ -11,6 +11,7 @@ New infections enter E at rate ``\beta`` per infectious person, E moves to I at 
 
 ```@example ngm
 using ReproductionNumber
+using ReproductionNumber: NextGeneration
 
 β, σ, γ = 0.5, 0.2, 0.25
 F = [0.0 β; 0.0 0.0]

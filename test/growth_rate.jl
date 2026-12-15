@@ -1,4 +1,5 @@
 @testitem "GrowthRate closed form" begin
+    using ReproductionNumber: GrowthRate
     using Distributions
     @test reproduction_number(GrowthRate(Gamma(2.5, 2.0)), 0.0) == 1
     for r in (-0.1, 0.05, 0.2)
@@ -12,6 +13,7 @@
 end
 
 @testitem "growth_rate inverts the closed form" begin
+    using ReproductionNumber: GrowthRate
     using Distributions
     for gt in (Gamma(2.5, 2.0), Exponential(5.0), Erlang(3, 2.0))
         m = GrowthRate(gt)
@@ -22,6 +24,7 @@ end
 end
 
 @testitem "GrowthRate keeps the shape of its input" begin
+    using ReproductionNumber: GrowthRate
     using Distributions
     m = GrowthRate(Gamma(2.5, 2.0))
     r = [0.1 0.12 0.08; 0.05 0.06 0.04]
@@ -33,6 +36,7 @@ end
 end
 
 @testitem "GrowthRate on the discretised GT" begin
+    using ReproductionNumber: GrowthRate
     using ComposableRecurrences, CensoredDistributions, Distributions
     CR = ComposableRecurrences
     gt = Gamma(2.5, 2.0)

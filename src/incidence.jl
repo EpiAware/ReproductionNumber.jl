@@ -24,6 +24,8 @@ passed in here.
 ```jldoctest
 julia> using ReproductionNumber
 
+julia> using ReproductionNumber: Incidence
+
 julia> m = Incidence([0.2, 0.5, 0.3]);
 
 julia> reproduction_number(m, fill(1.0, 4); history = fill(10.0, 3))

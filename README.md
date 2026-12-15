@@ -14,25 +14,46 @@ Reproduction numbers from growth rates, incidence and offspring data, through on
 
 ## Why ReproductionNumber?
 
-- One entry point, `reproduction_number(method, x)`, with each method selected by its type through multiple dispatch.
-- Methods are transforms built on existing distribution and recurrence packages, with no new machinery.
-- Clear dimensions: a scalar maps to a scalar, a vector is over time, and a matrix is strata by time.
-- No fitting and no dependence on a probabilistic programming language: estimate inputs elsewhere and pass them in.
+- Track how transmission changes over time from daily case counts, with its uncertainty.
+- Get R from an epidemic growth rate, R0 from a compartmental model, or R from the number of secondary cases per case.
+- Ask whether an outbreak will die out, how much control it needs, and when it is likely over.
+- Measure superspreading: the share of transmission caused by the most infectious cases.
+- Bring distributions fitted with any tool, and get plain numbers and distributions back.
 
 ## Getting started
 
 See [documentation](https://epiaware.org/ReproductionNumber.jl/stable/) for a full walkthrough.
 
+Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8.
+We then estimate the time-varying reproduction number back from the cases, with its uncertainty.
+
 ```julia
 using ReproductionNumber, Distributions
+using ReproductionNumber: Incidence, Instantaneous
 
-gt = Gamma(2.5, 2.0)
-reproduction_number(GrowthRate(gt), 0.1)    # R from a growth rate
+gt = [0.1, 0.3, 0.3, 0.2, 0.1]  # daily generation-time distribution
+Rt = [fill(1.5, 20); fill(0.8, 20)]
+cases = reproduction_number(Incidence(gt), Rt; history = fill(10.0, 5))
 
-R, k = 2.0, 0.5
-law = NegativeBinomial(k, k / (k + R))
-extinction_probability(law; generations = 100)
+Rt_post = reproduction_number(
+    Instantaneous(gt; window = 7), cases; history = fill(10.0, 5)
+)
+day = [10, 20, 30, 40]
+lower = quantile.(Rt_post[day], 0.025)
+upper = quantile.(Rt_post[day], 0.975)
+round.([day mean.(Rt_post[day]) lower upper]; digits = 2)
 ```
+
+```
+4×4 Matrix{Float64}:
+ 10.0  1.5  1.32  1.7
+ 20.0  1.5  1.41  1.6
+ 30.0  0.8  0.74  0.86
+ 40.0  0.8  0.72  0.89
+```
+
+Each row gives the day, the posterior mean and the 95% interval.
+The estimate tracks the drop in transmission.
 
 ## Related packages
 

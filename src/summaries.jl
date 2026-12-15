@@ -20,6 +20,8 @@ generation.
 ```jldoctest
 julia> using ReproductionNumber
 
+julia> using ReproductionNumber: Generations
+
 julia> cases = (; id = 1:6, parent = [0, 1, 1, 2, 2, 3],
            generation = [0, 1, 1, 2, 2, 2], infection_time = [0.0, 4, 5, 8, 9, 10],
            open = [false, false, false, true, true, true]);

@@ -1,4 +1,5 @@
 @testitem "Offspring R is the mean of the offspring law" begin
+    using ReproductionNumber: Offspring
     using Distributions
     R, k = 2.0, 0.5
     @test reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R))) ≈ R

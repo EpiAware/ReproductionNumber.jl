@@ -25,6 +25,8 @@ The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
 ```jldoctest
 julia> using ReproductionNumber, Distributions
 
+julia> using ReproductionNumber: GrowthRate
+
 julia> gt = Gamma(2.5, 2.0);
 
 julia> round(reproduction_number(GrowthRate(gt), 0.1); digits = 3)
@@ -88,6 +90,8 @@ A scalar maps to a scalar, and an array keeps its shape.
 
 ```jldoctest
 julia> using ReproductionNumber, Distributions
+
+julia> using ReproductionNumber: GrowthRate
 
 julia> m = GrowthRate(Exponential(5.0));
 

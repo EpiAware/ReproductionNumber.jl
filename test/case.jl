@@ -1,4 +1,5 @@
 @testitem "Case matches a hand calculation" begin
+    using ReproductionNumber: Case
     # Lags 1 and 2 with mass 1/2 each, one case a day and none before:
     # the pressure is 0, 1/2, 1, so the day-1 case infected both later
     # cases with probabilities 1 and 1/2, and the day-2 case the other 1/2.
@@ -9,6 +10,7 @@
 end
 
 @testitem "Case matches the pairwise formula on a line list" begin
+    using ReproductionNumber: Case
     w = [0.1, 0.4, 0.3, 0.2]
     onsets = [0, 1, 1, 3, 4, 9, 9, 10]
     n, L = length(onsets), length(w)
@@ -29,6 +31,7 @@ end
 end
 
 @testitem "Case cases with no possible infector add nothing" begin
+    using ReproductionNumber: Case
     # The day-6 case has no case within two days before it, so it adds
     # nothing to the R of days 4 and 5, which would otherwise be 1/2.
     m = Case([0.5, 0.5])
@@ -37,6 +40,7 @@ end
 end
 
 @testitem "Case over strata matches each stratum alone" begin
+    using ReproductionNumber: Case
     m = Case([0.2, 0.5, 0.3])
     I = [1.0 4 2 0 3; 2 0 0 5 1]
     H = [1.0 1 1; 0 0 0]
@@ -48,6 +52,7 @@ end
 end
 
 @testitem "Case aligns a continuous GT on lags from 1" begin
+    using ReproductionNumber: Case
     using CensoredDistributions, Distributions
     # A GT of exactly 2 days puts all its mass on lag 2.
     gt = Dirac(2.0)
@@ -59,6 +64,7 @@ end
 end
 
 @testitem "Case index-case R from a Gamma GT" begin
+    using ReproductionNumber: Case
     using CensoredDistributions, Distributions
     # The value with the GT masses on lags 1, 2, …, checked independently
     # in review; a one-day shift gives 3.918.
