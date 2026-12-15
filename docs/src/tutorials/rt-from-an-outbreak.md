@@ -37,6 +37,18 @@ The columns are the time, the posterior mean and the 95% interval.
 The estimate lags the drop in Rt by about half a window.
 The posteriors are distributions, so take `mean`, `quantile` or `rand` as needed.
 
+The default prior is `Gamma(1, 5)`, with mean 5.
+With a window of 1 and only a few cases a day, it pulls a low Rt upwards.
+Pass another prior with the `prior` keyword, or widen the window.
+
+```@example outbreak
+post_1 = reproduction_number(
+    Instantaneous(gt; prior = Gamma(1.0, 1.0), lags = 20), incidence;
+    history = history
+)
+round.(mean.(post_1[times]); digits = 2)
+```
+
 ## Case reproduction number
 
 [`Case`](@ref) works from case onset days.

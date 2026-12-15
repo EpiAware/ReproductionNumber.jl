@@ -21,6 +21,9 @@ R_t \mid I \sim \mathrm{Gamma}\left(
 
 The default `window = 1` uses each day alone; a wider window pools days.
 Early times use the days available.
+With a window of 1 and few cases a day, the default prior `Gamma(1, 5)`
+(mean 5) pulls a low Rt upwards; pass another, such as
+`prior = Gamma(1.0, 1.0)`, or widen the window.
 ComposableRecurrences computes ``\Lambda``, so
 `Instantaneous(gt; window, prior, kwargs...)` takes the keywords of its
 `Recurrence`, such as `lags`.
@@ -93,24 +96,9 @@ function reproduction_number(
     )
     Λ = CR.pressure(method.recurrence, incidence; history = history)
     a, b = params(method.prior)
-    sum_I = _sliding_sums(incidence, method.window)
-    sum_Λ = _sliding_sums(Λ, method.window)
+    T = size(incidence, ndims(incidence))
+    starts = max.(1, (1:T) .- (method.window - 1))
+    sum_I = CR.window_sums(incidence, starts, 1:T)
+    sum_Λ = CR.window_sums(Λ, starts, 1:T)
     return Gamma.(a .+ sum_I, inv.(inv(b) .+ sum_Λ))
-end
-
-# Sums over the `window` times ending at each time, as differences of
-# cumulative sums; early times sum the times available. This is
-# ComposableRecurrences' `window_sums`, written out because that needs Enzyme
-# runtime activity in forward mode when its input is constant, as observed
-# incidence is.
-function _sliding_sums(x::AbstractVector, window::Int)
-    T = length(x)
-    c = cumsum(vcat(zero(eltype(x)), x))
-    return c[(1:T) .+ 1] .- c[max.((1:T) .- window, 0) .+ 1]
-end
-
-function _sliding_sums(x::AbstractMatrix, window::Int)
-    return mapreduce(
-        i -> permutedims(_sliding_sums(x[i, :], window)), vcat, axes(x, 1)
-    )
 end
