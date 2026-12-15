@@ -23,16 +23,35 @@ Reproduction numbers from growth rates, incidence and offspring data, through on
 
 See [documentation](https://epiaware.org/ReproductionNumber.jl/stable/) for a full walkthrough.
 
+Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8.
+We then estimate the time-varying reproduction number back from the cases, with its uncertainty.
+
 ```julia
 using ReproductionNumber, Distributions
 
-gt = Gamma(2.5, 2.0)
-reproduction_number(GrowthRate(gt), 0.1)    # R from a growth rate
+gt = [0.1, 0.3, 0.3, 0.2, 0.1]  # daily generation-time distribution
+Rt = [fill(1.5, 20); fill(0.8, 20)]
+cases = reproduction_number(Incidence(gt), Rt; history = fill(10.0, 5))
 
-R, k = 2.0, 0.5
-law = NegativeBinomial(k, k / (k + R))
-extinction_probability(law; generations = 100)
+Rt_post = reproduction_number(
+    Cori(gt; window = 7), cases; history = fill(10.0, 5)
+)
+day = [10, 20, 30, 40]
+lower = quantile.(Rt_post[day], 0.025)
+upper = quantile.(Rt_post[day], 0.975)
+round.([day mean.(Rt_post[day]) lower upper]; digits = 2)
 ```
+
+```
+4×4 Matrix{Float64}:
+ 10.0  1.5  1.32  1.7
+ 20.0  1.5  1.41  1.6
+ 30.0  0.8  0.74  0.86
+ 40.0  0.8  0.72  0.89
+```
+
+Each column gives the day, the posterior mean, and the 95% interval.
+The estimate tracks the drop in transmission.
 
 ## Related packages
 
