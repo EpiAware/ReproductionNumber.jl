@@ -66,8 +66,10 @@ drawing ``p`` and then the fixed-``p`` law.
 Build it with [`controlled`](@ref).
 The `law` and `p` fields hold the two laws.
 """
-struct Controlled{L <: DiscreteUnivariateDistribution, P <: ContinuousUnivariateDistribution} <:
-    DiscreteUnivariateDistribution
+struct Controlled{
+        L <: DiscreteUnivariateDistribution,
+        P <: ContinuousUnivariateDistribution,
+    } <: DiscreteUnivariateDistribution
     "The offspring law without control."
     law::L
     "The law of the per-case survival probability."
@@ -81,7 +83,9 @@ function _expect(f, d::Controlled)
     return gl_integrate(q -> pdf(d.p, q) * f(q), lo, hi)
 end
 
-Distributions.pdf(d::Controlled, x::Real) = _expect(q -> pdf(_given(d, q), x), d)
+function Distributions.pdf(d::Controlled, x::Real)
+    return _expect(q -> pdf(_given(d, q), x), d)
+end
 Distributions.logpdf(d::Controlled, x::Real) = log(pdf(d, x))
 Distributions.mean(d::Controlled) = mean(d.law) * mean(d.p)
 function Distributions.var(d::Controlled)
@@ -92,7 +96,9 @@ end
 Base.minimum(::Controlled) = 0
 Base.maximum(d::Controlled) = maximum(d.law)
 Distributions.insupport(d::Controlled, x::Real) = insupport(d.law, x)
-Distributions.partype(d::Controlled) = promote_type(partype(d.law), partype(d.p))
+function Distributions.partype(d::Controlled)
+    return promote_type(partype(d.law), partype(d.p))
+end
 function Base.rand(rng::AbstractRNG, d::Controlled)
     return rand(rng, _given(d, rand(rng, d.p)))
 end
