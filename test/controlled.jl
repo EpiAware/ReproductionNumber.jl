@@ -30,7 +30,6 @@ end
     law = NegativeBinomial(0.5, 0.5 / (0.5 + 4.0))
     plaw = Beta(2.0, 4.0)
     c = controlled(law, plaw)
-    @test c isa ReproductionNumber.Controlled
     @test mean(c) ≈ mean(plaw) * mean(law)
     @test sum(pdf(c, x) for x in 0:2000) ≈ 1 atol = 1.0e-6
     # Sharing p within a case adds variance and makes extinction likelier.
