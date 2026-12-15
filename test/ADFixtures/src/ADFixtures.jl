@@ -19,7 +19,8 @@ import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
 using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
-    Instantaneous, NextGeneration, Offspring, ReproductionMethod
+    Instantaneous, NextGeneration, Offspring, ReproductionMethod,
+    next_generation_eigen
 using CensoredDistributions: CensoredDistributions
 using Distributions: Beta, Gamma, NegativeBinomial, logpdf, mean
 
@@ -209,10 +210,24 @@ function _next_generation_scenarios(with_reference)
         V = [γ zero(γ); zero(γ) γ]
         return reproduction_number(NextGeneration(V), B)
     end
+    # The eigenvalue and both eigenvectors of the two-group matrix at a
+    # positive growth rate, weighted so each enters the gradient.
+    eigen_groups = function (θ)
+        x = exp.(GROUPS0 .+ θ)
+        F = [x[1] x[2]; x[3] x[4]]
+        γ = x[5]
+        V = [γ zero(γ); -0.05 γ + 0.1]
+        λ, w, u = next_generation_eigen(F, V; r = 0.1)
+        return λ + w[1] - 2 * w[2] + u[1] + 3 * u[2]
+    end
     return [
         _scenario(seir, zeros(3), "NextGeneration: SEIR", with_reference),
         _scenario(
             groups, zeros(5), "NextGeneration: two groups", with_reference
+        ),
+        _scenario(
+            eigen_groups, zeros(5), "next_generation_eigen: two groups",
+            with_reference
         ),
     ]
 end

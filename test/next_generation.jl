@@ -90,3 +90,58 @@ end
     @test R0 * mgf(gt, -r) ≈ 1
     @test growth_rate(GrowthRate(gt), R0) ≈ r
 end
+
+@testitem "next_generation_eigen gives the dominant eigen-decomposition" begin
+    using ReproductionNumber: NextGeneration, next_generation_eigen
+    using LinearAlgebra
+    F = [0.4 0.1; 0.2 0.3]
+    V = [0.25 0.0; -0.05 0.35]
+    for r in (0.0, 0.1)
+        λ, w, u = next_generation_eigen(F, V; r)
+        K = F / (V + r * I)
+        @test λ ≈ maximum(real, eigvals(K))
+        @test K * w ≈ λ * w
+        @test transpose(K) * u ≈ λ * u
+        @test sum(w) ≈ 1
+        @test dot(u, w) ≈ 1
+        @test all(>(0), w)
+        @test all(>(0), u)
+    end
+    λ0, _, _ = next_generation_eigen(F, V)
+    @test λ0 ≈ reproduction_number(NextGeneration(V), F)
+end
+
+@testitem "next_generation_eigen for a single entry stage" begin
+    using ReproductionNumber: next_generation_eigen
+    β, σ, γ = 0.5, 0.2, 0.25
+    F = [0.0 β; 0.0 0.0]
+    V = [σ 0.0; -σ γ]
+    λ, w, u = next_generation_eigen(F, V)
+    @test λ ≈ β / γ
+    @test w ≈ [1.0, 0.0]
+    @test u[1] ≈ 1
+end
+
+@testitem "next_generation_eigen derivatives match finite differences" begin
+    using ReproductionNumber: next_generation_eigen
+    using ForwardDiff
+    function f(θ, r)
+        x = exp.(θ)
+        F = [x[1] x[2]; x[3] x[4]]
+        V = [x[5] zero(x[5]); -0.05 x[5] + 0.1]
+        λ, w, u = next_generation_eigen(F, V; r)
+        return [λ; w; u]
+    end
+    θ = log.([0.4, 0.1, 0.2, 0.3, 0.25])
+    h = 1.0e-6
+    for r in (0.0, 0.1)
+        J = ForwardDiff.jacobian(t -> f(t, r), θ)
+        Jfd = reduce(
+            hcat, map(eachindex(θ)) do i
+                e = [j == i ? h : 0.0 for j in eachindex(θ)]
+                (f(θ + e, r) - f(θ - e, r)) / 2h
+            end
+        )
+        @test J ≈ Jfd rtol = 1.0e-6
+    end
+end

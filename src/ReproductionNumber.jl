@@ -43,6 +43,9 @@ export chain_summary, extinction_share, transmission_share, case_share,
 public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case,
     NextGeneration, Offspring, Generations, Controlled
 
+# The next-generation eigen-decomposition, for packages that build on it.
+public next_generation_eigen
+
 include("reproduction_number.jl")
 include("growth_rate.jl")
 include("incidence.jl")
