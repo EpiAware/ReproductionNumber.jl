@@ -140,8 +140,20 @@ function _instantaneous_scenarios(with_reference)
         )
         return sum(mean.(post))
     end
+    # Posterior means in log-scale multipliers of `INSTANTANEOUS_INCIDENCE`,
+    # for incidence that is itself modelled.
+    from_incidence = function (θ)
+        incidence = INSTANTANEOUS_INCIDENCE .* exp.(θ)
+        m = Instantaneous([0.2, 0.5, 0.3]; window = 4)
+        post = reproduction_number(m, incidence; history = fill(8.0, 3))
+        return sum(mean.(post))
+    end
     return [
         _scenario(instantaneous, zeros(2), "Instantaneous: GT", with_reference),
+        _scenario(
+            from_incidence, zeros(12), "Instantaneous: incidence",
+            with_reference
+        ),
     ]
 end
 
