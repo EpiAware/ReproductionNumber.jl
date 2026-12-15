@@ -53,6 +53,7 @@ pages = [
         "Internal API" => "lib/internals.md",
         "Extensions" => [
             "LoweredDistributions" => "extensions/lowered-distributions.md",
+            "SciMLBase" => "extensions/sci-mlbase.md",
         ],
     ],
     "Benchmarks" => [
