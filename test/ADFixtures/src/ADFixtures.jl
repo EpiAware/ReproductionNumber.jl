@@ -12,12 +12,14 @@
 # https://github.com/EpiAware/EpiAwareADTools.jl.
 module ADFixtures
 
-using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake, AutoMooncakeForward
+using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
+    AutoMooncakeForward
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
-using Distributions: NegativeBinomial
+using CensoredDistributions: CensoredDistributions
+using Distributions: Beta, Gamma, NegativeBinomial, logpdf, mean
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -42,28 +44,13 @@ function _scenario(f, θ, name, with_reference)
     )
 end
 
-@doc raw"""
-    scenarios(; with_reference = false, category = :marginal)
-
-The AD gradient scenarios, each a `DIT.Scenario{:gradient, :out}` whose
-`res1` carries a ForwardDiff reference when `with_reference = true`.
-"""
-function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
+# The skeleton's lift from a scalar method to vectors and matrices.
+function _skeleton_scenarios(with_reference)
     lifted_vector = θ -> sum(abs2, reproduction_number(Double(), θ))
     lifted_matrix = θ -> sum(
         abs2, reproduction_number(Double(), reshape(θ, 2, 2))
     )
-    # (log R, log k), so every input, including the zero vector the harness
-    # prepares with, gives a valid law.
-    offspring = function (θ)
-        R, k = exp(θ[1]), exp(θ[2])
-        return reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R)))
-    end
     return [
-        _scenario(
-            offspring, log.([2.0, 0.5]), "Offspring: NegBin (log R, log k)",
-            with_reference
-        ),
         _scenario(
             lifted_vector, [0.5, 1.0, 1.5], "skeleton: lifted vector",
             with_reference
@@ -75,7 +62,266 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     ]
 end
 
+# The growth rate and the log shape and log scale of a Gamma GT.
+const GROWTH0 = [0.1, log(2.5), log(2.0)]
+
+# R from a growth rate. Positive parameters are on the log scale, so every
+# input, including the zero vector the harness prepares with, is valid.
+function _growth_rate_scenarios(with_reference)
+    # (r, log shape, log scale) of a Gamma GT.
+    closed = θ -> reproduction_number(
+        GrowthRate(Gamma(exp(θ[2]), exp(θ[3]))), θ[1]
+    )
+    # The same GT discretised through ComposableRecurrences. The parameters
+    # are offsets from `GROWTH0`, so the scenario is evaluated at zero:
+    # compiled ReverseDiff tapes keep the branches taken where they are
+    # recorded, which the harness does at zero parameters.
+    discretised = function (θ)
+        x = GROWTH0 .+ θ
+        return reproduction_number(
+            GrowthRate(Gamma(exp(x[2]), exp(x[3])); lags = 30), x[1]
+        )
+    end
+    # Daily GT masses from a softmax, then a vector of growth rates.
+    masses = function (θ)
+        w = exp.(θ[2:4])
+        m = GrowthRate(w ./ sum(w))
+        return sum(reproduction_number(m, [θ[1], 2θ[1]]))
+    end
+    return [
+        _scenario(
+            closed, [0.1, log(2.5), log(2.0)], "GrowthRate: closed form",
+            with_reference
+        ),
+        _scenario(
+            discretised, zeros(3),
+            "GrowthRate: discretised GT", with_reference
+        ),
+        _scenario(
+            masses, [0.1, 0.0, 0.5, -0.2], "GrowthRate: GT masses",
+            with_reference
+        ),
+    ]
+end
+
+# Rt over 10 days, then the log shape and log scale of a Gamma GT.
+const INCIDENCE0 = [fill(1.2, 5); fill(0.9, 5); log(2.5); log(2.0)]
+
+# Expected incidence from Rt. The parameters are offsets from `INCIDENCE0`,
+# so the scenario is evaluated at zero, where compiled ReverseDiff tapes are
+# recorded.
+function _incidence_scenarios(with_reference)
+    incidence = function (θ)
+        x = INCIDENCE0 .+ θ
+        m = Incidence(Gamma(exp(x[11]), exp(x[12])); lags = 15)
+        return sum(reproduction_number(m, x[1:10]; history = fill(10.0, 15)))
+    end
+    return [
+        _scenario(
+            incidence, zeros(12), "Incidence: Rt and GT", with_reference
+        ),
+    ]
+end
+
+# Incidence for the Cori scenario, and the log shape and log scale of its
+# Gamma GT.
+const CORI_INCIDENCE = 10.0 .* exp.(0.05 .* (1:12))
+const CORI0 = [log(2.5), log(2.0)]
+
+# Cori posterior means in the GT parameters, as offsets from `CORI0` so the
+# scenario is evaluated at zero, where compiled ReverseDiff tapes are
+# recorded.
+function _cori_scenarios(with_reference)
+    cori = function (θ)
+        x = CORI0 .+ θ
+        m = Cori(Gamma(exp(x[1]), exp(x[2])); window = 4, lags = 15)
+        post = reproduction_number(m, CORI_INCIDENCE; history = fill(8.0, 15))
+        return sum(mean.(post))
+    end
+    return [_scenario(cori, zeros(2), "Cori: GT", with_reference)]
+end
+
+# Case onsets for the Wallinga–Teunis scenario, and the log shape and log
+# scale of its Gamma GT.
+const WT_ONSETS = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
+const WT0 = [log(2.5), log(2.0)]
+
+# Wallinga–Teunis R in the GT parameters, as offsets from `WT0` so the
+# scenario is evaluated at zero, where compiled ReverseDiff tapes are
+# recorded. The weights make the summary depend on the parameters, since the
+# plain sum of R does not.
+function _wallinga_teunis_scenarios(with_reference)
+    wt = function (θ)
+        x = WT0 .+ θ
+        m = WallingaTeunis(Gamma(exp(x[1]), exp(x[2])); lags = 15)
+        return sum((1:10) .* reproduction_number(m, WT_ONSETS))
+    end
+    return [
+        _scenario(wt, zeros(2), "WallingaTeunis: GT", with_reference),
+    ]
+end
+
+# Log rates of the SEIR and two-group next-generation scenarios.
+const SEIR0 = log.([0.5, 0.2, 0.25])
+const GROUPS0 = log.([0.4, 0.1, 0.2, 0.3, 0.25])
+
+# R0 from next-generation matrices, in log rates as offsets from `SEIR0` and
+# `GROUPS0`, so each scenario is evaluated at zero, where compiled
+# ReverseDiff tapes are recorded.
+function _next_generation_scenarios(with_reference)
+    seir = function (θ)
+        β, σ, γ = exp.(SEIR0 .+ θ)
+        F = [zero(β) β; zero(β) zero(β)]
+        V = [σ zero(σ); -σ γ]
+        return reproduction_number(NextGeneration(V), F)
+    end
+    groups = function (θ)
+        x = exp.(GROUPS0 .+ θ)
+        B = [x[1] x[2]; x[3] x[4]]
+        γ = x[5]
+        V = [γ zero(γ); zero(γ) γ]
+        return reproduction_number(NextGeneration(V), B)
+    end
+    return [
+        _scenario(seir, zeros(3), "NextGeneration: SEIR", with_reference),
+        _scenario(
+            groups, zeros(5), "NextGeneration: two groups", with_reference
+        ),
+    ]
+end
+
+# Log R and log k of the extinction scenario.
+const EXTINCTION0 = log.([2.0, 0.5])
+
+# Extinction probability of a negative binomial offspring law, in log R and
+# log k as offsets from `EXTINCTION0`, so the scenario is evaluated at zero,
+# where compiled ReverseDiff tapes are recorded.
+function _extinction_scenarios(with_reference)
+    extinction = function (θ)
+        R, k = exp.(EXTINCTION0 .+ θ)
+        law = NegativeBinomial(k, k / (k + R))
+        return extinction_probability(law; generations = 30)
+    end
+    return [
+        _scenario(
+            extinction, zeros(2), "extinction: NegBin (log R, log k)",
+            with_reference
+        ),
+    ]
+end
+
+# Log R, log k and the logit survival probability of the control scenario.
+const CONTROL0 = [log(2.0), log(0.5), log(0.3 / 0.7)]
+
+# Log a and log b of the Beta law for p in the shared-control scenario.
+const CONTROL_BETA0 = log.([4.0, 2.0])
+
+# The log pmf of a controlled negative binomial at 0 to 3 cases, as offsets
+# from `CONTROL0`, so the scenario is evaluated at zero, where compiled
+# ReverseDiff tapes are recorded.
+function _controlled_scenarios(with_reference)
+    control = function (θ)
+        x = CONTROL0 .+ θ
+        R, k = exp(x[1]), exp(x[2])
+        p = 1 / (1 + exp(-x[3]))
+        law = controlled(NegativeBinomial(k, k / (k + R)), p)
+        return sum(n -> logpdf(law, n), 0:3)
+    end
+    # Extinction under a per-case p ~ Beta(a, b), in (log a, log b) as
+    # offsets from `CONTROL_BETA0`.
+    shared = function (θ)
+        a, b = exp.(CONTROL_BETA0 .+ θ)
+        law = controlled(NegativeBinomial(0.5, 0.5 / 4.5), Beta(a, b))
+        return extinction_probability(law; generations = 20)
+    end
+    return [
+        _scenario(
+            control, zeros(3), "controlled: NegBin logpdf", with_reference
+        ),
+        _scenario(
+            shared, zeros(2), "controlled: extinction with Beta p",
+            with_reference
+        ),
+    ]
+end
+
+# Onsets for the end-of-outbreak scenario, and the log R, log k, log shape
+# and log scale of its offspring law and generation time.
+const EOO_ONSETS = [0.0, 3.0, 5.0, 5.5, 9.0]
+const EOO0 = log.([1.5, 0.5, 2.5, 2.0])
+
+# The end-of-outbreak probability, as offsets from `EOO0` so the scenario is
+# evaluated at zero, where compiled ReverseDiff tapes are recorded.
+function _end_of_outbreak_scenarios(with_reference)
+    eoo = function (θ)
+        R, k, a, b = exp.(EOO0 .+ θ)
+        law = NegativeBinomial(k, k / (k + R))
+        return end_of_outbreak(law, Gamma(a, b), EOO_ONSETS; at = 14.0)
+    end
+    return [
+        _scenario(
+            eoo, zeros(4), "end_of_outbreak: NegBin and Gamma GT",
+            with_reference
+        ),
+    ]
+end
+
+# Log R and log k of the transmission-share scenario.
+const SHARE0 = log.([2.5, 0.16])
+
+# The share of transmission from the top 20% of cases, in log R and log k
+# as offsets from `SHARE0`, so the scenario is evaluated at zero, where
+# compiled ReverseDiff tapes are recorded.
+function _summaries_scenarios(with_reference)
+    share = function (θ)
+        R, k = exp.(SHARE0 .+ θ)
+        return transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2)
+    end
+    return [
+        _scenario(
+            share, zeros(2), "transmission_share: NegBin", with_reference
+        ),
+    ]
+end
+
+# R from a negative binomial offspring law in (log R, log k).
+function _offspring_scenarios(with_reference)
+    offspring = function (θ)
+        R, k = exp(θ[1]), exp(θ[2])
+        law = NegativeBinomial(k, k / (k + R))
+        return reproduction_number(Offspring(), law)
+    end
+    return [
+        _scenario(
+            offspring, log.([2.0, 0.5]), "Offspring: NegBin (log R, log k)",
+            with_reference
+        ),
+    ]
+end
+
+@doc raw"""
+    scenarios(; with_reference = false, category = :marginal)
+
+The AD gradient scenarios, each a `DIT.Scenario{:gradient, :out}` whose
+`res1` carries a ForwardDiff reference when `with_reference = true`.
 """
+function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
+    return vcat(
+        _skeleton_scenarios(with_reference),
+        _growth_rate_scenarios(with_reference),
+        _incidence_scenarios(with_reference),
+        _cori_scenarios(with_reference),
+        _wallinga_teunis_scenarios(with_reference),
+        _next_generation_scenarios(with_reference),
+        _offspring_scenarios(with_reference),
+        _extinction_scenarios(with_reference),
+        _controlled_scenarios(with_reference),
+        _end_of_outbreak_scenarios(with_reference),
+        _summaries_scenarios(with_reference),
+    )
+end
+
+@doc raw"""
     backends()
 
 The AD backends to test, as `(; name, backend)` named tuples. Seeded to match
@@ -86,8 +332,11 @@ supports.
 function backends()
     return [
         (name = "ForwardDiff", backend = AutoForwardDiff()),
-        (name = "ReverseDiff (tape)", backend = AutoReverseDiff(compile = false)),
-        (name = "ReverseDiff (compiled)", backend = AutoReverseDiff(compile = true)),
+        (name = "ReverseDiff (tape)", backend = AutoReverseDiff()),
+        (
+            name = "ReverseDiff (compiled)",
+            backend = AutoReverseDiff(compile = true),
+        ),
         (name = "Enzyme forward", backend = AutoEnzyme(mode = Enzyme.Forward)),
         (name = "Enzyme reverse", backend = AutoEnzyme(mode = Enzyme.Reverse)),
         (name = "Mooncake reverse", backend = AutoMooncake(config = nothing)),

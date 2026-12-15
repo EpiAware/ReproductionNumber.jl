@@ -4,6 +4,7 @@ ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
 DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 DifferentiationInterfaceTest = "a82114a7-5aa3-49a8-9643-716bb13727a3"
 Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
+FiniteDifferences = "26cc04aa-876d-5657-8c51-4c34ba976000"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
 ReverseDiff = "37e2e3b7-166d-5795-8a7a-e32c996b4267"
@@ -15,6 +16,7 @@ ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 
 [sources]
 ADFixtures = {path = "../ADFixtures"}
+EpiAwarePackageTools = {url = "https://github.com/EpiAware/EpiAwarePackageTools.jl", rev = "f33496cca5ab44fe8cfd61a3d671889f4625d115"}
 ReproductionNumber = {path = "../.."}
 
 [compat]
@@ -22,7 +24,8 @@ ADTypes = "1"
 DifferentiationInterface = "0.6, 0.7"
 DifferentiationInterfaceTest = "0.9, 0.10, 0.11"
 Enzyme = "0.13"
-EpiAwarePackageTools = "0.5"
+EpiAwarePackageTools = "0.6"
+FiniteDifferences = "0.12"
 ForwardDiff = "0.10, 1"
 Mooncake = "0.5"
 ReverseDiff = "1"
