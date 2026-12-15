@@ -21,8 +21,9 @@ using ConvolvedDistributions: ConvolvedDistributions, compound, gl_integrate,
     pgf
 using Distributions: Distributions, Bernoulli, ContinuousUnivariateDistribution,
     Dirac, DiscreteUnivariateDistribution, Gamma,
-    UnivariateDistribution, insupport, mean, mgf, params, partype, pdf, var
-using EpiAwareADTools: nondifferentiable
+    UnivariateDistribution, insupport, mean, mgf, params, partype, pdf,
+    quantile, var
+using EpiAwareADTools: cdf_ad_safe, nondifferentiable
 using LinearAlgebra: dot, eigen
 using Random: AbstractRNG
 using Roots: find_zero
@@ -43,6 +44,9 @@ export Offspring
 export extinction_probability
 export controlled
 public Controlled
+export end_of_outbreak
+export Generations, chain_summary, extinction_share, transmission_share,
+    case_share, cluster_share
 
 include("reproduction_number.jl")
 include("growth_rate.jl")
@@ -53,5 +57,7 @@ include("next_generation.jl")
 include("offspring.jl")
 include("extinction.jl")
 include("controlled.jl")
+include("end_of_outbreak.jl")
+include("summaries.jl")
 
 end # module ReproductionNumber

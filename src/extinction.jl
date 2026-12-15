@@ -14,8 +14,8 @@ Any law with a `pgf` works, including a [`controlled`](@ref) law.
 
 The map holds the law, so ComposableRecurrences differentiates the iteration
 by plain AD rather than its own rule, and says so once per session.
-A `Transform` that takes a distribution as its parameter
-(ComposableRecurrences.jl#1114) would let it use the rule.
+A `Transform` that takes a distribution as its parameter would let it use
+the rule.
 
 # Arguments
 
