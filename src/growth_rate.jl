@@ -1,0 +1,111 @@
+@doc raw"""
+R from an exponential growth rate and a generation time (GT).
+
+The Euler–Lotka equation links the growth rate ``r`` and the reproduction
+number ``R`` through the moment generating function ``M`` of the GT,
+
+```math
+R = \frac{1}{M(-r)}.
+```
+
+`GrowthRate(gt)` uses this closed form, so `gt` must have an `mgf`, as the
+standard Distributions families do.
+
+`GrowthRate(gt; lags)` uses the GT discretised on `lags` daily lags through
+ComposableRecurrences instead, so it matches a discrete renewal model
+exactly.
+A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
+extension, so load `using CensoredDistributions` first.
+`GrowthRate(masses)` takes the daily GT masses directly.
+The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
+``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.605.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> gt = Gamma(2.5, 2.0);
+
+julia> round(reproduction_number(GrowthRate(gt), 0.1); digits = 3)
+1.577
+
+julia> round(growth_rate(GrowthRate(gt), 1.5); digits = 3)
+0.088
+```
+"""
+struct GrowthRate{G} <: ReproductionMethod
+    "The GT, or a `Recurrence` over the discretised GT."
+    gt::G
+    function GrowthRate(gt; lags::Union{Nothing, Integer} = nothing)
+        engine = _growth_engine(gt, lags)
+        return new{typeof(engine)}(engine)
+    end
+end
+
+function _growth_engine(gt::UnivariateDistribution, ::Nothing)
+    hasmethod(mgf, Tuple{typeof(gt), Float64}) || throw(
+        ArgumentError(
+            "the generation time has no `mgf`; pass `lags` to use the " *
+                "discretised generation time instead"
+        )
+    )
+    return gt
+end
+_growth_engine(masses::AbstractVector{<:Real}, ::Nothing) = Recurrence(masses)
+_growth_engine(gt, lags::Integer) = Recurrence(gt; lags = lags)
+
+@doc raw"""
+R from the growth rate `r`, as ``1 / M(-r)`` or through the discretised GT.
+
+# Arguments
+
+  - `method`: a [`GrowthRate`](@ref) method.
+  - `r`: the growth rate per day.
+"""
+function reproduction_number(method::GrowthRate, r::Real)
+    return inv(mgf(method.gt, -r))
+end
+
+function reproduction_number(method::GrowthRate{<:Recurrence}, r::Real)
+    return CR.growth_gain(method.gt, r)
+end
+
+@doc raw"""
+The growth rate at which a renewal process with reproduction number `R`
+grows, the inverse of `reproduction_number(method, r)`.
+
+The closed form solves ``M(-r) = 1 / R`` for ``r``.
+The discretised route uses ComposableRecurrences' `growth`.
+A scalar maps to a scalar, and an array keeps its shape.
+
+# Arguments
+
+  - `method`: a [`GrowthRate`](@ref) method.
+  - `R`: the reproduction number.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> m = GrowthRate(Exponential(5.0));
+
+julia> growth_rate(m, reproduction_number(m, 0.1)) ≈ 0.1
+true
+```
+"""
+function growth_rate(method::GrowthRate, R::Real)
+    gt = method.gt
+    # Start from the exponential GT with the same mean.
+    r0 = (R - 1) / mean(gt)
+    return find_zero(r -> log(mgf(gt, -r)) + log(R), r0)
+end
+
+function growth_rate(method::GrowthRate{<:Recurrence}, R::Real)
+    return CR.growth(method.gt, R).rate
+end
+
+function growth_rate(method::GrowthRate, R::AbstractArray)
+    return map(Ri -> growth_rate(method, Ri), R)
+end
