@@ -31,6 +31,8 @@ A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
 `Instantaneous(masses; window, prior)` takes the daily GT masses directly.
 The `recurrence`, `window` and `prior` fields hold these choices.
+The conjugate reproduction number tutorial in the ComposableRecurrences
+docs builds the same posterior and checks its coverage.
 
 # Examples
 
@@ -82,7 +84,7 @@ The output has the shape of `incidence`.
 
 # Arguments
 
-  - `method`: a [`Instantaneous`](@ref) method.
+  - `method`: an [`Instantaneous`](@ref) method.
   - `incidence`: the incidence, a vector over time or a matrix of strata by
     time.
 
