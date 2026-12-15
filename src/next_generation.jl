@@ -59,7 +59,7 @@ vector.
   - `F`: the new-infection rates into the infected compartments.
 """
 function reproduction_number(method::NextGeneration, F::AbstractMatrix{<:Real})
-    x, _, y = _plain_eigen(F, method.V)
+    x, _, y, _ = _plain_eigen(F, method.V)
     return _eigenvalue(F, method.V, x, y)
 end
 
@@ -121,8 +121,9 @@ function next_generation_eigen(
         F::AbstractMatrix{<:Real}, V::AbstractMatrix{<:Real}; r::Real = 0
     )
     B = V .+ r .* _identity(V)
-    x0, λ0, y0 = _plain_eigen(F, B)
+    x0, λ0, y0, gap = _plain_eigen(F, B)
     λ = _eigenvalue(F, B, x0, y0)
+    _check_simple(λ0, gap)
     Jx, Jy = _newton_jacobians(F, B, x0, λ0, y0)
 
     # Right vector: (F - λB) x = 0 with 1'Bx = 1.
@@ -149,17 +150,41 @@ _eigenvalue(F, B, x, y) = dot(y, F * x) / dot(y, B * x)
 function _eigen_pair(F, B)
     K = F / B
     eK = eigen(K)
-    i = argmax(real.(eK.values))
-    λ = real(eK.values[i])
+    values = real.(eK.values)
+    i = argmax(values)
+    λ = values[i]
+    # The gap to the next eigenvalue, zero when the dominant one is repeated.
+    others = values[setdiff(eachindex(values), i)]
+    gap = isempty(others) ? λ : λ - maximum(others)
     w = real.(eK.vectors[:, i])
     w = w ./ sum(w)
     eL = eigen(permutedims(K))
     y = real.(eL.vectors[:, argmax(real.(eL.values))])
     y = y ./ dot(y, w)
-    return B \ w, λ, y
+    return B \ w, λ, y, gap
 end
 
 const _plain_eigen = nondifferentiable(_eigen_pair)
+
+# The eigenvectors are determined only for a positive, simple dominant
+# eigenvalue; otherwise the Newton Jacobians are singular. λ and the gap to
+# the next eigenvalue are plain values, so the check is not traced by AD.
+function _check_simple(λ, gap)
+    λ > 0 || throw(
+        ArgumentError(
+            "F has no transmission, so the mix of new infections is not " *
+                "determined"
+        )
+    )
+    gap > sqrt(eps(float(λ))) * λ || throw(
+        ArgumentError(
+            "the dominant eigenvalue of F (rI + V)⁻¹ is repeated, so the mix " *
+                "of new infections is not determined; the infected groups " *
+                "do not mix"
+        )
+    )
+    return nothing
+end
 
 # The inverse Jacobians of the Newton steps for the right and left vectors
 # in `next_generation_eigen`, at the plain solution.

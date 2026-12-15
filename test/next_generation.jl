@@ -166,3 +166,17 @@ end
     )
     @test g0 ≈ [1 / 0.25]
 end
+
+@testitem "next_generation_eigen explains an undetermined mix" begin
+    using ReproductionNumber: next_generation_eigen
+    γ = 0.25
+    V = [γ 0.0; 0.0 γ]
+    # Identical groups that do not mix: the eigenvalue is repeated.
+    @test_throws "is repeated" next_generation_eigen([0.5 0.0; 0.0 0.5], V)
+    # No transmission.
+    @test_throws "no transmission" next_generation_eigen(zeros(2, 2), V)
+    # Groups that do not mix but differ are still determined.
+    λ, w, u = next_generation_eigen([0.5 0.0; 0.0 0.3], V)
+    @test λ ≈ 2
+    @test w ≈ [1.0, 0.0]
+end
