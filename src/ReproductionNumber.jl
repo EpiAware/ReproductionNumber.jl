@@ -17,14 +17,12 @@ module ReproductionNumber
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using ComposableRecurrences: ComposableRecurrences, Recurrence
-using ConvolvedDistributions: ConvolvedDistributions, compound, gl_integrate,
-    pgf
+using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
 using Distributions: Distributions, Bernoulli, ContinuousUnivariateDistribution,
     Dirac, DiscreteUnivariateDistribution, Gamma,
-    UnivariateDistribution, insupport, mean, mgf, params, partype, pdf, var
+    UnivariateDistribution, mean, mgf, params, partype, pdf
 using EpiAwareADTools: cdf_ad_safe, nondifferentiable
 using LinearAlgebra: dot, eigen
-using Random: AbstractRNG
 using Roots: find_zero
 
 const CR = ComposableRecurrences
@@ -41,7 +39,7 @@ export chain_summary, extinction_share, transmission_share, case_share,
 # The method types are public but not exported, so they are written
 # `ReproductionNumber.Instantaneous` or imported by name.
 public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case,
-    NextGeneration, Offspring, Generations, Controlled
+    NextGeneration, Offspring, Generations
 
 # The next-generation eigen-decomposition, for packages that build on it.
 public next_generation_eigen
