@@ -4,8 +4,9 @@ JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
 ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 
 [sources]
+EpiAwarePackageTools = {url = "https://github.com/EpiAware/EpiAwarePackageTools.jl", rev = "f33496cca5ab44fe8cfd61a3d671889f4625d115"}
 ReproductionNumber = {path = "../.."}
 
 [compat]
-EpiAwarePackageTools = "0.5"
+EpiAwarePackageTools = "0.6"
 JET = "0.11, 0.12, 0.13"

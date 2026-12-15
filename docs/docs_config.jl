@@ -144,7 +144,12 @@ const EXTENSIONS_SINGLE_PAGE = false
 
 # Regexes for URLs to skip during the (full-build) linkcheck, e.g. a page
 # published by a separate workflow that is not yet live.
-const LINKCHECK_IGNORE = Regex[]
+# The repository is private, so its own pages and docs site are not
+# reachable yet. Remove these when the repository is public.
+const LINKCHECK_IGNORE = Regex[
+    r"^https://github\.com/EpiAware/ReproductionNumber\.jl",
+    r"^https://epiaware\.org/ReproductionNumber\.jl",
+]
 
 # README -> index.md link rewrites: `from => to` pairs applied line by line,
 # e.g. rewriting an absolute docs URL to an in-site `@ref`.
@@ -207,13 +212,24 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # The getting-started sub-group is always placed first. A Literate page is
 # named by its rendered `.md`, and its source is registered above by the same
 # relative path (`"getting-started/first-fit.jl"`).
-const TUTORIALS = Pair{String, Any}[]
+const TUTORIALS = Pair{String, Any}[
+    "R from a growth rate" => "growth-rate.md",
+    "Renewal incidence" => "incidence.md",
+    "Rt from an outbreak" => "rt-from-an-outbreak.md",
+    "R0 from a compartmental model" => "next-generation.md",
+    "Offspring, control and extinction" => "offspring.md",
+    "Fitting an offspring law" => "fitting-an-offspring-law.md",
+    "End of an outbreak" => "end-of-outbreak.md",
+    "Superspreading and transmission trees" => "superspreading.md",
+]
 
 # How-to guides: task pages and the FAQ, under `docs/src/how-to/`.
 const HOW_TO_GUIDES = Pair{String, Any}[]
 
 # Explanation: concept pages, under `docs/src/explanation/`.
-const EXPLANATION = Pair{String, Any}[]
+const EXPLANATION = Pair{String, Any}[
+    "Methods and dimensions" => "methods-and-dimensions.md",
+]
 
 # Reference pages after the generated API pages and Extensions, under
 # `docs/src/reference/`. A `docs/src/refs.bib` adds the generated

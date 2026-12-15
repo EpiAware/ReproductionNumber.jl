@@ -10,25 +10,34 @@
 | [![cov ForwardDiff](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-forwarddiff)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-forwarddiff) | [![cov ReverseDiff](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-reversediff)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-reversediff) | [![cov ReverseDiff compiled](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-reversediff-compiled)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-reversediff-compiled) | [![cov Enzyme forward](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-enzyme-forward)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-enzyme-forward) | [![cov Enzyme reverse](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-enzyme-reverse)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-enzyme-reverse) | [![cov Mooncake reverse](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-mooncake-reverse)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-mooncake-reverse) | [![cov Mooncake forward](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-mooncake-forward)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-mooncake-forward) |
 <!-- badges:end -->
 
-_One-line description of ReproductionNumber._
+Reproduction numbers from growth rates, incidence and offspring data, through one function.
 
 ## Why ReproductionNumber?
 
-- _List the package's key features here._
-- _Say which problem ReproductionNumber removes for its users._
-- _Say what a user gains over writing it by hand._
+- One entry point, `reproduction_number(method, x)`, with each method selected by its type through multiple dispatch.
+- Methods are transforms built on existing distribution and recurrence packages, with no new machinery.
+- Clear dimensions: a scalar maps to a scalar, a vector is over time, and a matrix is strata by time.
+- No fitting and no dependence on a probabilistic programming language: estimate inputs elsewhere and pass them in.
 
 ## Getting started
 
 See [documentation](https://epiaware.org/ReproductionNumber.jl/stable/) for a full walkthrough.
 
 ```julia
-using ReproductionNumber
+using ReproductionNumber, Distributions
+
+gt = Gamma(2.5, 2.0)
+reproduction_number(GrowthRate(gt), 0.1)    # R from a growth rate
+
+R, k = 2.0, 0.5
+law = NegativeBinomial(k, k / (k + R))
+extinction_probability(law; generations = 100)
 ```
 
 ## Related packages
 
-- _One bullet per sibling package with a real relationship to ReproductionNumber, one sentence each, linked to that package's docs._
+- [ComposableRecurrences.jl](https://github.com/EpiAware/ComposableRecurrences.jl) is the engine for the renewal equation and other recursive quantities.
+- [DistributionsInference.jl](https://github.com/EpiAware/DistributionsInference.jl) can fit the inputs these transforms take; the documentation shows how.
 
 ## Where to learn more
 
