@@ -1,8 +1,7 @@
 # [Fitting an offspring law](@id fitting-offspring)
 
 ReproductionNumber does no fitting.
-This demo fits an offspring law with DistributionsInference, then passes the
-fitted law to [`Offspring`](@ref).
+This demo fits an offspring law with DistributionsInference, then passes the fitted law to [`Offspring`](@ref).
 DistributionsInference is a docs dependency only.
 
 ## Offspring counts
@@ -38,6 +37,10 @@ law = objective_to_distribution(prob, Optim.minimizer(fit))
 
 ```@example fitting
 reproduction_number(Offspring(), law)
+```
+
+```@example fitting
+extinction_probability(law; generations = 100)
 ```
 
 The same law works with any other function that takes an offspring law.
