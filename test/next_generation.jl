@@ -183,13 +183,23 @@ end
 
 @testitem "next_generation_eigen checks the growth rate" begin
     using ReproductionNumber: next_generation_eigen
-    # The slowest exit rate of V is 0.2, so r must be above -0.2.
+    # Two stages: the slowest exit rate of V is 0.2, so r must be above -0.2.
     F = [0.6 0.2; 0.3 0.3]
     V = [0.4 0.0; 0.0 0.2]
-    for r in (-0.2, -0.25, -0.5, Inf, NaN)
+    for r in (-0.2, -0.21, -0.25, -0.3, -0.39, Inf, -Inf, NaN)
         @test_throws ArgumentError next_generation_eigen(F, V; r)
     end
     λ, w, u = next_generation_eigen(F, V; r = -0.1)
     @test λ > 0
     @test sum(w) ≈ 1
+    # Four stages in a chain, the last the slowest, leaving at rate 0.2.
+    V4 = [
+        0.8 0.0 0.0 0.0; -0.8 0.8 0.0 0.0; 0.0 -0.8 0.8 0.0; 0.0 0.0 -0.8 0.2
+    ]
+    F4 = zeros(4, 4)
+    F4[1, :] .= 0.3
+    for r in (-0.2, -0.25, -0.5)
+        @test_throws ArgumentError next_generation_eigen(F4, V4; r)
+    end
+    @test first(next_generation_eigen(F4, V4; r = -0.1)) > 0
 end
