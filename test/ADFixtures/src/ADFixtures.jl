@@ -12,7 +12,8 @@
 # https://github.com/EpiAware/EpiAwareADTools.jl.
 module ADFixtures
 
-using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake, AutoMooncakeForward
+using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
+    AutoMooncakeForward
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
@@ -265,11 +266,30 @@ function _end_of_outbreak_scenarios(with_reference)
     ]
 end
 
+# Log R and log k of the transmission-share scenario.
+const SHARE0 = log.([2.5, 0.16])
+
+# The share of transmission from the top 20% of cases, in log R and log k
+# as offsets from `SHARE0`, so the scenario is evaluated at zero, where
+# compiled ReverseDiff tapes are recorded.
+function _summaries_scenarios(with_reference)
+    share = function (θ)
+        R, k = exp.(SHARE0 .+ θ)
+        return transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2)
+    end
+    return [
+        _scenario(
+            share, zeros(2), "transmission_share: NegBin", with_reference
+        ),
+    ]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
         R, k = exp(θ[1]), exp(θ[2])
-        return reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R)))
+        law = NegativeBinomial(k, k / (k + R))
+        return reproduction_number(Offspring(), law)
     end
     return [
         _scenario(
@@ -297,10 +317,11 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _extinction_scenarios(with_reference),
         _controlled_scenarios(with_reference),
         _end_of_outbreak_scenarios(with_reference),
+        _summaries_scenarios(with_reference),
     )
 end
 
-"""
+@doc raw"""
     backends()
 
 The AD backends to test, as `(; name, backend)` named tuples. Seeded to match
@@ -311,8 +332,11 @@ supports.
 function backends()
     return [
         (name = "ForwardDiff", backend = AutoForwardDiff()),
-        (name = "ReverseDiff (tape)", backend = AutoReverseDiff(compile = false)),
-        (name = "ReverseDiff (compiled)", backend = AutoReverseDiff(compile = true)),
+        (name = "ReverseDiff (tape)", backend = AutoReverseDiff()),
+        (
+            name = "ReverseDiff (compiled)",
+            backend = AutoReverseDiff(compile = true),
+        ),
         (name = "Enzyme forward", backend = AutoEnzyme(mode = Enzyme.Forward)),
         (name = "Enzyme reverse", backend = AutoEnzyme(mode = Enzyme.Reverse)),
         (name = "Mooncake reverse", backend = AutoMooncake(config = nothing)),

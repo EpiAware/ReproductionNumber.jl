@@ -38,6 +38,7 @@ pages = [
         "Offspring, control and extinction" => "tutorials/offspring.md",
         "Fitting an offspring law" => "tutorials/fitting-an-offspring-law.md",
         "End of an outbreak" => "tutorials/end-of-outbreak.md",
+        "Superspreading and transmission trees" => "tutorials/superspreading.md",
     ],
     "Explanation" => [
         "Methods and dimensions" => "explanation/methods-and-dimensions.md",
