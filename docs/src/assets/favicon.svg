@@ -1,0 +1,19 @@
+<!-- ReproductionNumber.jl favicon: one sky-blue case infecting three rose
+     cases, drawn for 16 to 48 px.
+     Regenerate favicon.ico after editing:
+       for s in 16 32 48; do convert -background none -density 384 favicon.svg -resize ${s}x${s} $s.png; done
+       convert 16.png 32.png 48.png favicon.ico && rm 16.png 32.png 48.png -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="ReproductionNumber.jl favicon">
+  <title>ReproductionNumber.jl favicon</title>
+  <g fill="none" stroke="#8b5cf6" stroke-width="2.4" stroke-linecap="round">
+    <path d="M 7,16 Q 13,6 24,6"/>
+    <path d="M 7,16 L 24,16"/>
+    <path d="M 7,16 Q 13,26 24,26"/>
+  </g>
+  <g fill="#db2777">
+    <circle cx="25" cy="6" r="4"/>
+    <circle cx="25" cy="16" r="4"/>
+    <circle cx="25" cy="26" r="4"/>
+  </g>
+  <circle cx="7" cy="16" r="5" fill="#0ea5e9"/>
+</svg>
