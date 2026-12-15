@@ -1,0 +1,47 @@
+# [Fitting an offspring law](@id fitting-offspring)
+
+ReproductionNumber does no fitting.
+This demo fits an offspring law with DistributionsInference, then passes the fitted law to [`Offspring`](@ref).
+DistributionsInference is a docs dependency only.
+
+## Offspring counts
+
+We simulate the number of secondary cases of 200 index cases.
+
+```@example fitting
+using ReproductionNumber, Distributions, Random
+
+Random.seed!(1)
+R, k = 1.6, 0.3
+counts = rand(NegativeBinomial(k, k / (k + R)), 200)
+first(counts, 10)
+```
+
+## Fit a negative binomial
+
+`NegBin(R, k)` is a negative binomial in its mean and dispersion that DistributionsInference can fit.
+`distribution_to_logdensity` builds the log-density of a starting law and the data, and `logdensity_to_objective` turns it into a plain objective for any optimiser.
+`objective_to_distribution` turns the optimiser's minimiser back into a law.
+
+```@example fitting
+using DistributionsInference, Bijectors, Optim
+
+prob = distribution_to_logdensity(NegBin(1.0, 0.5), counts)
+objective = logdensity_to_objective(prob)
+start = DistributionsInference.to_unconstrained(prob)
+fit = optimize(objective, start, LBFGS())
+law = objective_to_distribution(prob, Optim.minimizer(fit))
+```
+
+## Pass the fitted law in
+
+```@example fitting
+reproduction_number(Offspring(), law)
+```
+
+```@example fitting
+extinction_probability(law; generations = 100)
+```
+
+The same law works with any other function that takes an offspring law.
+Swapping the optimiser for a sampler changes the fit, not this call.

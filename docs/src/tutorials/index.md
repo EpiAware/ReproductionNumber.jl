@@ -1,0 +1,65 @@
+# [Tutorials](@id tutorials)
+
+ReproductionNumber turns the quantities an analysis already has into reproduction numbers.
+It does no fitting: estimate inputs elsewhere, such as a generation time or an offspring law, and pass them in.
+This page shows each method once, then points to the tutorial for it.
+
+## One entry point
+
+Every method is a small type, and [`reproduction_number`](@ref) applies it.
+A scalar maps to a scalar, a vector is over time, and a matrix is strata by time.
+See [Methods and dimensions](@ref methods-and-dimensions).
+
+```@example overview
+using ReproductionNumber, Distributions
+
+gt = Gamma(2.5, 2.0)
+reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])
+```
+
+## The methods
+
+| Method | Input | Output | Tutorial |
+|---|---|---|---|
+| [`GrowthRate`](@ref) | growth rate | R | [R from a growth rate](@ref growth-rate) |
+| [`Incidence`](@ref) | Rt | expected incidence | [Renewal incidence](@ref incidence) |
+| [`Cori`](@ref) | incidence | Gamma posterior of Rt | [Rt from an outbreak](@ref rt-from-an-outbreak) |
+| [`WallingaTeunis`](@ref) | onset days | R per case | [Rt from an outbreak](@ref rt-from-an-outbreak) |
+| [`NextGeneration`](@ref) | transmission matrix | R0 | [R0 from a compartmental model](@ref next-generation) |
+| [`Offspring`](@ref) | offspring law | R | [Offspring, control and extinction](@ref offspring) |
+| [`Generations`](@ref) | transmission tree | R by generation | [Superspreading and transmission trees](@ref superspreading) |
+
+A continuous generation time is discretised by ComposableRecurrences, which needs `using CensoredDistributions`.
+
+```@example overview
+using CensoredDistributions
+
+incidence = reproduction_number(
+    Incidence(gt; lags = 20), fill(1.2, 30); history = fill(10.0, 20)
+)
+post = reproduction_number(Cori(gt; lags = 20), incidence; history = fill(10.0, 20))
+round(mean(post[end]); digits = 2)
+```
+
+## Offspring laws
+
+From an offspring law, the package gives R, the extinction probability, the law under control and the concentration of transmission.
+
+```@example overview
+R, k = 2.0, 0.5
+law = NegativeBinomial(k, k / (k + R))
+(
+    R = reproduction_number(Offspring(), law),
+    extinction = extinction_probability(law; generations = 100),
+    R_controlled = reproduction_number(Offspring(), controlled(law, 0.5)),
+    top_20_percent = transmission_share(law; top = 0.2),
+)
+```
+
+[`end_of_outbreak`](@ref) uses the same law with a generation time to say when an outbreak is likely over; see [End of an outbreak](@ref end-of-outbreak).
+
+## Where to go next
+
+- Want the full interface? See the [Public API](@ref public-api).
+- Want to fit an input first? See [Fitting an offspring law](@ref fitting-offspring).
+- Want to report a problem or ask a question? Open an issue on the [GitHub repository](https://github.com/EpiAware/ReproductionNumber.jl).
