@@ -36,6 +36,7 @@ pages = [
         "Renewal incidence" => "tutorials/incidence.md",
         "Rt from an outbreak" => "tutorials/rt-from-an-outbreak.md",
         "R0 from a compartmental model" => "tutorials/next-generation.md",
+        "Rt along a compartmental model" => "tutorials/rt-along-an-ode.md",
         "Offspring, control and extinction" => "tutorials/offspring.md",
         "Fitting an offspring law" => "tutorials/fitting-an-offspring-law.md",
         "End of an outbreak" => "tutorials/end-of-outbreak.md",
