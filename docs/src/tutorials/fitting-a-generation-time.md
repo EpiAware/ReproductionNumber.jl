@@ -12,7 +12,7 @@ We simulate 300 onset gaps.
 
 ```@example fitting-gt
 using ReproductionNumber, GenerationTime, Distributions, Random
-using ReproductionNumber: GrowthRate
+using ReproductionNumber: Case, GrowthRate, Incidence, Instantaneous
 
 Random.seed!(1)
 gt_true = Gamma(2.5, 2.0)
@@ -79,3 +79,31 @@ draw(
         visual(Lines, linewidth = 2)
 )
 ```
+
+## Rt from incidence with the fitted generation time
+
+The fitted generation time also goes into the methods that work from incidence.
+We simulate incidence with the true generation time and an Rt that falls from 1.5 to 0.8, then estimate Rt with the fitted one.
+ComposableRecurrences discretises a continuous generation time with CensoredDistributions, so load it first.
+
+```@example fitting-gt
+using CensoredDistributions
+
+Rt = [fill(1.5, 25); fill(0.8, 25)]
+history = fill(10.0, 20)
+incidence = reproduction_number(
+    Incidence(gt_true; lags = 20), Rt; history = history
+)
+post = reproduction_number(
+    Instantaneous(gt_fit; window = 7, lags = 20), incidence; history = history
+)
+R_case = reproduction_number(
+    Case(gt_fit; lags = 20), incidence; history = history
+)
+days = [10, 20, 30, 40]
+estimates = [mean.(post[days]) R_case[days]]
+[days Rt[days] round.(estimates; digits = 2)]
+```
+
+The columns are the day, the true Rt, the instantaneous estimate and the case estimate.
+Both recover the drop in Rt; the case estimate leads it and the instantaneous estimate lags it.
