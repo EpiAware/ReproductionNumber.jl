@@ -12,13 +12,14 @@
 # https://github.com/EpiAware/EpiAwareADTools.jl.
 module ADFixtures
 
-using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake, AutoMooncakeForward
+using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
+    AutoMooncakeForward
 using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
 using CensoredDistributions: CensoredDistributions
-using Distributions: Gamma, NegativeBinomial, mean
+using Distributions: Beta, Gamma, NegativeBinomial, logpdf, mean
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -160,11 +161,135 @@ function _wallinga_teunis_scenarios(with_reference)
     ]
 end
 
+# Log rates of the SEIR and two-group next-generation scenarios.
+const SEIR0 = log.([0.5, 0.2, 0.25])
+const GROUPS0 = log.([0.4, 0.1, 0.2, 0.3, 0.25])
+
+# R0 from next-generation matrices, in log rates as offsets from `SEIR0` and
+# `GROUPS0`, so each scenario is evaluated at zero, where compiled
+# ReverseDiff tapes are recorded.
+function _next_generation_scenarios(with_reference)
+    seir = function (θ)
+        β, σ, γ = exp.(SEIR0 .+ θ)
+        F = [zero(β) β; zero(β) zero(β)]
+        V = [σ zero(σ); -σ γ]
+        return reproduction_number(NextGeneration(V), F)
+    end
+    groups = function (θ)
+        x = exp.(GROUPS0 .+ θ)
+        B = [x[1] x[2]; x[3] x[4]]
+        γ = x[5]
+        V = [γ zero(γ); zero(γ) γ]
+        return reproduction_number(NextGeneration(V), B)
+    end
+    return [
+        _scenario(seir, zeros(3), "NextGeneration: SEIR", with_reference),
+        _scenario(
+            groups, zeros(5), "NextGeneration: two groups", with_reference
+        ),
+    ]
+end
+
+# Log R and log k of the extinction scenario.
+const EXTINCTION0 = log.([2.0, 0.5])
+
+# Extinction probability of a negative binomial offspring law, in log R and
+# log k as offsets from `EXTINCTION0`, so the scenario is evaluated at zero,
+# where compiled ReverseDiff tapes are recorded.
+function _extinction_scenarios(with_reference)
+    extinction = function (θ)
+        R, k = exp.(EXTINCTION0 .+ θ)
+        law = NegativeBinomial(k, k / (k + R))
+        return extinction_probability(law; generations = 30)
+    end
+    return [
+        _scenario(
+            extinction, zeros(2), "extinction: NegBin (log R, log k)",
+            with_reference
+        ),
+    ]
+end
+
+# Log R, log k and the logit survival probability of the control scenario.
+const CONTROL0 = [log(2.0), log(0.5), log(0.3 / 0.7)]
+
+# Log a and log b of the Beta law for p in the shared-control scenario.
+const CONTROL_BETA0 = log.([4.0, 2.0])
+
+# The log pmf of a controlled negative binomial at 0 to 3 cases, as offsets
+# from `CONTROL0`, so the scenario is evaluated at zero, where compiled
+# ReverseDiff tapes are recorded.
+function _controlled_scenarios(with_reference)
+    control = function (θ)
+        x = CONTROL0 .+ θ
+        R, k = exp(x[1]), exp(x[2])
+        p = 1 / (1 + exp(-x[3]))
+        law = controlled(NegativeBinomial(k, k / (k + R)), p)
+        return sum(n -> logpdf(law, n), 0:3)
+    end
+    # Extinction under a per-case p ~ Beta(a, b), in (log a, log b) as
+    # offsets from `CONTROL_BETA0`.
+    shared = function (θ)
+        a, b = exp.(CONTROL_BETA0 .+ θ)
+        law = controlled(NegativeBinomial(0.5, 0.5 / 4.5), Beta(a, b))
+        return extinction_probability(law; generations = 20)
+    end
+    return [
+        _scenario(
+            control, zeros(3), "controlled: NegBin logpdf", with_reference
+        ),
+        _scenario(
+            shared, zeros(2), "controlled: extinction with Beta p",
+            with_reference
+        ),
+    ]
+end
+
+# Onsets for the end-of-outbreak scenario, and the log R, log k, log shape
+# and log scale of its offspring law and generation time.
+const EOO_ONSETS = [0.0, 3.0, 5.0, 5.5, 9.0]
+const EOO0 = log.([1.5, 0.5, 2.5, 2.0])
+
+# The end-of-outbreak probability, as offsets from `EOO0` so the scenario is
+# evaluated at zero, where compiled ReverseDiff tapes are recorded.
+function _end_of_outbreak_scenarios(with_reference)
+    eoo = function (θ)
+        R, k, a, b = exp.(EOO0 .+ θ)
+        law = NegativeBinomial(k, k / (k + R))
+        return end_of_outbreak(law, Gamma(a, b), EOO_ONSETS; at = 14.0)
+    end
+    return [
+        _scenario(
+            eoo, zeros(4), "end_of_outbreak: NegBin and Gamma GT",
+            with_reference
+        ),
+    ]
+end
+
+# Log R and log k of the transmission-share scenario.
+const SHARE0 = log.([2.5, 0.16])
+
+# The share of transmission from the top 20% of cases, in log R and log k
+# as offsets from `SHARE0`, so the scenario is evaluated at zero, where
+# compiled ReverseDiff tapes are recorded.
+function _summaries_scenarios(with_reference)
+    share = function (θ)
+        R, k = exp.(SHARE0 .+ θ)
+        return transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2)
+    end
+    return [
+        _scenario(
+            share, zeros(2), "transmission_share: NegBin", with_reference
+        ),
+    ]
+end
+
 # R from a negative binomial offspring law in (log R, log k).
 function _offspring_scenarios(with_reference)
     offspring = function (θ)
         R, k = exp(θ[1]), exp(θ[2])
-        return reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R)))
+        law = NegativeBinomial(k, k / (k + R))
+        return reproduction_number(Offspring(), law)
     end
     return [
         _scenario(
@@ -187,11 +312,16 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _incidence_scenarios(with_reference),
         _cori_scenarios(with_reference),
         _wallinga_teunis_scenarios(with_reference),
+        _next_generation_scenarios(with_reference),
         _offspring_scenarios(with_reference),
+        _extinction_scenarios(with_reference),
+        _controlled_scenarios(with_reference),
+        _end_of_outbreak_scenarios(with_reference),
+        _summaries_scenarios(with_reference),
     )
 end
 
-"""
+@doc raw"""
     backends()
 
 The AD backends to test, as `(; name, backend)` named tuples. Seeded to match
@@ -202,8 +332,11 @@ supports.
 function backends()
     return [
         (name = "ForwardDiff", backend = AutoForwardDiff()),
-        (name = "ReverseDiff (tape)", backend = AutoReverseDiff(compile = false)),
-        (name = "ReverseDiff (compiled)", backend = AutoReverseDiff(compile = true)),
+        (name = "ReverseDiff (tape)", backend = AutoReverseDiff()),
+        (
+            name = "ReverseDiff (compiled)",
+            backend = AutoReverseDiff(compile = true),
+        ),
         (name = "Enzyme forward", backend = AutoEnzyme(mode = Enzyme.Forward)),
         (name = "Enzyme reverse", backend = AutoEnzyme(mode = Enzyme.Reverse)),
         (name = "Mooncake reverse", backend = AutoMooncake(config = nothing)),

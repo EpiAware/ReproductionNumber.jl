@@ -24,7 +24,14 @@ Reproduction numbers from growth rates, incidence and offspring data, through on
 See [documentation](https://epiaware.org/ReproductionNumber.jl/stable/) for a full walkthrough.
 
 ```julia
-using ReproductionNumber
+using ReproductionNumber, Distributions
+
+gt = Gamma(2.5, 2.0)
+reproduction_number(GrowthRate(gt), 0.1)    # R from a growth rate
+
+R, k = 2.0, 0.5
+law = NegativeBinomial(k, k / (k + R))
+extinction_probability(law; generations = 100)
 ```
 
 ## Related packages

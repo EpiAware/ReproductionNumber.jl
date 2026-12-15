@@ -68,7 +68,8 @@ function reproduction_number(
     W = [_mass_at(w, ti - tj) for ti in onsets, tj in onsets]
     # A case with no possible infector keeps a zero row. This comes from
     # the onsets, not the masses, so it is constant under AD.
-    no_infector = [!any(tj -> 1 <= ti - tj <= length(w), onsets) for ti in onsets]
+    L = length(w)
+    no_infector = [!any(tj -> 1 <= ti - tj <= L, onsets) for ti in onsets]
     P = W ./ (sum(W; dims = 2) .+ no_infector)
     return vec(sum(P; dims = 1))
 end

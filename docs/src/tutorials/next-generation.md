@@ -1,0 +1,46 @@
+# [R0 from a compartmental model](@id next-generation)
+
+For a compartmental model, R0 is the spectral radius of the next-generation matrix ``F V^{-1}`` [@placeholder].
+``F`` holds the rates of new infections into the infected compartments, and ``V`` the transitions between and out of them.
+[`NextGeneration`](@ref) takes ``V`` and is applied to ``F``.
+
+## SEIR
+
+The infected compartments are E and I.
+New infections enter E at rate ``\beta`` per infectious person, E moves to I at rate ``\sigma``, and I recovers at rate ``\gamma``.
+
+```@example ngm
+using ReproductionNumber
+
+β, σ, γ = 0.5, 0.2, 0.25
+F = [0.0 β; 0.0 0.0]
+V = [σ 0.0; -σ γ]
+reproduction_number(NextGeneration(V), F)
+```
+
+This is ``\beta / \gamma``, since everyone in E reaches I.
+
+## A staged infectious period
+
+A LoweredDistributions lowering of the infectious period gives ``V`` directly, with one infected compartment per stage.
+See [LoweredDistributions](@ref extension-lowered-distributions).
+
+## Two groups
+
+With two groups mixing through a transmission matrix, R0 combines the within-group and between-group rates.
+
+```@example ngm
+B = [0.4 0.1; 0.2 0.3]
+reproduction_number(NextGeneration([γ 0.0; 0.0 γ]), B)
+```
+
+## Transmission over time
+
+A vector of ``F`` matrices, one per time, gives R0 over time.
+
+```@example ngm
+Fs = [[0.0 b; 0.0 0.0] for b in (0.25, 0.5, 0.75)]
+reproduction_number(NextGeneration(V), Fs)
+```
+
+The result is differentiable in ``F`` and ``V`` on every AD backend the package tests.
