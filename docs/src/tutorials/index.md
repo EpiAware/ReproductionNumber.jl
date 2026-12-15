@@ -44,6 +44,23 @@ post = reproduction_number(
 round(mean(post[end]); digits = 2)
 ```
 
+```@example overview
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+df = DataFrame(
+    day = 1:length(post), mean = mean.(post),
+    lower = quantile.(post, 0.025), upper = quantile.(post, 0.975),
+)
+draw(
+    data(df) * mapping(:day => "Day", :lower => "Rt", :upper) *
+        visual(Band, alpha = 0.3) +
+        data(df) * mapping(:day => "Day", :mean => "Rt") *
+        visual(Lines, linewidth = 2);
+    axis = (ylabel = "Rt",)
+)
+```
+
 ## Offspring laws
 
 From an offspring law, the package gives R, the extinction probability, the law under control and the concentration of transmission.

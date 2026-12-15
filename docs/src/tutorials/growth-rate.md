@@ -31,6 +31,32 @@ reproduction_number(GrowthRate(gt), [0.10 0.12 0.08; 0.05 0.06 0.04])
 growth_rate(GrowthRate(gt), 1.5)
 ```
 
+A longer generation time gives a larger R at the same growth rate.
+
+```@example growth
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+rs = collect(range(-0.05, 0.2; length = 51))
+gts = [
+    "mean 3 days" => Gamma(2.5, 1.2),
+    "mean 5 days" => Gamma(2.5, 2.0),
+    "mean 7 days" => Gamma(2.5, 2.8),
+]
+df = reduce(vcat, [
+    DataFrame(r = rs, R = reproduction_number(GrowthRate(g), rs), gt = name)
+        for (name, g) in gts
+])
+draw(
+    data(df) *
+        mapping(
+        :r => "Growth rate per day", :R => "R",
+        color = :gt => "Generation time"
+    ) *
+        visual(Lines, linewidth = 2)
+)
+```
+
 ## The discretised GT
 
 A renewal model on days uses the GT discretised to daily masses.

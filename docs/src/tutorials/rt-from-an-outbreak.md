@@ -60,6 +60,34 @@ R_case = reproduction_number(Case(gt; lags = 20), incidence; history = history)
 [times round.(R_case[times]; digits = 2)]
 ```
 
+The instantaneous estimate lags the true Rt, and the case estimate leads it.
+
+```@example outbreak
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+days = 1:length(Rt)
+bands = DataFrame(
+    day = days, mean = mean.(post),
+    lower = quantile.(post, 0.025), upper = quantile.(post, 0.975),
+    method = "Instantaneous",
+)
+lines_df = vcat(
+    DataFrame(day = days, R = mean.(post), method = "Instantaneous"),
+    DataFrame(day = days, R = R_case, method = "Case"),
+    DataFrame(day = days, R = Rt, method = "True"),
+)
+plt = data(bands) *
+    mapping(
+        :day => "Day", :lower => "Rt", :upper, color = :method => "Method"
+    ) *
+    visual(Band, alpha = 0.3) +
+    data(lines_df) *
+    mapping(:day => "Day", :R => "Rt", color = :method => "Method") *
+    visual(Lines, linewidth = 2)
+draw(plt; axis = (ylabel = "Rt",))
+```
+
 The case reproduction number looks forward: a case's R counts the cases it later infected.
 So it leads the change in Rt, where the instantaneous reproduction number lags it.
 Cases near the end have few later cases to count, so their R is biased down.

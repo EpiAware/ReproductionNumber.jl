@@ -46,3 +46,25 @@ extinction_probability(law; generations = 100)
 
 The same law works with any other function that takes an offspring law.
 Swapping the optimiser for a sampler changes the fit, not this call.
+
+The fitted law matches the observed frequencies.
+
+```@example fitting
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+zs = 0:15
+df = vcat(
+    DataFrame(z = zs, p = [count(==(z), counts) / length(counts) for z in zs],
+        source = "Observed"),
+    DataFrame(z = zs, p = pdf.(law, zs), source = "Fitted"),
+)
+draw(
+    data(df) *
+        mapping(
+        :z => "Secondary cases", :p => "Probability",
+        color = :source => "", dodge = :source
+    ) *
+        visual(BarPlot)
+)
+```

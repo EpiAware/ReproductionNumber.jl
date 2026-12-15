@@ -59,3 +59,23 @@ m, v = mean(gaps), var(gaps)
 si_as_gt = Gamma(m^2 / v, v / m)
 reproduction_number(GrowthRate(si_as_gt), r)
 ```
+
+The fitted generation time is close to the true one, and much narrower than the serial interval.
+
+```@example fitting-gt
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+ts = collect(range(0.0, 20.0; length = 201))
+df = reduce(vcat, [
+    DataFrame(t = ts, density = pdf.(d, ts), law = name) for (name, d) in (
+        "True GT" => gt_true, "Fitted GT" => gt_fit,
+        "Serial interval as GT" => si_as_gt,
+    )
+])
+draw(
+    data(df) *
+        mapping(:t => "Days", :density => "Density", color = :law => "") *
+        visual(Lines, linewidth = 2)
+)
+```

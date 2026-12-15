@@ -23,6 +23,32 @@ laws = [NegativeBinomial(k, k / (k + R)) for k in (0.16, 1.0, 10.0)]
 
 With ``k = 0.16`` the top 20% of cases cause about 90% of transmission.
 
+The curve shows the share of transmission from each share of the most infectious cases.
+
+```@example spread
+using CairoMakie, AlgebraOfGraphics, DataFramesMeta
+set_theme!(theme_latexfonts(); fontsize = 14)
+
+tops = collect(range(0.01, 1.0; length = 100))
+df = reduce(vcat, [
+    DataFrame(
+        top = tops, k = string(kk),
+        share = [
+            transmission_share(NegativeBinomial(kk, kk / (kk + R)); top = t)
+                for t in tops
+        ],
+    ) for kk in (0.16, 1.0, 10.0)
+])
+draw(
+    data(df) *
+        mapping(
+        :top => "Share of cases, most infectious first",
+        :share => "Share of transmission", color = :k
+    ) *
+        visual(Lines, linewidth = 2)
+)
+```
+
 ## Transmission trees
 
 A tree is a named tuple `(; cases, contacts)` of column tables, as from the ComposedDistributions branching composer.
