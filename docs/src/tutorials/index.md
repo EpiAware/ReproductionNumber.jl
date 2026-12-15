@@ -1,16 +1,13 @@
 # [Tutorials](@id tutorials)
 
-ReproductionNumber turns the quantities an analysis already has into
-reproduction numbers.
-It does no fitting: estimate inputs elsewhere, such as a generation time or
-an offspring law, and pass them in.
+ReproductionNumber turns the quantities an analysis already has into reproduction numbers.
+It does no fitting: estimate inputs elsewhere, such as a generation time or an offspring law, and pass them in.
 This page shows each method once, then points to the tutorial for it.
 
 ## One entry point
 
 Every method is a small type, and [`reproduction_number`](@ref) applies it.
-A scalar maps to a scalar, a vector is over time, and a matrix is strata by
-time.
+A scalar maps to a scalar, a vector is over time, and a matrix is strata by time.
 See [Methods and dimensions](@ref methods-and-dimensions).
 
 ```@example overview
@@ -32,8 +29,7 @@ reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])
 | [`Offspring`](@ref) | offspring law | R | [Offspring, control and extinction](@ref offspring) |
 | [`Generations`](@ref) | transmission tree | R by generation | [Superspreading and transmission trees](@ref superspreading) |
 
-A continuous generation time is discretised by ComposableRecurrences, which
-needs `using CensoredDistributions`.
+A continuous generation time is discretised by ComposableRecurrences, which needs `using CensoredDistributions`.
 
 ```@example overview
 using CensoredDistributions
@@ -47,8 +43,7 @@ round(mean(post[end]); digits = 2)
 
 ## Offspring laws
 
-From an offspring law, the package gives R, the extinction probability, the
-law under control and the concentration of transmission.
+From an offspring law, the package gives R, the extinction probability, the law under control and the concentration of transmission.
 
 ```@example overview
 R, k = 2.0, 0.5
@@ -61,13 +56,10 @@ law = NegativeBinomial(k, k / (k + R))
 )
 ```
 
-[`end_of_outbreak`](@ref) uses the same law with a generation time to say
-when an outbreak is likely over; see [End of an outbreak](@ref end-of-outbreak).
+[`end_of_outbreak`](@ref) uses the same law with a generation time to say when an outbreak is likely over; see [End of an outbreak](@ref end-of-outbreak).
 
 ## Where to go next
 
 - Want the full interface? See the [Public API](@ref public-api).
-- Want to fit an input first? See
-  [Fitting an offspring law](@ref fitting-offspring).
-- Want to report a problem or ask a question? Open an issue on the
-  [GitHub repository](https://github.com/EpiAware/ReproductionNumber.jl).
+- Want to fit an input first? See [Fitting an offspring law](@ref fitting-offspring).
+- Want to report a problem or ask a question? Open an issue on the [GitHub repository](https://github.com/EpiAware/ReproductionNumber.jl).

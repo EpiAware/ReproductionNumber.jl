@@ -70,7 +70,8 @@ end
 
 @testitem "An open last generation decides extinction" setup = [HandTrees] begin
     closed = (; ended..., cases = (; ended.cases..., open = falses(3)))
-    opened = (; ended..., cases = (; ended.cases..., open = [false, true, true]))
+    open_last = [false, true, true]
+    opened = (; ended..., cases = (; ended.cases..., open = open_last))
     @test chain_summary(closed).extinct
     @test !chain_summary(opened).extinct
 end

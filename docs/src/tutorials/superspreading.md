@@ -1,15 +1,12 @@
 # [Superspreading and transmission trees](@id superspreading)
 
 Overdispersed offspring laws concentrate transmission in a few cases.
-This page measures that from an offspring law, and summarises observed or
-simulated transmission trees.
+This page measures that from an offspring law, and summarises observed or simulated transmission trees.
 
 ## Concentration from an offspring law
 
-[`transmission_share`](@ref) gives the share of transmission caused by the
-most infectious share of cases.
-[`case_share`](@ref) is its inverse: the share of cases behind a share of
-transmission.
+[`transmission_share`](@ref) gives the share of transmission caused by the most infectious share of cases.
+[`case_share`](@ref) is its inverse: the share of cases behind a share of transmission.
 
 ```@example spread
 using ReproductionNumber, Distributions
@@ -27,11 +24,8 @@ With ``k = 0.16`` the top 20% of cases cause about 90% of transmission.
 
 ## Transmission trees
 
-A tree is a named tuple `(; cases, contacts)` of column tables, as from the
-ComposedDistributions branching composer.
-The summaries read the `cases` columns `id`, `parent`, `generation`,
-`infection_time` and `open`, where `open` marks cases whose contacts were
-cut off by a stopping rule.
+A tree is a named tuple `(; cases, contacts)` of column tables, as from the ComposedDistributions branching composer.
+The summaries read the `cases` columns `id`, `parent`, `generation`, `infection_time` and `open`, where `open` marks cases whose contacts were cut off by a stopping rule.
 
 ```@example spread
 cases = (;
@@ -44,14 +38,11 @@ tree = (; cases, contacts = (;))
 reproduction_number(Generations(), tree)
 ```
 
-[`Generations`](@ref) leaves out the open last generation, whose offspring
-are unknown.
+[`Generations`](@ref) leaves out the open last generation, whose offspring are unknown.
 
 ```@example spread
 chain_summary(tree)
 ```
 
 The chain is not extinct, because its last generation is open.
-Over many trees, [`extinction_share`](@ref) gives the share that ended on
-their own, and [`cluster_share`](@ref) the share of clusters larger than a
-given size.
+Over many trees, [`extinction_share`](@ref) gives the share that ended on their own, and [`cluster_share`](@ref) the share of clusters larger than a given size.
