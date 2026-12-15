@@ -51,26 +51,24 @@ round.(mean.(post_1[times]); digits = 2)
 
 ## Case reproduction number
 
-[`Case`](@ref) works from case onset days.
-We turn the incidence into a line list with one onset day per case.
+[`Case`](@ref) takes the same daily incidence.
+It gives the case reproduction number for each day: the mean number of cases infected by a case with onset that day.
 
 ```@example outbreak
-counts = round.(Int, incidence)
-onsets = reduce(vcat, [fill(t, n) for (t, n) in enumerate(counts)])
-R = reproduction_number(Case(gt; lags = 20), onsets)
-length(R) == length(onsets)
-```
-
-Each case gets its own R.
-The daily Rt is the mean over the cases with onset on each day.
-
-```@example outbreak
-using Statistics
-
-Rt_case = [mean(R[onsets .== t]) for t in times]
-[times round.(Rt_case; digits = 2)]
+R_case = reproduction_number(Case(gt; lags = 20), incidence; history = history)
+[times round.(R_case[times]; digits = 2)]
 ```
 
 The case reproduction number looks forward: a case's R counts the cases it later infected.
 So it leads the change in Rt, where the instantaneous reproduction number lags it.
 Cases near the end have few later cases to count, so their R is biased down.
+
+## From a line list
+
+A line list has one onset day per case.
+Count the onsets on each day to get the daily incidence both methods take.
+
+```@example outbreak
+onsets = [1, 3, 3, 4, 6, 6, 6, 8]
+[count(==(t), onsets) for t in 1:8]
+```
