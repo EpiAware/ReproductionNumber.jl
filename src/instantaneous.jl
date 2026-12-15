@@ -21,6 +21,9 @@ R_t \mid I \sim \mathrm{Gamma}\left(
 
 The default `window = 1` uses each day alone; a wider window pools days.
 Early times use the days available.
+With a window of 1 and few cases a day, the default prior `Gamma(1, 5)`
+(mean 5) pulls a low Rt upwards; pass another, such as
+`prior = Gamma(1.0, 1.0)`, or widen the window.
 ComposableRecurrences computes ``\Lambda``, so
 `Instantaneous(gt; window, prior, kwargs...)` takes the keywords of its
 `Recurrence`, such as `lags`.
