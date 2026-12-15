@@ -1,0 +1,65 @@
+@testitem "controlled thins the offspring law" begin
+    using Distributions
+    law = NegativeBinomial(0.5, 0.2)
+    for p in (0.1, 0.3, 0.9)
+        c = controlled(law, p)
+        @test mean(c) ≈ p * mean(law)
+        @test reproduction_number(Offspring(), c) ≈ p * mean(law)
+    end
+end
+
+@testitem "controlled keeps the negative binomial dispersion" begin
+    using Distributions
+    R, k, p = 2.0, 0.5, 0.3
+    c = controlled(NegativeBinomial(k, k / (k + R)), p)
+    thinned = NegativeBinomial(k, k / (k + R * p))
+    @test [pdf(c, x) for x in 0:10] ≈ [pdf(thinned, x) for x in 0:10]
+end
+
+@testitem "controlled at full and no survival" begin
+    using Distributions
+    law = NegativeBinomial(0.5, 0.2)
+    @test [pdf(controlled(law, 1.0), x) for x in 0:10] ≈
+        [pdf(law, x) for x in 0:10]
+    @test pdf(controlled(Poisson(2.0), 0.0), 0) ≈ 1
+end
+
+@testitem "controlled with a law for p" begin
+    using Distributions
+    law = NegativeBinomial(0.5, 0.5 / (0.5 + 4.0))
+    plaw = Beta(2.0, 4.0)
+    c = controlled(law, plaw)
+    @test c isa ReproductionNumber.Controlled
+    @test mean(c) ≈ mean(plaw) * mean(law)
+    @test sum(pdf(c, x) for x in 0:2000) ≈ 1 atol = 1.0e-6
+    # Sharing p within a case adds variance and makes extinction likelier.
+    fixed = controlled(law, mean(plaw))
+    @test var(c) >= var(fixed)
+    @test extinction_probability(c; generations = 100) >=
+        extinction_probability(fixed; generations = 100)
+    # A point mass for p is the fixed-p law.
+    @test [pdf(controlled(law, Dirac(0.3)), x) for x in 0:10] ≈
+        [pdf(controlled(law, 0.3), x) for x in 0:10]
+end
+
+@testitem "controlled PGF with a law for p matches Monte Carlo" begin
+    using ConvolvedDistributions, Distributions, Random
+    law = NegativeBinomial(0.5, 0.5 / (0.5 + 4.0))
+    c = controlled(law, Beta(2.0, 4.0))
+    rng = Xoshiro(1)
+    for s in (0.2, 0.6, 0.9)
+        mc = mean(s^rand(rng, c) for _ in 1:200_000)
+        @test ConvolvedDistributions.pgf(c, s) ≈ mc atol = 5.0e-3
+    end
+end
+
+@testitem "extinction_probability takes controlled laws" begin
+    using Distributions
+    R, k, p = 4.0, 0.5, 0.5
+    law = NegativeBinomial(k, k / (k + R))
+    # A negative binomial keeps its dispersion under a fixed p.
+    @test extinction_probability(controlled(law, p); generations = 200) ≈
+        extinction_probability(
+        NegativeBinomial(k, k / (k + R * p)); generations = 200
+    )
+end

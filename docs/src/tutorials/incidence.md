@@ -1,7 +1,6 @@
 # [Renewal incidence](@id incidence)
 
-The renewal equation gives the expected incidence from a reproduction number
-over time and a generation time (GT).
+The renewal equation gives the expected incidence from a reproduction number over time and a generation time (GT).
 [`Incidence`](@ref) is this forward map, run by ComposableRecurrences.
 
 ## Incidence from Rt
@@ -32,8 +31,7 @@ y = reproduction_number(Incidence(gt; lags = 20), Rm; history = history)
 size(y)
 ```
 
-Pass a `coupling` matrix to `Incidence` to mix strata, as in
-ComposableRecurrences' `Recurrence`.
+Pass a `coupling` matrix to `Incidence` to mix strata, as in ComposableRecurrences' `Recurrence`.
 
 Estimating Rt from observed incidence is not part of this package.
 Fit it elsewhere and pass the result in.
