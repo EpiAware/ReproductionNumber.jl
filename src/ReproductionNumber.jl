@@ -22,7 +22,7 @@ using Distributions: Distributions, Bernoulli, ContinuousUnivariateDistribution,
     Dirac, DiscreteUnivariateDistribution, Gamma,
     UnivariateDistribution, mean, mgf, params, partype, pdf
 using EpiAwareADTools: cdf_ad_safe, nondifferentiable
-using LinearAlgebra: dot, eigen
+using LinearAlgebra: dot, eigen, eigvals
 using Roots: find_zero
 
 const CR = ComposableRecurrences

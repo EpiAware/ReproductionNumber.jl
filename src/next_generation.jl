@@ -97,7 +97,9 @@ on differentiated matrices.
 
 # Keyword Arguments
 
-  - `r`: the growth rate, zero by default.
+  - `r`: the growth rate, zero by default; it must be finite and above minus
+    the slowest exit rate of the stages, the smallest real part of an
+    eigenvalue of `V`, and may be negative for a declining epidemic.
 
 # Examples
 
@@ -120,6 +122,7 @@ true
 function next_generation_eigen(
         F::AbstractMatrix{<:Real}, V::AbstractMatrix{<:Real}; r::Real = 0
     )
+    _check_growth_rate(V, r)
     B = V .+ r .* _identity(V)
     x0, λ0, y0, gap = _plain_eigen(F, B)
     λ = _eigenvalue(F, B, x0, y0)
@@ -136,6 +139,22 @@ function next_generation_eigen(
     u = y0 .- (Jy * Gy)[1:(end - 1)]
     return λ, w, u
 end
+
+# r must be finite and above minus the slowest exit rate of the stages, so
+# that (rI + V)⁻¹ exists. The rate is found on plain values.
+function _check_growth_rate(V, r)
+    isfinite(r) || throw(ArgumentError("r must be finite; got r = $r"))
+    bound = -_slowest_exit_rate(V)
+    r > bound || throw(
+        ArgumentError(
+            "r must be above $(bound), minus the slowest exit rate of the " *
+                "infected stages; got r = $r"
+        )
+    )
+    return nothing
+end
+
+const _slowest_exit_rate = nondifferentiable(V -> minimum(real, eigvals(V)))
 
 # A plain identity matrix the size of V.
 _identity(V) = [i == j ? 1.0 : 0.0 for i in axes(V, 1), j in axes(V, 2)]

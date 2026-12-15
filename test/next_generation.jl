@@ -180,3 +180,16 @@ end
     @test λ ≈ 2
     @test w ≈ [1.0, 0.0]
 end
+
+@testitem "next_generation_eigen checks the growth rate" begin
+    using ReproductionNumber: next_generation_eigen
+    # The slowest exit rate of V is 0.2, so r must be above -0.2.
+    F = [0.6 0.2; 0.3 0.3]
+    V = [0.4 0.0; 0.0 0.2]
+    for r in (-0.2, -0.25, -0.5, Inf, NaN)
+        @test_throws ArgumentError next_generation_eigen(F, V; r)
+    end
+    λ, w, u = next_generation_eigen(F, V; r = -0.1)
+    @test λ > 0
+    @test sum(w) ≈ 1
+end
