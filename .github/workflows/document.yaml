@@ -25,7 +25,7 @@ jobs:
       statuses: write
       pull-requests: write
       issues: write
-    uses: EpiAware/.github/.github/workflows/documentation.yml@71983c1c783b3e7195a64ba2c34a6bb4c686c07f
+    uses: EpiAware/.github/.github/workflows/documentation.yml@e8905b106587e73291727a242369a514dd0d11cb
     with:
       split_deploy: true
     secrets:
