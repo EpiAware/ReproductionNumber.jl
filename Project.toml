@@ -2,7 +2,7 @@ name = "ReproductionNumber"
 uuid = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 authors = ["Sam Abbott", "EpiAware contributors"]
 license = "MIT"
-version = "0.1.0"
+version = "0.1.1"
 
 [deps]
 ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
