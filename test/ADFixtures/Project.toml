@@ -16,7 +16,7 @@ ReverseDiff = "37e2e3b7-166d-5795-8a7a-e32c996b4267"
 ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 
 [sources]
-CensoredDistributions = {url = "https://github.com/EpiAware/CensoredDistributions.jl", rev = "5d924b0f47fcfa69690f262532bf23dcb0ea57de"}
+CensoredDistributions = {url = "https://github.com/EpiAware/CensoredDistributions.jl", rev = "dfe4c8a4083acadb3aea5a5c66d55e1f1eca9058"}
 ReproductionNumber = {path = "../.."}
 
 [compat]
