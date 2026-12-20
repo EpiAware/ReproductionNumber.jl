@@ -1,0 +1,782 @@
+# Public API — ReproductionNumber.jl
+
+    ReproductionNumber
+
+Reproduction numbers from growth rates, incidence, compartmental models and
+offspring data.
+
+# Examples
+
+```julia
+using ReproductionNumber
+```
+
+## `Case`
+
+The case reproduction number, from daily incidence and a generation time
+(GT).
+
+With ``w`` the daily GT masses on lags ``1, \dots, L``, the infection
+pressure at time ``t`` is ``\Lambda_t = \sum_{l} w_l I_{t-l}``, and a case at
+time ``t`` was infected by a case at time ``s`` with probability
+``w_{t-s} / \Lambda_t``.
+Summing over the cases each one could have infected gives the case
+reproduction number of a case at time ``s``,
+
+```math
+R_s = \sum_{l=1}^{L} w_l \frac{I_{s+l}}{\Lambda_{s+l}},
+```
+
+the same for every case at ``s``.
+A time with cases but no possible infector (``\Lambda_t = 0``) adds nothing.
+ComposableRecurrences computes both sums: ``\Lambda`` forward in time, and
+``R`` as the same pressure run backward in time.
+Cases near the end have few later cases to count, so their R is biased
+down.
+
+`Case(gt; kwargs...)` takes the keywords of its `Recurrence`, such as
+`lags`; a continuous `gt` needs `using CensoredDistributions` first.
+`Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
+The `recurrence` field holds the renewal recurrence.
+
+A line list becomes daily incidence by counting the onsets on each day:
+
+```julia
+incidence = [count(==(t), onsets) for t in first_day:last_day]
+```
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: Case
+
+julia> m = Case([0.5, 0.5]);
+
+julia> reproduction_number(m, [1.0, 1.0, 1.0]; history = [0.0, 0.0])
+3-element Vector{Float64}:
+ 1.5
+ 0.5
+ 0.0
+```
+
+# References
+
+Wallinga J, Teunis P (2004). Different epidemic curves for severe acute
+respiratory syndrome reveal similar impacts of control measures.
+*American Journal of Epidemiology* 160(6), 509–516.
+
+## `Generations`
+
+R by generation, from a transmission tree.
+
+``R_g`` is the mean number of infectees of the cases in generation ``g``.
+Open cases, whose contacts were cut off by a stopping rule, are left out,
+and so is a generation with no other cases, such as the last, censored
+generation.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: Generations
+
+julia> cases = (; id = 1:6, parent = [0, 1, 1, 2, 2, 3],
+           generation = [0, 1, 1, 2, 2, 2], infection_time = [0.0, 4, 5, 8, 9, 10],
+           open = [false, false, false, true, true, true]);
+
+julia> reproduction_number(Generations(), (; cases, contacts = (;)))
+2-element Vector{Float64}:
+ 2.0
+ 1.5
+```
+
+## `GrowthRate`
+
+R from an exponential growth rate and a generation time (GT).
+
+The Euler–Lotka equation links the growth rate ``r`` and the reproduction
+number ``R`` through the moment generating function ``M`` of the GT,
+
+```math
+R = \frac{1}{M(-r)}.
+```
+
+`GrowthRate(gt)` uses this closed form, so `gt` must have an `mgf`, as the
+standard Distributions families do.
+
+`GrowthRate(gt; lags)` uses the GT discretised on `lags` daily lags through
+ComposableRecurrences instead, so it matches a discrete renewal model
+exactly.
+A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
+extension, so load `using CensoredDistributions` first.
+`GrowthRate(masses)` takes the daily GT masses directly.
+The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
+``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.605.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> using ReproductionNumber: GrowthRate
+
+julia> gt = Gamma(2.5, 2.0);
+
+julia> round(reproduction_number(GrowthRate(gt), 0.1); digits = 3)
+1.577
+
+julia> round(growth_rate(GrowthRate(gt), 1.5); digits = 3)
+0.088
+```
+
+## `Incidence`
+
+The renewal forward map from Rt to expected incidence.
+
+Incidence at time ``t`` is
+
+```math
+I_t = R_t \sum_{l=1}^{L} w_l I_{t-l},
+```
+
+where ``w`` are the daily generation time (GT) masses on ``L`` lags.
+ComposableRecurrences runs the recurrence, so `Incidence(gt; kwargs...)`
+takes the keywords of its `Recurrence`: `lags` for a continuous GT, and
+`coupling` to mix strata.
+A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
+extension, so load `using CensoredDistributions` first.
+`Incidence(masses)` takes the daily GT masses directly.
+
+This is the forward map only.
+Estimating Rt from observed incidence happens elsewhere, and its output is
+passed in here.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: Incidence
+
+julia> m = Incidence([0.2, 0.5, 0.3]);
+
+julia> reproduction_number(m, fill(1.0, 4); history = fill(10.0, 3))
+4-element Vector{Float64}:
+ 10.0
+ 10.0
+ 10.0
+ 10.0
+```
+
+## `Instantaneous`
+
+The instantaneous reproduction number Rt, with its conjugate Gamma posterior.
+
+The total infectiousness at time ``t`` is
+
+```math
+\Lambda_t = \sum_{l=1}^{L} w_l I_{t-l},
+```
+
+where ``w`` are the daily generation time (GT) masses on ``L`` lags.
+With a `Gamma(a, b)` prior (shape, scale) on Rt, the posterior from the
+`window` days ending at ``t`` is
+
+```math
+R_t \mid I \sim \mathrm{Gamma}\left(
+    a + \sum_{s} I_s,\;
+    \left(\frac{1}{b} + \sum_{s} \Lambda_s\right)^{-1}
+\right),
+\qquad s = \max(1, t - \mathrm{window} + 1), \dots, t.
+```
+
+The default `window = 1` uses each day alone; a wider window pools days.
+Early times use the days available.
+With a window of 1 and few cases a day, the default prior `Gamma(1, 5)`
+(mean 5) pulls a low Rt upwards; pass another, such as
+`prior = Gamma(1.0, 1.0)`, or widen the window.
+ComposableRecurrences computes ``\Lambda``, so
+`Instantaneous(gt; window, prior, kwargs...)` takes the keywords of its
+`Recurrence`, such as `lags`.
+A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
+extension, so load `using CensoredDistributions` first.
+`Instantaneous(masses; window, prior)` takes the daily GT masses directly.
+The `recurrence`, `window` and `prior` fields hold these choices.
+The conjugate reproduction number tutorial in the ComposableRecurrences
+docs builds the same posterior and checks its coverage.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> using ReproductionNumber: Instantaneous
+
+julia> m = Instantaneous([0.2, 0.5, 0.3]; window = 3);
+
+julia> post = reproduction_number(m, fill(10.0, 6); history = fill(10.0, 3));
+
+julia> round.(mean.(post); digits = 3)
+6-element Vector{Float64}:
+ 1.078
+ 1.04
+ 1.026
+ 1.026
+ 1.026
+ 1.026
+```
+
+# References
+
+Cori A, Ferguson NM, Fraser C, Cauchemez S (2013). A new framework and
+software to estimate time-varying reproduction numbers during epidemics.
+*American Journal of Epidemiology* 178(9), 1505–1512.
+
+## `NextGeneration`
+
+R0 from the next-generation matrix of a compartmental model.
+
+For a model with infected compartments, ``F`` holds the rates of new
+infections into them and ``V`` the transitions between and out of them.
+R0 is the spectral radius of the next-generation matrix,
+
+```math
+R_0 = \rho\left(F V^{-1}\right),
+```
+
+the dominant eigenvalue, which is real for a non-negative ``F V^{-1}``.
+The `V` field holds ``V``.
+
+The eigenvalue is found on plain values, then evaluated as
+``u^\top F v / u^\top V v`` with the dominant eigenvectors ``u`` and ``v``
+of ``F v = \lambda V v`` held fixed, as in
+[`next_generation_eigen`](@ref ReproductionNumber.next_generation_eigen).
+This gives its exact derivative on every AD backend without differentiating
+an eigensolver.
+
+`NextGeneration(m)` takes a LoweredDistributions lowering `m` of the
+infectious period, such as `lower(Gamma(3.0, 4 / 3))`, whose stages are the
+infected compartments, with ``V = -S^\top`` for its subgenerator ``S``,
+since ``S_{ij}`` is the rate from stage ``i`` to stage ``j``.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: NextGeneration
+
+julia> β, σ, γ = 0.5, 0.2, 0.25;
+
+julia> F = [0.0 β; 0.0 0.0];
+
+julia> V = [σ 0.0; -σ γ];
+
+julia> reproduction_number(NextGeneration(V), F) ≈ β / γ
+true
+```
+
+## `Offspring`
+
+R from an offspring law.
+
+The reproduction number is the mean of the offspring law,
+
+```math
+R = \mathbb{E}[Z],
+```
+
+where ``Z`` is the number of secondary cases of one case.
+The law can come from anywhere: fitted upstream, taken from the literature,
+or built with another transform.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> using ReproductionNumber: Offspring
+
+julia> R, k = 2.0, 0.5;
+
+julia> reproduction_number(Offspring(), NegativeBinomial(k, k / (k + R)))
+2.0
+```
+
+## `ReproductionMethod`
+
+Supertype of every reproduction number method.
+
+A concrete method holds only what its method needs, and selects the method
+through dispatch on [`reproduction_number`](@ref).
+
+## `case_share`
+
+The smallest share of cases that causes the `top` share of transmission.
+
+This is the inverse of [`transmission_share`](@ref): one gives the share of
+transmission from a share of cases, the other the share of cases behind a
+share of transmission, so
+`transmission_share(law; top = case_share(law; top = q)) ≈ q`.
+
+# Arguments
+
+  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+
+# Keyword Arguments
+
+  - `top`: the share of transmission, between 0 and 1.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> law = NegativeBinomial(0.16, 0.16 / 2.66);
+
+julia> case_share(law; top = transmission_share(law; top = 0.2)) ≈ 0.2
+true
+```
+
+## `chain_summary`
+
+The size, number of generations, duration and extinction of one transmission
+chain.
+
+`size` is the number of cases, `generations` the number of generations,
+`duration` the time from the first to the last infection, and `extinct` is
+true when no case is open, so the chain ended on its own.
+
+# Arguments
+
+  - `tree`: a `(; cases, contacts)` named tuple of column tables.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> cases = (; id = 1:3, parent = [0, 1, 1], generation = [0, 1, 1],
+           infection_time = [0.0, 4.0, 6.5], open = [false, false, false]);
+
+julia> chain_summary((; cases, contacts = (;)))
+(size = 3, generations = 2, duration = 6.5, extinct = true)
+```
+
+## `cluster_share`
+
+The share of clusters whose size exceeds `size`.
+
+A cluster is a transmission chain: an index case, whose parent is not a
+case in the tree, and all the cases descended from it.
+One tree can hold several clusters, and a vector of trees pools the
+clusters of all of them.
+The law form, `1 - cdf(chain_size, size)`, waits for ComposableRecurrences
+to give the chain-size distribution.
+
+# Arguments
+
+  - `trees`: a `(; cases, contacts)` tree, or a vector of them.
+
+# Keyword Arguments
+
+  - `size`: the cluster size to exceed.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> cases = (; id = 1:6, parent = [0, 1, 1, 0, 0, 5],
+           generation = [0, 1, 1, 0, 0, 1], infection_time = [0.0, 3, 4, 1, 2, 6],
+           open = falses(6));
+
+julia> cluster_share((; cases, contacts = (;)); size = 1)
+0.6666666666666666
+```
+
+## `controlled`
+
+The offspring law under control, where each transmission survives an
+intervention with probability `p`.
+
+With a fixed `p`, each of the ``Z`` secondary cases of the offspring law
+survives independently, so the controlled law is the compound
+
+```math
+Z_c = \sum_{i=1}^{Z} B_i, \qquad B_i \sim \mathrm{Bernoulli}(p),
+```
+
+with mean ``p R``.
+ConvolvedDistributions builds it with `compound`, which gives its `pmf`,
+`mean` and `pgf`.
+A typical `p` is the share of transmission before isolation, from the
+generation time and the time to isolation.
+
+With a law for `p`, one ``p`` is drawn per case and shared by all of its
+contacts, as for isolation at a per-case time.
+The result is the ConvolvedDistributions mixture
+`mixed(q -> compound(law, Bernoulli(q)), p)` of the fixed-`p` laws over `p`,
+whose PGF is ``\mathbb{E}_p\left[G(1 - p + p s)\right]`` with ``G`` the
+PGF of `law`.
+A `Dirac` law for `p` gives the fixed-`p` law.
+
+# Arguments
+
+  - `law`: the offspring law, a discrete distribution on the non-negative
+    integers.
+  - `p`: the probability that a transmission survives the intervention, or
+    a law for it on ``[0, 1]``.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> using ReproductionNumber: Offspring
+
+julia> law = controlled(NegativeBinomial(0.5, 0.2), 0.3);
+
+julia> reproduction_number(Offspring(), law) ≈ 0.3 * mean(NegativeBinomial(0.5, 0.2))
+true
+
+julia> mean(controlled(NegativeBinomial(0.5, 0.2), Beta(2.0, 4.0))) ≈ 2.0 / 6.0 * 2.0
+true
+```
+
+## `end_of_outbreak`
+
+The probability that an outbreak is over at time `at`: that no case after
+`at` is infected by the cases so far.
+
+With ``G`` the probability generating function (PGF) of the offspring law
+and ``F`` the cumulative distribution function of the generation time,
+
+```math
+P(\text{over at } T) = \prod_{i} G\left(F(T - t_i)\right),
+```
+
+over the cases with onset times ``t_i``.
+A case after ``T`` contributes ``G(0)``, the probability that it infects no
+one, since none of its infectees can have been infected by ``T``.
+For Poisson offspring with mean ``R`` this is
+``\exp\left(-R \sum_i \left(1 - F(T - t_i)\right)\right)``.
+The PGF comes from ConvolvedDistributions, and ``F`` from EpiAwareADTools'
+`cdf_ad_safe`, so it is differentiable in the parameters of both laws.
+
+# Arguments
+
+  - `law`: the offspring law, with a `pgf`.
+  - `gt`: the generation time.
+  - `onsets`: the onset time of each case.
+
+# Keyword Arguments
+
+  - `at`: the time to evaluate at; a vector gives one probability per time.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> p = end_of_outbreak(Poisson(1.5), Gamma(2.5, 2.0), [0.0, 3.0, 5.0]; at = [10.0, 20.0]);
+
+julia> round.(p; digits = 3)
+2-element Vector{Float64}:
+ 0.344
+ 0.976
+```
+
+## `extinction_probability`
+
+The probability that a branching process with offspring law `law` has died
+out by generation `generations`, from one initial case.
+
+With ``G`` the probability generating function (PGF) of the offspring law,
+
+```math
+q_g = G(q_{g-1}), \qquad q_0 = 0,
+```
+
+and ``q_g`` tends to the extinction probability as ``g`` grows.
+ComposableRecurrences iterates the PGF, with ConvolvedDistributions' `pgf`.
+Any law with a `pgf` works, including a [`controlled`](@ref) law.
+
+The map holds the law, so ComposableRecurrences differentiates the iteration
+by plain AD rather than its own rule, and says so once per session.
+A `Transform` that takes a distribution as its parameter would let it use
+the rule.
+
+# Arguments
+
+  - `law`: the offspring law, a discrete distribution on the non-negative
+    integers.
+
+# Keyword Arguments
+
+  - `generations`: the number of generations to iterate.
+
+# Examples
+
+```julia
+using ReproductionNumber, Distributions
+R, k = 2.0, 0.5
+extinction_probability(NegativeBinomial(k, k / (k + R)); generations = 50)
+# 0.640
+```
+
+## `extinction_share`
+
+The share of outbreaks that went extinct: that ended with no open case.
+
+# Arguments
+
+  - `trees`: a vector of `(; cases, contacts)` named tuples.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> tree(open) = (; cases = (; id = 1:2, parent = [0, 1], generation = [0, 1],
+           infection_time = [0.0, 5.0], open = [false, open]), contacts = (;));
+
+julia> extinction_share([tree(false), tree(true), tree(false)])
+0.6666666666666666
+```
+
+## `growth_rate`
+
+The growth rate at which a renewal process with reproduction number `R`
+grows, the inverse of `reproduction_number(method, r)`.
+
+The closed form solves ``M(-r) = 1 / R`` for ``r``.
+The discretised route uses ComposableRecurrences' `growth`.
+A scalar maps to a scalar, and an array keeps its shape.
+
+# Arguments
+
+  - `method`: a [`GrowthRate`](@ref) method.
+  - `R`: the reproduction number.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> using ReproductionNumber: GrowthRate
+
+julia> m = GrowthRate(Exponential(5.0));
+
+julia> growth_rate(m, reproduction_number(m, 0.1)) ≈ 0.1
+true
+```
+
+## `next_generation_eigen`
+
+The dominant eigenvalue and eigenvectors of a next-generation matrix.
+
+For new-infection rates ``F``, transitions ``V`` and a growth rate ``r``,
+this is the dominant eigenvalue ``\lambda`` of ``K = F (rI + V)^{-1}`` with
+its right eigenvector ``w`` and left eigenvector ``u``,
+normalised so that ``\sum_i w_i = 1`` and ``u^\top w = 1``.
+At ``r = 0``, ``\lambda`` is ``R_0``, ``w`` is the mix of new infections
+across the infected stages, and ``u`` their reproductive values.
+
+The derivatives of all three are exact on every AD backend.
+The eigenproblem ``F x = \lambda (rI + V) x`` is solved on plain values.
+The eigenvalue is then ``y^\top F x / y^\top (rI + V) x`` at the plain
+left and right vectors ``y`` and ``x``, as for `reproduction_number`.
+The eigenvectors take one Newton step on the eigen equations from the plain
+solution, with the Jacobian held at its plain value.
+The step leaves the values unchanged, and by the implicit function theorem
+its derivative is that of the eigenvectors.
+It needs only products of plain matrices with the inputs, not a solve
+on differentiated matrices.
+
+# Arguments
+
+  - `F`: the new-infection rates into the infected stages.
+  - `V`: the transitions between and out of the infected stages.
+
+# Keyword Arguments
+
+  - `r`: the growth rate, zero by default; it must be finite and above minus
+    the slowest exit rate of the stages, the smallest real part of an
+    eigenvalue of `V`, and may be negative for a declining epidemic.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> β, σ, γ = 0.5, 0.2, 0.25;
+
+julia> F = [0.0 β; 0.0 0.0]; V = [σ 0.0; -σ γ];
+
+julia> λ, w, u = ReproductionNumber.next_generation_eigen(F, V);
+
+julia> λ ≈ β / γ
+true
+
+julia> w ≈ [1.0, 0.0]
+true
+```
+
+## `reproduction_number`
+
+Reproduction number from `x` by `method`.
+
+This is the single entry point of the package.
+Each method type adds its own methods.
+
+The dimension rule matches ComposableRecurrences: a scalar maps to a scalar,
+a vector is over time, and a matrix is strata (rows) by time (columns).
+A method keeps the shape of `x` unless its docstring says otherwise.
+
+An elementwise method implements only the scalar method.
+The array method below lifts it to vectors and matrices, so no method writes
+its own broadcasting.
+A method that needs the whole series implements its vector and matrix
+methods itself, and these take precedence over the lift.
+
+# Arguments
+
+  - `method`: the method, a subtype of [`ReproductionMethod`](@ref).
+  - `x`: the data the method uses, as a scalar, a vector over time or a
+    matrix of strata by time.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: ReproductionMethod
+
+julia> struct Double <: ReproductionMethod end
+
+julia> ReproductionNumber.reproduction_number(::Double, x::Real) = 2x;
+
+julia> reproduction_number(Double(), [1.0 2.0; 3.0 4.0])
+2×2 Matrix{Float64}:
+ 2.0  4.0
+ 6.0  8.0
+```
+
+R from the growth rate `r`, as ``1 / M(-r)`` or through the discretised GT.
+
+# Arguments
+
+  - `method`: a [`GrowthRate`](@ref) method.
+  - `r`: the growth rate per day.
+
+Expected incidence from `Rt` through the renewal recurrence of `method`.
+
+The output has the shape of `Rt`.
+
+# Arguments
+
+  - `method`: an [`Incidence`](@ref) method.
+  - `Rt`: the reproduction number, a vector over time or a matrix of strata
+    by time.
+
+# Keyword Arguments
+
+  - `history`: the seeding incidence, at least as long as the GT lags, with
+    one row per stratum for a matrix `Rt`.
+
+The Gamma posterior of Rt at each time, from `incidence`.
+
+The output has the shape of `incidence`.
+
+# Arguments
+
+  - `method`: an [`Instantaneous`](@ref) method.
+  - `incidence`: the incidence, a vector over time or a matrix of strata by
+    time.
+
+# Keyword Arguments
+
+  - `history`: the incidence before the first time, at least as long as the
+    GT lags, with one row per stratum for a matrix `incidence`.
+
+The case reproduction number at each time, from `incidence`.
+
+The output has the shape of `incidence`.
+
+# Arguments
+
+  - `method`: a [`Case`](@ref) method.
+  - `incidence`: the incidence, a vector over time or a matrix of strata by
+    time.
+
+# Keyword Arguments
+
+  - `history`: the incidence before the first time, at least as long as the
+    GT lags, with one row per stratum for a matrix `incidence`. These cases
+    can be infectors but get no R of their own.
+
+R0 as the dominant eigenvalue of ``F V^{-1}``.
+
+A matrix `F` gives a scalar.
+A vector of matrices, for transmission that varies over time, gives a
+vector.
+
+# Arguments
+
+  - `method`: a [`NextGeneration`](@ref) method.
+  - `F`: the new-infection rates into the infected compartments.
+
+R as the mean of the offspring law `law`.
+
+# Arguments
+
+  - `method`: an [`Offspring`](@ref) method.
+  - `law`: the offspring law, a discrete distribution on the non-negative
+    integers.
+
+R by generation from the `cases` table of `tree`, over the generations that
+have closed cases.
+
+# Arguments
+
+  - `method`: a [`Generations`](@ref) method.
+  - `tree`: a `(; cases, contacts)` named tuple of column tables.
+
+## `transmission_share`
+
+The share of transmission caused by the most infectious `top` share of
+cases.
+
+For an offspring law with mean ``R``, cases are ranked by their number of
+secondary cases ``Z``, with the `top` share split within the boundary
+value ``z^*``, the `1 - top` quantile:
+
+```math
+\frac{1}{R}\left(\sum_{z > z^*} z\, p(z) + z^* \left(\mathrm{top} - P(Z > z^*)\right)\right).
+```
+
+From a tree, the closed cases are ranked by their number of infectees, in
+the same way [@placeholder].
+
+# Arguments
+
+  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+
+# Keyword Arguments
+
+  - `top`: the share of cases, between 0 and 1.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> R, k = 2.5, 0.16;
+
+julia> round(transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2); digits = 3)
+0.903
+```
