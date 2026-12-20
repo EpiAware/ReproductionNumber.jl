@@ -1,21 +1,12 @@
 [deps]
-ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
-ConvolvedDistributions = "f5b942c9-bc5b-4664-8486-7f531bb06742"
-EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
 EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
 JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
 ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 
 [sources]
-ComposableRecurrences = {rev = "16b5e65f65f72495c45ef1c0318c9b1c0a9db114", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
-ConvolvedDistributions = {rev = "48a05e20c31a9dd1df319903ee519d76c520ce8c", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
-EpiAwareADTools = {rev = "a9b80cad31f04fcf2cf154e4e4733799dd3ce23a", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiAwarePackageTools = {rev = "20f02cce20ea1e0e17d9a14b3df576142a8e883e", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
 ReproductionNumber = {path = "../.."}
 
 [compat]
-ComposableRecurrences = "0.3"
-ConvolvedDistributions = "0.5"
-EpiAwareADTools = "0.2.5"
 EpiAwarePackageTools = "0.6"
 JET = "0.11, 0.12, 0.13"
