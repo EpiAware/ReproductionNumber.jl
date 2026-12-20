@@ -51,5 +51,7 @@ end
 @testitem "AD extensions load" tags = [:ad, :ad_extensions] begin
     using EpiAwarePackageTools
     using ReproductionNumber
-    EpiAwarePackageTools.test_extensions_load(ReproductionNumber)
+    EpiAwarePackageTools.test_extensions_load(
+        ReproductionNumber
+    )
 end
