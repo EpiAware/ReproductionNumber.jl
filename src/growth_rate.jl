@@ -11,9 +11,13 @@ R = \frac{1}{M(-r)}.
 `GrowthRate(gt)` uses this closed form, so `gt` must have an `mgf`, as the
 standard Distributions families do.
 
-`GrowthRate(gt; lags)` uses the GT discretised on `lags` daily lags through
-ComposableRecurrences instead, so it matches a discrete renewal model
-exactly.
+`GrowthRate(gt; max_delay)` uses the GT discretised on daily lags up to
+`max_delay` through ComposableRecurrences instead, so it matches a discrete
+renewal model exactly.
+A `max_delay` must leave out at most `cutoff` (default `1e-3`) of the GT
+mass, or the constructor raises an error.
+A GT with no `mgf` is discretised even without `max_delay`: a truncated GT
+runs to its upper bound, and any other GT to its `1 - cutoff` quantile.
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
 `GrowthRate(masses)` takes the daily GT masses directly.
@@ -39,23 +43,25 @@ julia> round(growth_rate(GrowthRate(gt), 1.5); digits = 3)
 struct GrowthRate{G} <: ReproductionMethod
     "The GT, or a `Recurrence` over the discretised GT."
     gt::G
-    function GrowthRate(gt; lags::Union{Nothing, Integer} = nothing)
-        engine = _growth_engine(gt, lags)
+    function GrowthRate(
+            gt; max_delay::Union{Nothing, Integer} = nothing,
+            cutoff::Real = 1.0e-3
+        )
+        engine = _growth_engine(gt, max_delay, cutoff)
         return new{typeof(engine)}(engine)
     end
 end
 
-function _growth_engine(gt::UnivariateDistribution, ::Nothing)
-    hasmethod(mgf, Tuple{typeof(gt), Float64}) || throw(
-        ArgumentError(
-            "the generation time has no `mgf`; pass `lags` to use the " *
-                "discretised generation time instead"
-        )
-    )
-    return gt
+# The closed form needs an `mgf` and no `max_delay`; otherwise the GT is
+# discretised.
+function _growth_engine(gt::UnivariateDistribution, ::Nothing, cutoff)
+    _check_cutoff(cutoff)
+    hasmethod(mgf, Tuple{typeof(gt), Float64}) && return gt
+    return _gt_recurrence(gt; max_delay = nothing, cutoff = cutoff)
 end
-_growth_engine(masses::AbstractVector{<:Real}, ::Nothing) = Recurrence(masses)
-_growth_engine(gt, lags::Integer) = Recurrence(gt; lags = lags)
+function _growth_engine(gt, max_delay, cutoff)
+    return _gt_recurrence(gt; max_delay = max_delay, cutoff = cutoff)
+end
 
 @doc raw"""
 R from the growth rate `r`, as ``1 / M(-r)`` or through the discretised GT.

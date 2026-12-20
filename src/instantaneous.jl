@@ -25,10 +25,15 @@ With a window of 1 and few cases a day, the default prior `Gamma(1, 5)`
 (mean 5) pulls a low Rt upwards; pass another, such as
 `prior = Gamma(1.0, 1.0)`, or widen the window.
 ComposableRecurrences computes ``\Lambda``, so
-`Instantaneous(gt; window, prior, kwargs...)` takes the keywords of its
-`Recurrence`, such as `lags`.
-A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
-extension, so load `using CensoredDistributions` first.
+`Instantaneous(gt; window, prior, max_delay, cutoff, kwargs...)` passes other
+keywords to its `Recurrence`.
+A continuous `gt` is discretised on daily lags up to `max_delay`.
+Without `max_delay`, a truncated GT runs to its upper bound, and any other
+GT to its `1 - cutoff` quantile, with `cutoff = 1e-3` by default.
+A given `max_delay` that leaves out more than `cutoff` of the GT mass raises
+an error.
+ComposableRecurrences' CensoredDistributions extension does the
+discretisation, so load `using CensoredDistributions` first.
 `Instantaneous(masses; window, prior)` takes the daily GT masses directly.
 The `recurrence`, `window` and `prior` fields hold these choices.
 The conjugate reproduction number tutorial in the ComposableRecurrences
@@ -69,10 +74,12 @@ struct Instantaneous{R <: Recurrence, P <: Gamma} <: ReproductionMethod
     "The Gamma prior on Rt, as shape and scale."
     prior::P
     function Instantaneous(
-            gt; window::Integer = 1, prior::Gamma = Gamma(1.0, 5.0), kwargs...
+            gt; window::Integer = 1, prior::Gamma = Gamma(1.0, 5.0),
+            max_delay::Union{Nothing, Integer} = nothing,
+            cutoff::Real = 1.0e-3, kwargs...
         )
         window >= 1 || throw(ArgumentError("window must be at least 1"))
-        recurrence = Recurrence(gt; kwargs...)
+        recurrence = _gt_recurrence(gt; max_delay, cutoff, kwargs...)
         return new{typeof(recurrence), typeof(prior)}(
             recurrence, Int(window), prior
         )

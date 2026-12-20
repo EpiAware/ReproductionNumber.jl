@@ -20,7 +20,7 @@ Random.seed!(1)
 gt = Gamma(2.5, 2.0)
 Rt = [fill(1.4, 30); fill(0.8, 30)]
 history = fill(20.0, 20)
-infections = reproduction_number(Incidence(gt; lags = 20), Rt; history = history)
+infections = reproduction_number(Incidence(gt), Rt; history = history)
 round.(infections[[1, 30, 60]]; digits = 1)
 ```
 
@@ -51,7 +51,7 @@ A ComposableRecurrences `PerStratum` kernel gives each stratum its own delay.
 ```@example obs
 Rt2 = permutedims([Rt 0.9 .* Rt])
 infections2 = reproduction_number(
-    Incidence(gt; lags = 20), Rt2; history = fill(20.0, 2, 20)
+    Incidence(gt), Rt2; history = fill(20.0, 2, 20)
 )
 expected2 = Convolution(delay)(
     infections2; history = fill(20.0, 2, 14),
@@ -86,7 +86,7 @@ The case reproduction number comes from each infections draw through [`Case`](@r
 Here the true infections stand in for one draw.
 
 ```@example obs
-R_case = reproduction_number(Case(gt; lags = 20), infections; history = history)
+R_case = reproduction_number(Case(gt), infections; history = history)
 [days[[10, 30, 50]] Rt[[10, 30, 50]] round.(R_case[[10, 30, 50]]; digits = 2)]
 ```
 

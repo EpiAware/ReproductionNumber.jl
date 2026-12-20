@@ -56,7 +56,7 @@ end
 @testitem "Instantaneous over strata matches each stratum alone" begin
     using ReproductionNumber: Instantaneous
     using CensoredDistributions, Distributions
-    m = Instantaneous(Gamma(2.5, 2.0); window = 7, lags = 20)
+    m = Instantaneous(Gamma(2.5, 2.0); window = 7)
     I1 = 10.0 .* exp.(0.05 .* (1:30))
     I2 = 4.0 .* exp.(-0.02 .* (1:30))
     H = [fill(8.0, 1, 20); fill(5.0, 1, 20)]

@@ -60,13 +60,15 @@ draw(
 ## The discretised GT
 
 A renewal model on days uses the GT discretised to daily masses.
-`GrowthRate(gt; lags)` uses that discretised GT, through ComposableRecurrences, so it matches such a model exactly.
+`GrowthRate(gt; max_delay)` uses that discretised GT, through ComposableRecurrences, so it matches such a model exactly.
+The GT runs to `max_delay` days.
+A `max_delay` that leaves out more than `cutoff` of the GT mass, `1e-3` by default, is an error.
 ComposableRecurrences discretises a continuous GT with CensoredDistributions, so load it first.
 
 ```@example growth
 using CensoredDistributions
 
-reproduction_number(GrowthRate(gt; lags = 40), 0.1)
+reproduction_number(GrowthRate(gt; max_delay = 40), 0.1)
 ```
 
 The two routes differ by the discretisation.
@@ -78,4 +80,5 @@ A GT given as daily masses needs nothing extra.
 reproduction_number(GrowthRate([0.2, 0.5, 0.3]), 0.1)
 ```
 
-A GT with no moment generating function, such as a censored one, needs `lags`.
+A GT with no moment generating function, such as a censored one, is discretised without `max_delay`.
+It then runs to its `1 - cutoff` quantile, or to its upper bound if truncated.

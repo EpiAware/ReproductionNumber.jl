@@ -82,7 +82,7 @@ function _growth_rate_scenarios(with_reference)
     discretised = function (θ)
         x = GROWTH0 .+ θ
         return reproduction_number(
-            GrowthRate(Gamma(exp(x[2]), exp(x[3])); lags = 30), x[1]
+            GrowthRate(Gamma(exp(x[2]), exp(x[3])); max_delay = 30), x[1]
         )
     end
     # Daily GT masses from a softmax, then a vector of growth rates.
@@ -116,8 +116,9 @@ const INCIDENCE0 = [fill(1.2, 5); fill(0.9, 5); log(2.5); log(2.0)]
 function _incidence_scenarios(with_reference)
     incidence = function (θ)
         x = INCIDENCE0 .+ θ
-        m = Incidence(Gamma(exp(x[11]), exp(x[12])); lags = 15)
-        return sum(reproduction_number(m, x[1:10]; history = fill(10.0, 15)))
+        # The default max_delay, the 0.999 GT quantile, is held out of AD.
+        m = Incidence(Gamma(exp(x[11]), exp(x[12])))
+        return sum(reproduction_number(m, x[1:10]; history = fill(10.0, 21)))
     end
     return [
         _scenario(
@@ -137,7 +138,8 @@ const INSTANTANEOUS0 = [log(2.5), log(2.0)]
 function _instantaneous_scenarios(with_reference)
     instantaneous = function (θ)
         x = INSTANTANEOUS0 .+ θ
-        m = Instantaneous(Gamma(exp(x[1]), exp(x[2])); window = 4, lags = 15)
+        gt = Gamma(exp(x[1]), exp(x[2]))
+        m = Instantaneous(gt; window = 4, max_delay = 15, cutoff = 0.02)
         post = reproduction_number(
             m, INSTANTANEOUS_INCIDENCE; history = fill(8.0, 15)
         )
@@ -171,7 +173,7 @@ const CASE0 = [log(2.5), log(2.0)]
 function _case_scenarios(with_reference)
     case = function (θ)
         x = CASE0 .+ θ
-        m = Case(Gamma(exp(x[1]), exp(x[2])); lags = 15)
+        m = Case(Gamma(exp(x[1]), exp(x[2])); max_delay = 15, cutoff = 0.02)
         R = reproduction_number(m, CASE_INCIDENCE; history = zeros(14))
         return sum((1:10) .* R)
     end
