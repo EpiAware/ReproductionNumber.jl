@@ -76,13 +76,17 @@ The estimate tracks the drop in transmission.
 
 ## Contributing
 
-We welcome contributions and new contributors! Please open an issue or pull request on [GitHub](https://github.com/EpiAware/ReproductionNumber.jl). This package follows [ColPrac](https://github.com/SciML/ColPrac) and is formatted with [Runic](https://github.com/fredrikekre/Runic.jl).
+We welcome contributions and new contributors!
+Please open an issue or pull request on [GitHub](https://github.com/EpiAware/ReproductionNumber.jl).
+This package follows [ColPrac](https://github.com/SciML/ColPrac) and is formatted with [Runic](https://github.com/fredrikekre/Runic.jl).
 
 ## How to cite
 
-If you use ReproductionNumber in your work, please cite it. Citation metadata lives in [`CITATION.cff`](https://github.com/EpiAware/ReproductionNumber.jl/blob/main/CITATION.cff), which GitHub renders as a "Cite this repository" button on the repository page.
+If you use ReproductionNumber in your work, please cite it.
+Citation metadata lives in `CITATION.cff` in the repository root, which GitHub renders as a "Cite this repository" button on the [repository page](https://github.com/EpiAware/ReproductionNumber.jl).
 
 ## Code of conduct
 
-Please note that the ReproductionNumber project is released with a [Contributor Code of Conduct](https://github.com/EpiAware/.github/blob/main/CODE_OF_CONDUCT.md). By contributing, you agree to abide by its terms.
+Please note that the ReproductionNumber project is released with a [Contributor Code of Conduct](https://github.com/EpiAware/.github/blob/main/CODE_OF_CONDUCT.md).
+By contributing, you agree to abide by its terms.
 <!-- standard-sections:end -->
