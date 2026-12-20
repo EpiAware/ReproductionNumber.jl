@@ -32,6 +32,7 @@ if @isdefined(JET_REPORT_FILTER)
     println("JET: no reports survived the configured filter")
 else
     JET.test_package(
-        ReproductionNumber; target_modules = (ReproductionNumber,)
+        ReproductionNumber;
+        target_modules = (ReproductionNumber,)
     )
 end
