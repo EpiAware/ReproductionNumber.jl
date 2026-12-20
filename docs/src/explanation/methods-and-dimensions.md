@@ -1,6 +1,6 @@
 # [Methods and dimensions](@id methods-and-dimensions)
 
-Every reproduction number in this package comes from one function, [`reproduction_number`](@ref).
+[`reproduction_number`](@ref) computes every reproduction number in this package.
 Its first argument is a method, and its second is the data the method uses.
 The method is a small type that holds only what the method needs, such as a generation time.
 Dispatch on that type selects the method.
