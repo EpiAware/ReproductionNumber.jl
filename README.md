@@ -10,7 +10,7 @@
 | [![cov ForwardDiff](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-forwarddiff)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-forwarddiff) | [![cov ReverseDiff](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-reversediff)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-reversediff) | [![cov ReverseDiff compiled](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-reversediff-compiled)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-reversediff-compiled) | [![cov Enzyme forward](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-enzyme-forward)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-enzyme-forward) | [![cov Enzyme reverse](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-enzyme-reverse)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-enzyme-reverse) | [![cov Mooncake reverse](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-mooncake-reverse)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-mooncake-reverse) | [![cov Mooncake forward](https://codecov.io/gh/EpiAware/ReproductionNumber.jl/graph/badge.svg?flag=ad-mooncake-forward)](https://app.codecov.io/gh/EpiAware/ReproductionNumber.jl?flags%5B0%5D=ad-mooncake-forward) |
 <!-- badges:end -->
 
-Reproduction numbers from growth rates, incidence and offspring data, through one function.
+Reproduction numbers from growth rates, incidence, compartmental models and offspring data.
 
 ## Why ReproductionNumber?
 
@@ -18,11 +18,12 @@ Reproduction numbers from growth rates, incidence and offspring data, through on
 - Get R from an epidemic growth rate, R0 from a compartmental model, or R from the number of secondary cases per case.
 - Ask whether an outbreak will die out, how much control it needs, and when it is likely over.
 - Measure superspreading: the share of transmission caused by the most infectious cases.
-- Bring distributions fitted with any tool, and get plain numbers and distributions back.
+- Pass in distributions fitted with any tool.
+- Results are plain numbers or distributions.
 
 ## Getting started
 
-See [documentation](https://epiaware.org/ReproductionNumber.jl/stable/) for a full walkthrough.
+See the [documentation](https://epiaware.org/ReproductionNumber.jl/stable/).
 
 Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8.
 We then estimate the time-varying reproduction number back from the cases, with its uncertainty.
@@ -57,7 +58,7 @@ The estimate tracks the drop in transmission.
 
 ## Related packages
 
-- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/) is the engine for the renewal equation and other recursive quantities.
+- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/) runs the renewal equation and other recursive quantities.
 - [ConvolvedDistributions.jl](https://convolveddistributions.epiaware.org/stable/) gives the probability generating functions and compound laws behind the offspring methods.
 - [LoweredDistributions.jl](https://lowereddistributions.epiaware.org/stable/) turns a delay into a chain of compartments, from which `NextGeneration` gives R0.
 - [GenerationTime.jl](https://epiaware.org/GenerationTime.jl/stable/) gives the generation and serial intervals these methods take.

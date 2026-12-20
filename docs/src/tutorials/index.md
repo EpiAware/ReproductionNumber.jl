@@ -4,7 +4,7 @@ ReproductionNumber turns the quantities an analysis already has into reproductio
 It does no fitting: estimate inputs elsewhere, such as a generation time or an offspring law, and pass them in.
 This page shows each method once, then points to the tutorial for it.
 
-## One entry point
+## Usage
 
 Every method is a small type, and [`reproduction_number`](@ref) applies it.
 A scalar maps to a scalar, a vector is over time, and a matrix is strata by time.
@@ -80,6 +80,6 @@ law = NegativeBinomial(k, k / (k + R))
 
 ## Where to go next
 
-- Want the full interface? See the [Public API](@ref public-api).
-- Want to fit an input first? See [Fitting an offspring law](@ref fitting-offspring).
-- Want to report a problem or ask a question? Open an issue on the [GitHub repository](https://github.com/EpiAware/ReproductionNumber.jl).
+- Full interface: [Public API](@ref public-api).
+- Fitting an input first: [Fitting an offspring law](@ref fitting-offspring).
+- Problems and questions: open an issue on the [GitHub repository](https://github.com/EpiAware/ReproductionNumber.jl).
