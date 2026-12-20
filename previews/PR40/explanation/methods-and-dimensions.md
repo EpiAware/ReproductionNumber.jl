@@ -1,6 +1,6 @@
 # Methods and dimensions
 
-Every reproduction number in this package comes from one function, [`reproduction_number`](/lib/public#ReproductionNumber.reproduction_number). Its first argument is a method, and its second is the data the method uses. The method is a small type that holds only what the method needs, such as a generation time. Dispatch on that type selects the method.
+[`reproduction_number`](/lib/public#ReproductionNumber.reproduction_number) computes every reproduction number in this package. Its first argument is a method, and its second is the data the method uses. The method is a small type that holds only what the method needs, such as a generation time. Dispatch on that type selects the method.
 
 ## The entry point
 

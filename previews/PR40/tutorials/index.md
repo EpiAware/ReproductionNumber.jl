@@ -2,7 +2,7 @@
 
 ReproductionNumber turns the quantities an analysis already has into reproduction numbers. It does no fitting: estimate inputs elsewhere, such as a generation time or an offspring law, and pass them in. This page shows each method once, then points to the tutorial for it.
 
-## One entry point
+## Usage
 
 Every method is a small type, and [`reproduction_number`](/lib/public#ReproductionNumber.reproduction_number) applies it. A scalar maps to a scalar, a vector is over time, and a matrix is strata by time. See [Methods and dimensions](/explanation/methods-and-dimensions#methods-and-dimensions).
 
@@ -92,8 +92,8 @@ law = NegativeBinomial(k, k / (k + R))
 [`end_of_outbreak`](/lib/public#ReproductionNumber.end_of_outbreak) uses the same law with a generation time to say when an outbreak is likely over; see [End of an outbreak](/tutorials/end-of-outbreak#end-of-outbreak).
 
 ## Where to go next
-- Want the full interface? See the [Public API](/lib/public#public-api).
+- Full interface: [Public API](/lib/public#public-api).
 
-- Want to fit an input first? See [Fitting an offspring law](/tutorials/fitting-an-offspring-law#fitting-offspring).
+- Fitting an input first: [Fitting an offspring law](/tutorials/fitting-an-offspring-law#fitting-offspring).
 
-- Want to report a problem or ask a question? Open an issue on the [GitHub repository](https://github.com/EpiAware/ReproductionNumber.jl).
+- Problems and questions: open an issue on the [GitHub repository](https://github.com/EpiAware/ReproductionNumber.jl).

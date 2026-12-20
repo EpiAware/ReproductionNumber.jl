@@ -2,8 +2,8 @@
 
     ReproductionNumber
 
-Reproduction numbers from growth rates, incidence and offspring data,
-through one entry point with methods selected by dispatch.
+Reproduction numbers from growth rates, incidence, compartmental models and
+offspring data.
 
 # Examples
 

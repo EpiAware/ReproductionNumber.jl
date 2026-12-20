@@ -1,6 +1,6 @@
 # ReproductionNumber.jl
 
-> Reproduction numbers from growth rates, incidence and offspring data, through one function.
+> Reproduction numbers from growth rates, incidence, compartmental models and offspring data.
 
 Base URL: https://epiaware.org/ReproductionNumber.jl/previews/PR40/
 
@@ -32,7 +32,7 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 
 ## Overview
 
-- [Home](index.md): Reproduction numbers from growth rates, incidence and offspring data, through one function.
+- [Home](index.md): Reproduction numbers from growth rates, incidence, compartmental models and offspring data.
 - [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
 
 ## Tutorials
@@ -55,7 +55,7 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 
 ## Explanation
 
-- [Methods and dimensions](explanation/methods-and-dimensions.md): Every reproduction number in this package comes from one function, [`reproduction_number`](/lib/public#ReproductionNumber.reproduction_number).
+- [Methods and dimensions](explanation/methods-and-dimensions.md): [`reproduction_number`](/lib/public#ReproductionNumber.reproduction_number) computes every reproduction number in this package.
 
 ## Reference
 
