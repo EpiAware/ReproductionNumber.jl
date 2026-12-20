@@ -92,13 +92,13 @@ using CensoredDistributions
 Rt = [fill(1.5, 25); fill(0.8, 25)]
 history = fill(10.0, 20)
 incidence = reproduction_number(
-    Incidence(gt_true; lags = 20), Rt; history = history
+    Incidence(gt_true), Rt; history = history
 )
 post = reproduction_number(
-    Instantaneous(gt_fit; window = 7, lags = 20), incidence; history = history
+    Instantaneous(gt_fit; window = 7), incidence; history = history
 )
 R_case = reproduction_number(
-    Case(gt_fit; lags = 20), incidence; history = history
+    Case(gt_fit), incidence; history = history
 )
 days = [10, 20, 30, 40]
 estimates = [mean.(post[days]) R_case[days]]

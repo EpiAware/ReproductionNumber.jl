@@ -4,8 +4,9 @@
     gt = Gamma(2.5, 2.0)
     Rt = [fill(1.5, 30); fill(0.8, 30)]
     history = fill(10.0, 20)
-    y = reproduction_number(Incidence(gt; lags = 20), Rt; history = history)
-    @test y == Recurrence(gt; lags = 20)(Rt; history = history)
+    y = reproduction_number(Incidence(gt), Rt; history = history)
+    # The default runs to the 0.999 quantile, 20.5 days, so 21 lags.
+    @test y == Recurrence(gt; lags = 21)(Rt; history = history)
     @test size(y) == size(Rt)
 end
 
@@ -24,7 +25,7 @@ end
 @testitem "Incidence over strata matches each stratum alone" begin
     using ReproductionNumber: Incidence
     using CensoredDistributions, Distributions
-    m = Incidence(Gamma(2.5, 2.0); lags = 20)
+    m = Incidence(Gamma(2.5, 2.0))
     Rt = [fill(1.5, 30); fill(0.8, 30)]
     Rm = permutedims([Rt 0.9 .* Rt])
     history = [fill(10.0, 1, 20); fill(4.0, 1, 20)]

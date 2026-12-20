@@ -15,7 +15,7 @@ using ReproductionNumber: Case, Incidence, Instantaneous
 gt = Gamma(2.5, 2.0)
 Rt = [fill(1.5, 25); fill(0.8, 25)]
 history = fill(10.0, 20)
-incidence = reproduction_number(Incidence(gt; lags = 20), Rt; history = history)
+incidence = reproduction_number(Incidence(gt), Rt; history = history)
 round.(incidence[[1, 25, 50]]; digits = 1)
 ```
 
@@ -26,7 +26,7 @@ By default it uses each day alone; here we pool a sliding window of 7 days.
 
 ```@example outbreak
 post = reproduction_number(
-    Instantaneous(gt; window = 7, lags = 20), incidence; history = history
+    Instantaneous(gt; window = 7), incidence; history = history
 )
 times = [10, 20, 30, 40, 50]
 [times round.(mean.(post[times]); digits = 2) round.(
@@ -44,7 +44,7 @@ Pass another prior with the `prior` keyword, or widen the window.
 
 ```@example outbreak
 post_1 = reproduction_number(
-    Instantaneous(gt; prior = Gamma(1.0, 1.0), lags = 20), incidence;
+    Instantaneous(gt; prior = Gamma(1.0, 1.0)), incidence;
     history = history
 )
 round.(mean.(post_1[times]); digits = 2)
@@ -56,7 +56,7 @@ round.(mean.(post_1[times]); digits = 2)
 It gives the case reproduction number for each day: the mean number of cases infected by a case with onset that day.
 
 ```@example outbreak
-R_case = reproduction_number(Case(gt; lags = 20), incidence; history = history)
+R_case = reproduction_number(Case(gt), incidence; history = history)
 [times round.(R_case[times]; digits = 2)]
 ```
 

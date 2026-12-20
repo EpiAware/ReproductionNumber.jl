@@ -36,10 +36,10 @@ A continuous generation time is discretised by ComposableRecurrences, which need
 using CensoredDistributions
 
 incidence = reproduction_number(
-    Incidence(gt; lags = 20), fill(1.2, 30); history = fill(10.0, 20)
+    Incidence(gt), fill(1.2, 30); history = fill(10.0, 20)
 )
 post = reproduction_number(
-    Instantaneous(gt; lags = 20), incidence; history = fill(10.0, 20)
+    Instantaneous(gt), incidence; history = fill(10.0, 20)
 )
 round(mean(post[end]); digits = 2)
 ```

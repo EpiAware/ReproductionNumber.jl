@@ -8,11 +8,16 @@ I_t = R_t \sum_{l=1}^{L} w_l I_{t-l},
 ```
 
 where ``w`` are the daily generation time (GT) masses on ``L`` lags.
-ComposableRecurrences runs the recurrence, so `Incidence(gt; kwargs...)`
-takes the keywords of its `Recurrence`: `lags` for a continuous GT, and
-`coupling` to mix strata.
-A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
-extension, so load `using CensoredDistributions` first.
+ComposableRecurrences runs the recurrence, so
+`Incidence(gt; max_delay, cutoff, kwargs...)` passes other keywords to its
+`Recurrence`, such as `coupling` to mix strata.
+A continuous `gt` is discretised on daily lags up to `max_delay`.
+Without `max_delay`, a truncated GT runs to its upper bound, and any other
+GT to its `1 - cutoff` quantile, with `cutoff = 1e-3` by default.
+A given `max_delay` that leaves out more than `cutoff` of the GT mass raises
+an error.
+ComposableRecurrences' CensoredDistributions extension does the
+discretisation, so load `using CensoredDistributions` first.
 `Incidence(masses)` takes the daily GT masses directly.
 
 This is the forward map only.
@@ -39,8 +44,11 @@ julia> reproduction_number(m, fill(1.0, 4); history = fill(10.0, 3))
 struct Incidence{R <: Recurrence} <: ReproductionMethod
     "The renewal recurrence over the GT."
     recurrence::R
-    function Incidence(gt; kwargs...)
-        recurrence = Recurrence(gt; kwargs...)
+    function Incidence(
+            gt; max_delay::Union{Nothing, Integer} = nothing,
+            cutoff::Real = 1.0e-3, kwargs...
+        )
+        recurrence = _gt_recurrence(gt; max_delay, cutoff, kwargs...)
         return new{typeof(recurrence)}(recurrence)
     end
 end

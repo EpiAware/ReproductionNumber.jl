@@ -20,8 +20,8 @@ using ComposableRecurrences: ComposableRecurrences, Recurrence
 using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
 using Distributions: Distributions, Bernoulli, ContinuousUnivariateDistribution,
     Dirac, DiscreteUnivariateDistribution, Gamma,
-    UnivariateDistribution, mean, mgf, params, partype, pdf
-using EpiAwareADTools: cdf_ad_safe, nondifferentiable
+    UnivariateDistribution, ccdf, mean, mgf, params, partype, pdf, quantile
+using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution
 using LinearAlgebra: I, dot, eigen, eigvals
 using Roots: find_zero
 
@@ -45,6 +45,7 @@ public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case,
 public next_generation_eigen
 
 include("reproduction_number.jl")
+include("max_delay.jl")
 include("growth_rate.jl")
 include("incidence.jl")
 include("instantaneous.jl")

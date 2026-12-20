@@ -12,7 +12,7 @@ using ReproductionNumber: Incidence
 gt = Gamma(2.5, 2.0)
 Rt = [fill(1.5, 30); fill(0.8, 30)]
 infections = reproduction_number(
-    Incidence(gt; lags = 20), Rt; history = fill(10.0, 20)
+    Incidence(gt), Rt; history = fill(10.0, 20)
 )
 round.(infections[[1, 15, 30, 45, 60]]; digits = 1)
 ```
@@ -28,7 +28,7 @@ Each stratum needs its own history row.
 ```@example incidence
 Rm = permutedims([Rt 0.9 .* Rt])
 history = [fill(10.0, 1, 20); fill(4.0, 1, 20)]
-y = reproduction_number(Incidence(gt; lags = 20), Rm; history = history)
+y = reproduction_number(Incidence(gt), Rm; history = history)
 size(y)
 ```
 

@@ -56,7 +56,7 @@ end
     using CensoredDistributions, Distributions
     # A GT of exactly 2 days puts all its mass on lag 2.
     gt = Dirac(2.0)
-    m = Case(gt; lags = 5)
+    m = Case(gt; max_delay = 5)
     incidence = [1.0, 0.0, 1.0]
     R = reproduction_number(m, incidence; history = zeros(5))
     # Only the day-1 case can infect the day-3 case, so it gets all of it.
@@ -70,7 +70,7 @@ end
     # in review; a one-day shift gives 3.918.
     onsets = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
     incidence = [Float64(count(==(t), onsets)) for t in 0:9]
-    m = Case(Gamma(2.5, 2.0); lags = 20)
+    m = Case(Gamma(2.5, 2.0); max_delay = 20, cutoff = 2.0e-3)
     R = reproduction_number(m, incidence; history = zeros(19))
     @test R[1] ≈ 3.061 atol = 1.0e-3
 end
