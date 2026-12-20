@@ -123,7 +123,7 @@ function next_generation_eigen(
         F::AbstractMatrix{<:Real}, V::AbstractMatrix{<:Real}; r::Real = 0
     )
     _check_growth_rate(V, r)
-    B = V .+ r .* _identity(V)
+    B = V + r * I
     x0, λ0, y0, gap = _plain_eigen(F, B)
     λ = _eigenvalue(F, B, x0, y0)
     _check_simple(λ0, gap)
@@ -155,9 +155,6 @@ function _check_growth_rate(V, r)
 end
 
 const _slowest_exit_rate = nondifferentiable(V -> minimum(real, eigvals(V)))
-
-# A plain identity matrix the size of V.
-_identity(V) = [i == j ? 1.0 : 0.0 for i in axes(V, 1), j in axes(V, 2)]
 
 # The dominant eigenvalue of F x = λ B x at fixed plain vectors x and y.
 _eigenvalue(F, B, x, y) = dot(y, F * x) / dot(y, B * x)

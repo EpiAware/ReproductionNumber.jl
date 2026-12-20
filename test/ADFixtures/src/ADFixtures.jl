@@ -220,6 +220,16 @@ function _next_generation_scenarios(with_reference)
         λ, w, u = next_generation_eigen(F, V; r = 0.1)
         return λ + w[1] - 2 * w[2] + u[1] + 3 * u[2]
     end
+    # The eigenvectors alone, with λ discarded, as a caller that needs only
+    # the mix of new infections and the reproductive values does.
+    eigen_vectors = function (θ)
+        x = exp.(GROUPS0 .+ θ)
+        F = [x[1] x[2]; x[3] x[4]]
+        γ = x[5]
+        V = [γ zero(γ); -0.05 γ + 0.1]
+        _, w, u = next_generation_eigen(F, V; r = 0.05)
+        return w[1] + u[2]
+    end
     return [
         _scenario(seir, zeros(3), "NextGeneration: SEIR", with_reference),
         _scenario(
@@ -227,6 +237,10 @@ function _next_generation_scenarios(with_reference)
         ),
         _scenario(
             eigen_groups, zeros(5), "next_generation_eigen: two groups",
+            with_reference
+        ),
+        _scenario(
+            eigen_vectors, zeros(5), "next_generation_eigen: vectors only",
             with_reference
         ),
     ]
