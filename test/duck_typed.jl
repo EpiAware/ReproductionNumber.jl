@@ -38,7 +38,7 @@ end
 end
 
 @testitem "controlled takes duck-typed laws" setup = [DuckLaws] begin
-    using ReproductionNumber: Offspring
+    using ReproductionNumber: Offspring, controlled
     law = NegativeBinomial(0.5, 0.2)
     duck = DuckLaw(law)
     @test reproduction_number(Offspring(), controlled(duck, 0.3)) ≈
@@ -72,7 +72,7 @@ end
 end
 
 @testitem "A number or an array is not a law" begin
-    using ReproductionNumber: GrowthRate, Incidence, Offspring
+    using ReproductionNumber: GrowthRate, Incidence, Offspring, controlled
     for bad in (2.0, 3, [0.2, 0.5, 0.3], nothing, "law")
         @test_throws ArgumentError reproduction_number(Offspring(), bad)
         @test_throws ArgumentError extinction_probability(bad; generations = 5)
@@ -87,7 +87,7 @@ end
 @testitem "Errors name the law and the methods it needs" setup = [
     DuckLaws,
 ] begin
-    using ReproductionNumber: Offspring
+    using ReproductionNumber: Offspring, controlled
     msg = "must be a law with `mean`, got a value of type Float64"
     @test_throws msg reproduction_number(Offspring(), 2.0)
     # An array of numbers is not an array of laws.
@@ -126,7 +126,7 @@ end
 end
 
 @testitem "The law check costs nothing on repeat calls" begin
-    using ReproductionNumber: Offspring
+    using ReproductionNumber: Offspring, controlled
     using Distributions: NegativeBinomial
     # The first call caches the check for the law's type, so later calls
     # allocate nothing.

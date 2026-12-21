@@ -12,7 +12,8 @@ See [Methods and dimensions](@ref methods-and-dimensions).
 
 ```@example overview
 using ReproductionNumber, Distributions
-using ReproductionNumber: GrowthRate, Incidence, Instantaneous, Offspring
+using ReproductionNumber: GrowthRate, Incidence, Instantaneous, Offspring,
+    controlled
 
 gt = Gamma(2.5, 2.0)
 reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])

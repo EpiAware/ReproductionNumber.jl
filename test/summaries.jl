@@ -121,6 +121,7 @@ end
 end
 
 @testitem "transmission_share on a controlled law" begin
+    using ReproductionNumber: controlled
     using Distributions
     R, k = 2.0, 0.5
     law = NegativeBinomial(k, k / (k + R))

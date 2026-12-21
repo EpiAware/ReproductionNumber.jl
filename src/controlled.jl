@@ -29,14 +29,14 @@ fixed-`p` law.
   - `law`: the offspring law on the non-negative integers: any law with
     `mean`, `pdf` and an integer `eltype`; see [Laws](@ref laws).
   - `p`: the probability that a transmission survives the intervention, or
-    a law for it on ``[0, 1]`` with `minimum` and `maximum`.
+    a law for it on ``[0, 1]``; see [Laws](@ref laws).
 
 # Examples
 
 ```jldoctest
 julia> using ReproductionNumber, Distributions
 
-julia> using ReproductionNumber: Offspring
+julia> using ReproductionNumber: Offspring, controlled
 
 julia> law = controlled(NegativeBinomial(0.5, 0.2), 0.3);
 

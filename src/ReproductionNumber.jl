@@ -32,7 +32,7 @@ const CR = ComposableRecurrences
 include("docstrings.jl")
 
 export reproduction_number, growth_rate
-export extinction_probability, controlled, end_of_outbreak
+export extinction_probability, end_of_outbreak
 export chain_summary, extinction_share, transmission_share, case_share,
     cluster_share
 
@@ -43,6 +43,10 @@ public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case,
 
 # The next-generation eigen-decomposition, for packages that build on it.
 public next_generation_eigen
+
+# Builds a law rather than computing a summary of one, so it is public but
+# not exported.
+public controlled
 
 include("reproduction_number.jl")
 include("max_delay.jl")
