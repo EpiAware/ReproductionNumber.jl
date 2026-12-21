@@ -42,6 +42,18 @@ end
         [pdf(controlled(law, 0.3), x) for x in 0:10]
 end
 
+@testitem "controlled Poisson with a Beta law for p" begin
+    using Distributions, QuadGK
+    # Thinning a Poisson(R) by p gives Poisson(pR), so mixing over p gives
+    # mean R E[p], variance R E[p] + R^2 Var(p) and P(0) = E[exp(-pR)].
+    R, plaw = 2.0, Beta(2.0, 4.0)
+    c = controlled(Poisson(R), plaw)
+    @test mean(c) ≈ R * mean(plaw)
+    @test var(c) ≈ R * mean(plaw) + R^2 * var(plaw)
+    @test pdf(c, 0) ≈ quadgk(p -> pdf(plaw, p) * exp(-p * R), 0, 1)[1]
+    @test sum(pdf(c, x) for x in 0:100) ≈ 1
+end
+
 @testitem "controlled PGF with a law for p matches Monte Carlo" begin
     using ConvolvedDistributions, Distributions, Random
     law = NegativeBinomial(0.5, 0.5 / (0.5 + 4.0))
