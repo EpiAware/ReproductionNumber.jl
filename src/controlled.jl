@@ -21,12 +21,13 @@ The result is the ConvolvedDistributions mixture
 `mixed(q -> compound(law, Bernoulli(q)), p)` of the fixed-`p` laws over `p`,
 whose PGF is ``\mathbb{E}_p\left[G(1 - p + p s)\right]`` with ``G`` the
 PGF of `law`.
-A `Dirac` law for `p` gives the fixed-`p` law.
+A law for `p` with all its mass at one value, such as `Dirac`, gives the
+fixed-`p` law.
 
 # Arguments
 
-  - `law`: the offspring law, a discrete distribution on the non-negative
-    integers.
+  - `law`: the offspring law on the non-negative integers: any law with
+    `pgf`, such as a Distributions or ConvolvedDistributions law.
   - `p`: the probability that a transmission survives the intervention, or
     a law for it on ``[0, 1]``.
 
@@ -46,16 +47,16 @@ julia> mean(controlled(NegativeBinomial(0.5, 0.2), Beta(2.0, 4.0))) ≈ 2.0 / 6.
 true
 ```
 """
-function controlled(law::DiscreteUnivariateDistribution, p::Real)
+function controlled(law, p::Real)
+    _check_law(law, "offspring law")
     return compound(law, Bernoulli(p))
 end
 
-function controlled(law::DiscreteUnivariateDistribution, p::Dirac)
-    return controlled(law, p.value)
-end
-
-function controlled(
-        law::DiscreteUnivariateDistribution, p::ContinuousUnivariateDistribution
-    )
+# A law for `p` is mixed over, unless it holds all its mass at one value.
+function controlled(law, p)
+    _check_law(law, "offspring law")
+    _check_law(p, "law for `p`")
+    lo, hi = minimum(p), maximum(p)
+    lo == hi && return controlled(law, lo)
     return mixed(q -> compound(law, Bernoulli(q)), p)
 end

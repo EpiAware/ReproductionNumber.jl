@@ -9,7 +9,7 @@
 # A `max_delay` caps that length: a larger one changes nothing, and a smaller
 # one that leaves out more than `cutoff` of the GT mass is an error.
 # The choice is held out of differentiation: it picks a whole number of lags.
-function _gt_lags(gt::UnivariateDistribution, max_delay, cutoff)
+function _gt_lags(gt, max_delay, cutoff)
     _check_cutoff(cutoff)
     _check_max_delay(max_delay)
     return nondifferentiable(
@@ -38,7 +38,7 @@ end
 # A GT with plain float parameters is used as it is; one carrying AD
 # numbers is rebuilt on their values first.
 function _plain_gt(gt)
-    return partype(gt) <: AbstractFloat ? gt : primal_distribution(gt)
+    return safe_partype(gt) <: AbstractFloat ? gt : primal_distribution(gt)
 end
 
 function _plain_gt_lags(gt, max_delay, cutoff)
@@ -84,15 +84,17 @@ function _quantile_steps(gt, target)
     return hi
 end
 
-# The recurrence over a GT: a distribution is discretised on lags up to its
-# largest included delay, and daily masses are used as they are.
-function _gt_recurrence(
-        gt::UnivariateDistribution; max_delay, cutoff, kwargs...
-    )
+# The recurrence over a GT: a GT law, anything with a `cdf` and a
+# `maximum`, is discretised on lags up to its largest included delay, and
+# daily masses are used as they are.
+function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
+    _check_law(gt, "generation time")
     return Recurrence(gt; lags = _gt_lags(gt, max_delay, cutoff), kwargs...)
 end
 
-function _gt_recurrence(masses; max_delay, cutoff, kwargs...)
+function _gt_recurrence(
+        masses::AbstractVector{<:Real}; max_delay, cutoff, kwargs...
+    )
     max_delay === nothing || throw(
         ArgumentError(
             "`max_delay` applies to a generation time distribution; daily " *
@@ -100,4 +102,16 @@ function _gt_recurrence(masses; max_delay, cutoff, kwargs...)
         )
     )
     return Recurrence(masses; kwargs...)
+end
+
+# A law is anything with the methods a caller uses, such as `pdf`, `cdf` or
+# `mean`; a number or an array is not one.
+function _check_law(law, what)
+    (law isa Number || law isa AbstractArray) && throw(
+        ArgumentError(
+            "the $(what) must be a law with methods such as `pdf`, `cdf` " *
+                "and `mean`, got a $(typeof(law))"
+        )
+    )
+    return nothing
 end
