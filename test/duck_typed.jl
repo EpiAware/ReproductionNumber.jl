@@ -100,3 +100,39 @@ end
     msg = "must be a law with `pgf`"
     @test_throws msg extinction_probability(NoRange(); generations = 5)
 end
+
+@testitem "A law may declare its methods on an abstract supertype" begin
+    using ReproductionNumber: Offspring, _has_law_method
+    using Distributions: mean
+    import Distributions
+    abstract type AbstractLaw end
+    struct SubLaw <: AbstractLaw end
+    Distributions.mean(::AbstractLaw) = 2.0
+    @test reproduction_number(Offspring(), SubLaw()) == 2.0
+    @test _has_law_method(mean, Tuple{SubLaw})
+    # A method that takes anything is not a method for the law, whether its
+    # argument is untyped or a bare type variable.
+    catch_all(x) = x
+    any_type(x::T) where {T} = x
+    @test !_has_law_method(catch_all, Tuple{SubLaw})
+    @test !_has_law_method(any_type, Tuple{SubLaw})
+    # A method defined after the first check is seen.
+    later(::Int) = 1
+    @test !_has_law_method(later, Tuple{SubLaw})
+    @eval later(::AbstractLaw) = 1
+    @test Base.invokelatest(_has_law_method, later, Tuple{SubLaw})
+end
+
+@testitem "The law check costs nothing on repeat calls" begin
+    using ReproductionNumber: Offspring
+    using Distributions: NegativeBinomial
+    # The first call caches the check for the law's type, so later calls
+    # allocate nothing.
+    function repeat_allocs(f, law)
+        f(law)
+        return @allocated f(law)
+    end
+    law = NegativeBinomial(0.5, 0.2)
+    @test repeat_allocs(law -> reproduction_number(Offspring(), law), law) == 0
+    @test repeat_allocs(law -> controlled(law, 0.3), law) == 0
+end
