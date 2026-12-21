@@ -84,5 +84,7 @@ law = NegativeBinomial(k, k / (k + R))
 ## Where to go next
 
 - Full interface: [Public API](@ref public-api).
+- Bringing your own law: [Laws](@ref laws).
+- Reported counts with delays and noise: [Rt with observation error](@ref observation-error).
 - Fitting an input first: [Fitting an offspring law](@ref fitting-offspring).
 - Problems and questions: open an issue on the [GitHub repository](https://github.com/EpiAware/ReproductionNumber.jl).
