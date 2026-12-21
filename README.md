@@ -24,6 +24,7 @@ Reproduction numbers from growth rates, incidence, compartmental models and offs
 ## Getting started
 
 See the [documentation](https://epiaware.org/ReproductionNumber.jl/stable/).
+The [tutorials overview](https://epiaware.org/ReproductionNumber.jl/stable/tutorials/) shows which method gives R0, Rt or Rc.
 
 Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8.
 We then estimate the time-varying reproduction number back from the cases, with its uncertainty.

@@ -18,6 +18,20 @@ gt = Gamma(2.5, 2.0)
 reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])
 ```
 
+## Which reproduction number?
+
+The same call, `reproduction_number(method, ...)`, gives each estimand; the method picks it.
+
+| Estimand | Method | From |
+|---|---|---|
+| R0 or a constant R | [`GrowthRate`](@ref ReproductionNumber.GrowthRate) | an epidemic growth rate |
+| R0 | [`NextGeneration`](@ref ReproductionNumber.NextGeneration) | a compartmental model |
+| R | [`Offspring`](@ref ReproductionNumber.Offspring) | an offspring law |
+| Rt, instantaneous | [`Instantaneous`](@ref ReproductionNumber.Instantaneous) | daily incidence |
+| Rt, case | [`Case`](@ref ReproductionNumber.Case) | daily incidence |
+| R by generation | [`Generations`](@ref ReproductionNumber.Generations) | a transmission tree |
+| Rc, under control | [`Offspring`](@ref ReproductionNumber.Offspring) of [`controlled`](@ref) | an offspring law and a control level |
+
 ## The methods
 
 | Method | Input | Output | Tutorial |
