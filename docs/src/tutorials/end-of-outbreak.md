@@ -4,10 +4,10 @@ After the last case, an outbreak can be declared over once further cases are unl
 [`end_of_outbreak`](@ref) gives the probability that no case after a time is infected by the cases so far, from an offspring law and a generation time.
 
 ```@example eoo
-using ReproductionNumber, Distributions
+using ReproductionNumber, Distributions, ReparameterisedDistributions
 
 R, k = 1.5, 0.5
-law = NegativeBinomial(k, k / (k + R))
+law = reparameterise(NegativeBinomial; mean = R, dispersion = k)
 gt = Gamma(2.5, 2.0)
 onsets = [0.0, 3.0, 5.0, 5.5, 9.0]
 days = 10.0:5.0:40.0
@@ -20,7 +20,8 @@ A common rule declares the outbreak over once it passes 0.95.
 Overdispersion matters: at the same R, a smaller `k` means more cases infect no one, so the outbreak is more likely to be over.
 
 ```@example eoo
-[end_of_outbreak(NegativeBinomial(k, k / (k + R)), gt, onsets; at = 20.0)
+[end_of_outbreak(reparameterise(NegativeBinomial; mean = R, dispersion = k), gt, onsets;
+    at = 20.0)
     for k in (0.1, 0.5, 10.0)]
 ```
 
@@ -35,7 +36,8 @@ df = reduce(vcat, [
     DataFrame(
         days = at .- 9.0, k = string(kk),
         p = end_of_outbreak(
-            NegativeBinomial(kk, kk / (kk + R)), gt, onsets; at = at
+            reparameterise(NegativeBinomial; mean = R, dispersion = kk), gt,
+            onsets; at = at
         ),
     ) for kk in (0.1, 0.5, 10.0)
 ])

@@ -10,11 +10,11 @@ A negative binomial law with mean `R` and dispersion `k` is a common choice.
 [`Offspring`](@ref ReproductionNumber.Offspring) takes the law however it was obtained.
 
 ```@example offspring
-using ReproductionNumber, Distributions
+using ReproductionNumber, Distributions, ReparameterisedDistributions
 using ReproductionNumber: Offspring
 
 R, k = 2.0, 0.5
-law = NegativeBinomial(k, k / (k + R))
+law = reparameterise(NegativeBinomial; mean = R, dispersion = k)
 reproduction_number(Offspring(), law)
 ```
 
@@ -42,7 +42,8 @@ More generations move closer to the limit.
 Heavier overdispersion, a smaller `k` at the same `R`, makes extinction more likely.
 
 ```@example offspring
-[extinction_probability(NegativeBinomial(k, k / (k + R)); generations = 100)
+[extinction_probability(reparameterise(NegativeBinomial; mean = R, dispersion = k);
+    generations = 100)
     for k in (0.1, 0.5, 2.0, 10.0)]
 ```
 
@@ -58,7 +59,8 @@ df = reduce(vcat, [
         R = Rs, k = string(kk),
         extinction = [
             extinction_probability(
-                    NegativeBinomial(kk, kk / (kk + r)); generations = 200
+                    reparameterise(NegativeBinomial; mean = r, dispersion = kk);
+                    generations = 200
                 ) for r in Rs
         ],
     ) for kk in (0.1, 0.5, 2.0, 10.0)
