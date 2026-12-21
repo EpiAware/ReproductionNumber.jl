@@ -55,8 +55,8 @@ function _plain_gt_lags(gt, max_delay, cutoff)
         ArgumentError(
             "`max_delay = $(max_delay)` leaves out " *
                 "$(round(left_out; sigdigits = 3)) of the generation time " *
-                "mass, more than `cutoff = $(cutoff)`; it needs " *
-                "`max_delay >= $(steps)`"
+                "mass, more than `cutoff = $(cutoff)`; raise `max_delay` " *
+                "to at least $(steps), or leave it unset to use the default"
         )
     )
     return cap + 1
