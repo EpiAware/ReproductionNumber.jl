@@ -20,7 +20,7 @@ the rule.
 # Arguments
 
   - `law`: the offspring law on the non-negative integers: any law with
-    `pgf`, such as a Distributions or ConvolvedDistributions law.
+    `pgf`; see [Laws](@ref laws).
 
 # Keyword Arguments
 

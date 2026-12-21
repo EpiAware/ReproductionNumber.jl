@@ -135,7 +135,8 @@ the same way [@placeholder].
 
 # Arguments
 
-  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+  - `law`: the offspring law, any law with `mean` and `pdf`, or a
+    `(; cases, contacts)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -176,7 +177,8 @@ share of transmission, so
 
 # Arguments
 
-  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+  - `law`: the offspring law, any law with `mean` and `pdf`, or a
+    `(; cases, contacts)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 

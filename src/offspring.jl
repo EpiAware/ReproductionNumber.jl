@@ -33,7 +33,7 @@ R as the mean of the offspring law `law`.
 
   - `method`: an [`Offspring`](@ref) method.
   - `law`: the offspring law on the non-negative integers: any law with
-    `mean`, such as a Distributions or ConvolvedDistributions law.
+    `mean`; see [Laws](@ref laws).
 """
 function reproduction_number(::Offspring, law)
     _check_law(law, "offspring law"; unary = (mean,))
