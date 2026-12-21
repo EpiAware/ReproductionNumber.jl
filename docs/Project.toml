@@ -29,15 +29,15 @@ Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 
 [sources]
 ADFixtures = {path = "../test/ADFixtures"}
-CensoredDistributions = {rev = "de551c9b9983fae6c7ca80df0469b47925bad4af", url = "https://github.com/EpiAware/CensoredDistributions.jl"}
-ComposableRecurrences = {rev = "be552aab97ed51756f4ac425c51c217490b76864", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
-ComposedDistributions = {rev = "83161be8fec0df9f865bcf13214d14f53e67c8cb", url = "https://github.com/EpiAware/ComposedDistributions.jl"}
-ConvolvedDistributions = {rev = "d40eee249a097577967c0ed9709eebd136f09220", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
-DistributionsInference = {rev = "6fa365c85a13258505b92eb1d62d50b4bbcd4d67", url = "https://github.com/EpiAware/DistributionsInference.jl"}
+CensoredDistributions = {rev = "6b62c2fd585c71e2272cafd809c262e00a6dbc87", url = "https://github.com/EpiAware/CensoredDistributions.jl"}
+ComposableRecurrences = {rev = "6a092715485a849bdb54ece5b7ceae665a5572dc", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
+ComposedDistributions = {rev = "851d9f00e1551984470efc299ed9d25b91a15624", url = "https://github.com/EpiAware/ComposedDistributions.jl"}
+ConvolvedDistributions = {rev = "4c9d407dd5c95897d2c3a507f6cb86488a5116f4", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
+DistributionsInference = {rev = "d5917b75daa21ee5a8aa126ceea534724fb900e3", url = "https://github.com/EpiAware/DistributionsInference.jl"}
 EpiAwareADTools = {rev = "674d90f08f16b30087e61aa593857871e905aa86", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
-EpiAwarePackageTools = {rev = "a6cfb051a908843ff36e3a9b32c7bf68cd52503e", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
-GenerationTime = {rev = "04d6f78a0f97ac69105b968ad7e0dda5976fcc7d", url = "https://github.com/EpiAware/GenerationTime.jl"}
-LoweredDistributions = {rev = "edcd45603a58bd300c259e48b626466b2fd197a0", url = "https://github.com/EpiAware/LoweredDistributions.jl"}
+EpiAwarePackageTools = {rev = "644176731ab030c05c0c993faf7420f797a39dbe", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
+GenerationTime = {rev = "3d8932dc1a1437aac8a395f98c3be23cc9047e51", url = "https://github.com/EpiAware/GenerationTime.jl"}
+LoweredDistributions = {rev = "34f2d5e51ab4729d35f8712e5c719b463b92b699", url = "https://github.com/EpiAware/LoweredDistributions.jl"}
 ReproductionNumber = {path = ".."}
 
 [compat]
