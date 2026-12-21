@@ -18,10 +18,10 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using ComposableRecurrences: ComposableRecurrences, Recurrence
 using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
-using Distributions: Distributions, Bernoulli, ContinuousUnivariateDistribution,
-    Dirac, DiscreteUnivariateDistribution, Gamma,
-    UnivariateDistribution, cdf, mean, mgf, params, partype, pdf
-using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution
+using Distributions: Distributions, Bernoulli, Gamma, cdf, mean, mgf, params,
+    pdf
+using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution,
+    safe_partype
 using LinearAlgebra: I, dot, eigen, eigvals
 using Roots: find_zero
 

@@ -152,7 +152,8 @@ julia> round(transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2); di
 0.903
 ```
 """
-function transmission_share(law::DiscreteUnivariateDistribution; top::Real)
+function transmission_share(law; top::Real)
+    _check_law(law, "offspring law")
     _check_top(top)
     R = mean(law)
     z = _upper_quantile(law, top)
@@ -192,7 +193,8 @@ julia> case_share(law; top = transmission_share(law; top = 0.2)) ≈ 0.2
 true
 ```
 """
-function case_share(law::DiscreteUnivariateDistribution; top::Real)
+function case_share(law; top::Real)
+    _check_law(law, "offspring law")
     _check_top(top)
     R = mean(law)
     z = _transmission_quantile(law, top)

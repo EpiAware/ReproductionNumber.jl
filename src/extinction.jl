@@ -19,8 +19,8 @@ the rule.
 
 # Arguments
 
-  - `law`: the offspring law, a discrete distribution on the non-negative
-    integers.
+  - `law`: the offspring law on the non-negative integers: any law with
+    `pgf`, such as a Distributions or ConvolvedDistributions law.
 
 # Keyword Arguments
 
@@ -36,10 +36,11 @@ extinction_probability(NegativeBinomial(k, k / (k + R)); generations = 50)
 ```
 """
 function extinction_probability(
-        law::DiscreteUnivariateDistribution; generations::Integer
+        law; generations::Integer
     )
+    _check_law(law, "offspring law")
     q = CR.Transform(s -> pgf(law, s))
-    T = float(partype(law))
+    T = float(safe_partype(law))
     run = Recurrence([one(T)]; modifiers = (q,))
     return run(; history = [zero(T)], stop = generations)[end]
 end

@@ -52,8 +52,11 @@ end
 
 # The closed form needs an `mgf` and no `max_delay`; otherwise the GT is
 # discretised.
-function _growth_engine(gt::UnivariateDistribution, ::Nothing, cutoff)
+function _growth_engine(gt, ::Nothing, cutoff)
     _check_cutoff(cutoff)
+    gt isa AbstractVector &&
+        return _gt_recurrence(gt; max_delay = nothing, cutoff = cutoff)
+    _check_law(gt, "generation time")
     hasmethod(mgf, Tuple{typeof(gt), Float64}) && return gt
     return _gt_recurrence(gt; max_delay = nothing, cutoff = cutoff)
 end
