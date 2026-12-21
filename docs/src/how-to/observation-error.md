@@ -93,11 +93,5 @@ R_case = reproduction_number(Case(gt), infections; history = history)
 ## Fitting
 
 The fit itself belongs to an inference package, such as DistributionsInference, with the log-likelihood above as its `loglik`.
-A worked fit is pending three DistributionsInference issues:
-
-- [DistributionsInference.jl#198](https://github.com/EpiAware/DistributionsInference.jl/issues/198): vector-valued parameter rows, for an Rt series;
-- [DistributionsInference.jl#199](https://github.com/EpiAware/DistributionsInference.jl/issues/199): `reconstruct` on a row vector returns a `Vector{Any}`, which blocks AD;
-- [DistributionsInference.jl#200](https://github.com/EpiAware/DistributionsInference.jl/issues/200): an example of a random-walk prior through `extra_logprior`.
-
 A negative binomial count law needs only Distributions.
 Its mean comes from the model, so fitting its dispersion `k` as well adds one scalar parameter to the log-likelihood.
