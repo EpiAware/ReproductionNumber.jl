@@ -38,7 +38,7 @@ extinction_probability(NegativeBinomial(k, k / (k + R)); generations = 50)
 function extinction_probability(
         law; generations::Integer
     )
-    _check_law(law, "offspring law")
+    _check_law(law, "offspring law"; binary = (pgf,))
     q = CR.Transform(s -> pgf(law, s))
     T = float(safe_partype(law))
     run = Recurrence([one(T)]; modifiers = (q,))

@@ -153,7 +153,7 @@ julia> round(transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2); di
 ```
 """
 function transmission_share(law; top::Real)
-    _check_law(law, "offspring law")
+    _check_law(law, "offspring law"; unary = (mean,), binary = (pdf,))
     _check_top(top)
     R = mean(law)
     z = _upper_quantile(law, top)
@@ -194,7 +194,7 @@ true
 ```
 """
 function case_share(law; top::Real)
-    _check_law(law, "offspring law")
+    _check_law(law, "offspring law"; unary = (mean,), binary = (pdf,))
     _check_top(top)
     R = mean(law)
     z = _transmission_quantile(law, top)

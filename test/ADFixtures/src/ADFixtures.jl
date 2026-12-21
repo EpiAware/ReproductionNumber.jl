@@ -22,8 +22,9 @@ using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
     Instantaneous, NextGeneration, Offspring, ReproductionMethod,
     next_generation_eigen
 using CensoredDistributions: CensoredDistributions
-using Distributions: Beta, Gamma, LogNormal, NegativeBinomial, logpdf, mean,
-    truncated
+import ComposableRecurrences, EpiAwareADTools
+using Distributions: Distributions, Beta, Gamma, LogNormal, NegativeBinomial,
+    logpdf, mean, truncated
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -142,11 +143,35 @@ function _incidence_scenarios(with_reference)
         m = Incidence(Gamma(exp(x[11]), exp(x[12])))
         return sum(reproduction_number(m, x[1:10]; history = fill(10.0, 21)))
     end
+    # The same through a GT law that is not a Distributions type.
+    duck = function (θ)
+        x = INCIDENCE0 .+ θ
+        m = Incidence(DuckGT(Gamma(exp(x[11]), exp(x[12]))))
+        return sum(reproduction_number(m, x[1:10]; history = fill(10.0, 21)))
+    end
     return [
         _scenario(
             incidence, zeros(12), "Incidence: Rt and GT", with_reference
         ),
+        _scenario(
+            duck, zeros(12), "Incidence: duck-typed GT", with_reference
+        ),
     ]
+end
+
+# A GT law that is not a Distributions type. It has the methods the
+# discretised GT needs, and rebuilds itself on plain numbers so the GT length
+# can be chosen under AD.
+struct DuckGT{D}
+    law::D
+end
+Distributions.cdf(d::DuckGT, x::Real) = Distributions.cdf(d.law, x)
+Base.maximum(d::DuckGT) = maximum(d.law)
+function ComposableRecurrences.delay_masses(d::DuckGT, lags; width = 1)
+    return ComposableRecurrences.delay_masses(d.law, lags; width)
+end
+function EpiAwareADTools.primal_distribution(d::DuckGT)
+    return DuckGT(EpiAwareADTools.primal_distribution(d.law))
 end
 
 # Incidence for the instantaneous Rt scenario, and the log shape and log

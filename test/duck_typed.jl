@@ -71,7 +71,7 @@ end
 
 @testitem "A number or an array is not a law" begin
     using ReproductionNumber: GrowthRate, Incidence, Offspring
-    for bad in (2.0, 3, [0.2, 0.5, 0.3])
+    for bad in (2.0, 3, [0.2, 0.5, 0.3], nothing, "law")
         @test_throws ArgumentError reproduction_number(Offspring(), bad)
         @test_throws ArgumentError extinction_probability(bad; generations = 5)
         @test_throws ArgumentError controlled(bad, 0.5)
@@ -80,4 +80,23 @@ end
     end
     @test_throws ArgumentError GrowthRate(2.0)
     @test_throws ArgumentError Incidence(2.0)
+end
+
+@testitem "Errors name the law and the methods it needs" setup = [
+    DuckLaws,
+] begin
+    using ReproductionNumber: Offspring
+    msg = "must be a law with `mean`, got a value of type Float64"
+    @test_throws msg reproduction_number(Offspring(), 2.0)
+    # An array of numbers is not an array of laws.
+    msg = "or an array of laws, got a Vector{Float64}"
+    @test_throws msg reproduction_number(Offspring(), [0.2, 0.5, 0.3])
+    @test reproduction_number(Offspring(), [Poisson(1.0), Poisson(2.0)]) ==
+        [1.0, 2.0]
+    # A law for p needs its range.
+    struct NoRange end
+    msg = "law for `p` must be a law with `minimum` and `maximum`"
+    @test_throws msg controlled(DuckLaw(Poisson(2.0)), NoRange())
+    msg = "must be a law with `pgf`"
+    @test_throws msg extinction_probability(NoRange(); generations = 5)
 end
