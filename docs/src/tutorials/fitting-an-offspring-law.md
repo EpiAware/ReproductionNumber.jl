@@ -9,12 +9,12 @@ DistributionsInference is a docs dependency only.
 We simulate the number of secondary cases of 200 index cases.
 
 ```@example fitting
-using ReproductionNumber, Distributions, Random
+using ReproductionNumber, Distributions, Random, ReparameterisedDistributions
 using ReproductionNumber: Offspring
 
 Random.seed!(1)
 R, k = 1.6, 0.3
-counts = rand(NegativeBinomial(k, k / (k + R)), 200)
+counts = rand(reparameterise(NegativeBinomial; mean = R, dispersion = k), 200)
 first(counts, 10)
 ```
 

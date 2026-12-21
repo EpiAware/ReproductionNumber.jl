@@ -11,7 +11,7 @@ A scalar maps to a scalar, a vector is over time, and a matrix is strata by time
 See [Methods and dimensions](@ref methods-and-dimensions).
 
 ```@example overview
-using ReproductionNumber, Distributions
+using ReproductionNumber, Distributions, ReparameterisedDistributions
 using ReproductionNumber: GrowthRate, Incidence, Instantaneous, Offspring
 
 gt = Gamma(2.5, 2.0)
@@ -70,7 +70,7 @@ From an offspring law, the package gives R, the extinction probability, the law 
 
 ```@example overview
 R, k = 2.0, 0.5
-law = NegativeBinomial(k, k / (k + R))
+law = reparameterise(NegativeBinomial; mean = R, dispersion = k)
 (
     R = reproduction_number(Offspring(), law),
     extinction = extinction_probability(law; generations = 100),

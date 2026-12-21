@@ -13,7 +13,7 @@ This is a forward model, not an estimate of R, so it is not a `ReproductionMetho
 
 ```@example obs
 using ReproductionNumber, CensoredDistributions, ComposableRecurrences
-using Distributions, Random
+using Distributions, Random, ReparameterisedDistributions
 using ReproductionNumber: Case, Incidence
 
 Random.seed!(1)
@@ -39,7 +39,8 @@ The count law is any function from an expected count to a distribution, such as 
 
 ```@example obs
 k = 10.0
-d = product_distribution([NegativeBinomial(k, k / (k + μ)) for μ in expected])
+d = product_distribution([reparameterise(NegativeBinomial; mean = μ, dispersion = k)
+    for μ in expected])
 counts = rand(d)
 logpdf(d, counts)
 ```
@@ -57,7 +58,8 @@ expected2 = Convolution(delay)(
     infections2; history = fill(20.0, 2, 14),
     gain = repeat([0.3, 0.5], 1, length(Rt))
 )
-d2 = product_distribution([NegativeBinomial(k, k / (k + μ)) for μ in expected2])
+d2 = product_distribution([reparameterise(NegativeBinomial; mean = μ, dispersion = k)
+    for μ in expected2])
 size(expected2), size(d2)
 ```
 
