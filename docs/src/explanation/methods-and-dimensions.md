@@ -60,7 +60,7 @@ These are the Distributions functions, ConvolvedDistributions' `pgf` and Composa
 | `extinction_probability(law; generations)` | `pgf` |
 | `transmission_share`, `case_share` | `mean`, `pdf` |
 | `controlled(law, p)` | what ConvolvedDistributions' `compound` needs: `pdf`, `mean` and an integer `eltype` |
-| `controlled(law, p)` with a law for `p` | `minimum`, `maximum`, and a continuous Distributions type for ConvolvedDistributions' `mixed` |
+| `controlled(law, p)` with a law for `p` | what ConvolvedDistributions' `mixed` needs: `pdf`, `cdf`, `minimum`, `maximum`, `mean` and `var` |
 | `GrowthRate(gt)`, closed form | `mgf` |
 | `GrowthRate`, `Incidence`, `Instantaneous`, `Case`, discretised | `cdf`, `maximum` and `delay_masses` |
 

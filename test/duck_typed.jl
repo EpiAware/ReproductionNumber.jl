@@ -44,6 +44,8 @@ end
     @test reproduction_number(Offspring(), controlled(duck, 0.3)) ≈
         0.3 * mean(law)
     @test mean(controlled(duck, Beta(2.0, 4.0))) ≈ mean(law) / 3
+    # The law for p need not be a Distributions type either.
+    @test mean(controlled(duck, DuckLaw(Beta(2.0, 4.0)))) ≈ mean(law) / 3
     # A law for p with all its mass at one value is the fixed-p law.
     @test mean(controlled(duck, Dirac(0.3))) ≈ 0.3 * mean(law)
 end
