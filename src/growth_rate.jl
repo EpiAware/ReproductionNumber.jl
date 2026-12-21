@@ -9,7 +9,8 @@ R = \frac{1}{M(-r)}.
 ```
 
 `GrowthRate(gt)` uses this closed form, so `gt` must have an `mgf`, as the
-standard Distributions families do.
+standard Distributions families and ConvolvedDistributions' composite laws
+do.
 
 `GrowthRate(gt; max_delay)` uses the GT discretised on daily lags up to
 `max_delay` through ComposableRecurrences instead, so it matches a discrete

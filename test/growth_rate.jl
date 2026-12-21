@@ -12,6 +12,21 @@
     @inferred reproduction_number(GrowthRate(Gamma(2.5, 2.0)), 0.1)
 end
 
+@testitem "GrowthRate closed form for a composite GT" begin
+    using ReproductionNumber: GrowthRate
+    using Distributions, ConvolvedDistributions
+    # The mgf of a sum of independent delays is the product of their mgfs.
+    a, b = Gamma(2.0, 1.5), Gamma(1.5, 1.0)
+    gt = convolved(a, b)
+    for r in (-0.05, 0.1)
+        @test reproduction_number(GrowthRate(gt), r) ≈
+            1 / (mgf(a, -r) * mgf(b, -r))
+    end
+    @test reproduction_number(
+        GrowthRate(gt), growth_rate(GrowthRate(gt), 1.5)
+    ) ≈ 1.5
+end
+
 @testitem "growth_rate inverts the closed form" begin
     using ReproductionNumber: GrowthRate
     using Distributions
