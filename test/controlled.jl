@@ -1,5 +1,5 @@
 @testitem "controlled thins the offspring law" begin
-    using ReproductionNumber: Offspring, controlled
+    using ReproductionNumber: Offspring
     using Distributions
     law = NegativeBinomial(0.5, 0.2)
     for p in (0.1, 0.3, 0.9)
@@ -10,7 +10,6 @@
 end
 
 @testitem "controlled keeps the negative binomial dispersion" begin
-    using ReproductionNumber: controlled
     using Distributions
     R, k, p = 2.0, 0.5, 0.3
     c = controlled(NegativeBinomial(k, k / (k + R)), p)
@@ -19,7 +18,6 @@ end
 end
 
 @testitem "controlled at full and no survival" begin
-    using ReproductionNumber: controlled
     using Distributions
     law = NegativeBinomial(0.5, 0.2)
     @test [pdf(controlled(law, 1.0), x) for x in 0:10] ≈
@@ -28,7 +26,6 @@ end
 end
 
 @testitem "controlled with a law for p" begin
-    using ReproductionNumber: controlled
     using Distributions
     law = NegativeBinomial(0.5, 0.5 / (0.5 + 4.0))
     plaw = Beta(2.0, 4.0)
@@ -46,7 +43,6 @@ end
 end
 
 @testitem "controlled PGF with a law for p matches Monte Carlo" begin
-    using ReproductionNumber: controlled
     using ConvolvedDistributions, Distributions, Random
     law = NegativeBinomial(0.5, 0.5 / (0.5 + 4.0))
     c = controlled(law, Beta(2.0, 4.0))
@@ -58,7 +54,6 @@ end
 end
 
 @testitem "extinction_probability takes controlled laws" begin
-    using ReproductionNumber: controlled
     using Distributions
     R, k, p = 4.0, 0.5, 0.5
     law = NegativeBinomial(k, k / (k + R))

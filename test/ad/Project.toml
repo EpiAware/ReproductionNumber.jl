@@ -22,7 +22,7 @@ ADFixtures = {path = "../ADFixtures"}
 ComposableRecurrences = {rev = "6a092715485a849bdb54ece5b7ceae665a5572dc", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
 ConvolvedDistributions = {rev = "4c9d407dd5c95897d2c3a507f6cb86488a5116f4", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
 EpiAwareADTools = {rev = "674d90f08f16b30087e61aa593857871e905aa86", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
-EpiAwarePackageTools = {rev = "859f4a2b5d48d140dfd375659d6f3a32dbb15daa", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
+EpiAwarePackageTools = {rev = "644176731ab030c05c0c993faf7420f797a39dbe", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
 ReproductionNumber = {path = "../.."}
 
 [compat]

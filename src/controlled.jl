@@ -36,7 +36,7 @@ fixed-`p` law.
 ```jldoctest
 julia> using ReproductionNumber, Distributions
 
-julia> using ReproductionNumber: Offspring, controlled
+julia> using ReproductionNumber: Offspring
 
 julia> law = controlled(NegativeBinomial(0.5, 0.2), 0.3);
 

@@ -20,7 +20,7 @@ import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
 using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
     Instantaneous, NextGeneration, Offspring, ReproductionMethod,
-    controlled, next_generation_eigen
+    next_generation_eigen
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences, EpiAwareADTools
 using Distributions: Distributions, Beta, Gamma, LogNormal, NegativeBinomial,

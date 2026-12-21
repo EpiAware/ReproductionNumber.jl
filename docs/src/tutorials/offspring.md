@@ -11,7 +11,7 @@ A negative binomial law with mean `R` and dispersion `k` is a common choice.
 
 ```@example offspring
 using ReproductionNumber, Distributions
-using ReproductionNumber: Offspring, controlled
+using ReproductionNumber: Offspring
 
 R, k = 2.0, 0.5
 law = NegativeBinomial(k, k / (k + R))
@@ -84,7 +84,7 @@ isolation = Gamma(3.0, 1.0)
 p = probs(compete(:transmit => gt, :isolate => isolation)).transmit
 ```
 
-[`controlled`](@ref ReproductionNumber.controlled) gives the offspring law under control, with mean ``p R``.
+[`controlled`](@ref) gives the offspring law under control, with mean ``p R``.
 
 ```@example offspring
 law_c = controlled(law, p)
