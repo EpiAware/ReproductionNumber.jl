@@ -27,8 +27,8 @@ With a window of 1 and few cases a day, the default prior `Gamma(1, 5)`
 ComposableRecurrences computes ``\Lambda``, so
 `Instantaneous(gt; window, prior, max_delay, cutoff, kwargs...)` passes other
 keywords to its `Recurrence`.
-`max_delay` and `cutoff` set the GT discretisation as for
-[`Incidence`](@ref ReproductionNumber.Incidence).
+`max_delay` and `cutoff` set the GT discretisation, and a GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
 `Instantaneous(masses; window, prior)` takes the daily GT masses directly.

@@ -85,7 +85,8 @@ end
         default
     # The default is the shortest length within the cutoff, so a shorter cap
     # leaves out too much.
-    @test_throws "it needs `max_delay >= 21`" Incidence(gt; max_delay = 19.5)
+    msg = "raise `max_delay` to at least 21"
+    @test_throws msg Incidence(gt; max_delay = 19.5)
 end
 
 @testitem "A max_delay that leaves out too much mass is an error" begin
@@ -94,7 +95,8 @@ end
     gt = Gamma(2.5, 2.0)
     # 0.00125 of the mass lies past 20 days, and 0.0104 past 15.
     for method in (GrowthRate, Incidence, Instantaneous, Case)
-        @test_throws "it needs `max_delay >= 21`" method(gt; max_delay = 20)
+        msg = "raise `max_delay` to at least 21"
+        @test_throws msg method(gt; max_delay = 20)
         @test method(gt; max_delay = 20, cutoff = 2.0e-3) isa method
         @test_throws ArgumentError method(gt; max_delay = 15, cutoff = 2.0e-3)
         for bad in (0, 0.5, -1, NaN, "20")
@@ -106,4 +108,27 @@ end
     end
     # Daily masses already fix the lags.
     @test_throws ArgumentError Incidence([0.2, 0.5, 0.3]; max_delay = 3)
+end
+
+@testitem "The max_delay error also stops a gradient" begin
+    using ReproductionNumber: Incidence
+    using CensoredDistributions, Distributions, ForwardDiff
+    # The cut-off mass is checked on the parameter values, so a gradient
+    # through a too-short max_delay raises the same error.
+    f(θ) = sum(
+        reproduction_number(
+            Incidence(Gamma(θ[1], θ[2]); max_delay = 20), fill(1.2, 5);
+            history = fill(10.0, 20)
+        )
+    )
+    @test_throws "raise `max_delay` to at least 21" ForwardDiff.gradient(
+        f, [2.5, 2.0]
+    )
+    g(θ) = sum(
+        reproduction_number(
+            Incidence(Gamma(θ[1], θ[2]); max_delay = 25), fill(1.2, 5);
+            history = fill(10.0, 25)
+        )
+    )
+    @test all(isfinite, ForwardDiff.gradient(g, [2.5, 2.0]))
 end

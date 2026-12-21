@@ -135,7 +135,8 @@ the same way [@placeholder].
 
 # Arguments
 
-  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+  - `law`: the offspring law, any law with `mean` and `pdf`, or a
+    `(; cases, contacts)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -152,7 +153,8 @@ julia> round(transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2); di
 0.903
 ```
 """
-function transmission_share(law::DiscreteUnivariateDistribution; top::Real)
+function transmission_share(law; top::Real)
+    _check_law(law, "offspring law"; unary = (mean,), binary = (pdf,))
     _check_top(top)
     R = mean(law)
     z = _upper_quantile(law, top)
@@ -175,7 +177,8 @@ share of transmission, so
 
 # Arguments
 
-  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+  - `law`: the offspring law, any law with `mean` and `pdf`, or a
+    `(; cases, contacts)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -192,7 +195,8 @@ julia> case_share(law; top = transmission_share(law; top = 0.2)) ≈ 0.2
 true
 ```
 """
-function case_share(law::DiscreteUnivariateDistribution; top::Real)
+function case_share(law; top::Real)
+    _check_law(law, "offspring law"; unary = (mean,), binary = (pdf,))
     _check_top(top)
     R = mean(law)
     z = _transmission_quantile(law, top)

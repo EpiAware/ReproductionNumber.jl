@@ -80,5 +80,5 @@ A GT given as daily masses needs nothing extra.
 reproduction_number(GrowthRate([0.2, 0.5, 0.3]), 0.1)
 ```
 
-A GT with no moment generating function, such as a censored one, is discretised without `max_delay`.
+A GT with no moment generating function, such as a censored one, is always discretised, even without `max_delay`.
 It then runs to its `1 - cutoff` quantile, or to its upper bound if truncated.

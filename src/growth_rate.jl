@@ -15,8 +15,8 @@ standard Distributions families do.
 `max_delay` through ComposableRecurrences instead, so it matches a discrete
 renewal model exactly.
 A GT with no `mgf` is discretised even without `max_delay`.
-`max_delay` and `cutoff` set the discretisation as for
-[`Incidence`](@ref ReproductionNumber.Incidence).
+`max_delay` and `cutoff` set the discretisation, and the GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
 `GrowthRate(masses)` takes the daily GT masses directly.
@@ -52,9 +52,14 @@ end
 
 # The closed form needs an `mgf` and no `max_delay`; otherwise the GT is
 # discretised.
-function _growth_engine(gt::UnivariateDistribution, ::Nothing, cutoff)
+function _growth_engine(gt, ::Nothing, cutoff)
     _check_cutoff(cutoff)
-    hasmethod(mgf, Tuple{typeof(gt), Float64}) && return gt
+    gt isa AbstractVector &&
+        return _gt_recurrence(gt; max_delay = nothing, cutoff = cutoff)
+    # A law with an `mgf` takes the closed form; any other is discretised,
+    # which checks for the methods that needs.
+    !(gt isa Number) && hasmethod(mgf, Tuple{typeof(gt), Float64}) &&
+        return gt
     return _gt_recurrence(gt; max_delay = nothing, cutoff = cutoff)
 end
 function _growth_engine(gt, max_delay, cutoff)

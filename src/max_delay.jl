@@ -9,7 +9,7 @@
 # A `max_delay` caps that length: a larger one changes nothing, and a smaller
 # one that leaves out more than `cutoff` of the GT mass is an error.
 # The choice is held out of differentiation: it picks a whole number of lags.
-function _gt_lags(gt::UnivariateDistribution, max_delay, cutoff)
+function _gt_lags(gt, max_delay, cutoff)
     _check_cutoff(cutoff)
     _check_max_delay(max_delay)
     return nondifferentiable(
@@ -38,7 +38,7 @@ end
 # A GT with plain float parameters is used as it is; one carrying AD
 # numbers is rebuilt on their values first.
 function _plain_gt(gt)
-    return partype(gt) <: AbstractFloat ? gt : primal_distribution(gt)
+    return safe_partype(gt) <: AbstractFloat ? gt : primal_distribution(gt)
 end
 
 function _plain_gt_lags(gt, max_delay, cutoff)
@@ -55,8 +55,8 @@ function _plain_gt_lags(gt, max_delay, cutoff)
         ArgumentError(
             "`max_delay = $(max_delay)` leaves out " *
                 "$(round(left_out; sigdigits = 3)) of the generation time " *
-                "mass, more than `cutoff = $(cutoff)`; it needs " *
-                "`max_delay >= $(steps)`"
+                "mass, more than `cutoff = $(cutoff)`; raise `max_delay` " *
+                "to at least $(steps), or leave it unset to use the default"
         )
     )
     return cap + 1
@@ -84,15 +84,17 @@ function _quantile_steps(gt, target)
     return hi
 end
 
-# The recurrence over a GT: a distribution is discretised on lags up to its
-# largest included delay, and daily masses are used as they are.
-function _gt_recurrence(
-        gt::UnivariateDistribution; max_delay, cutoff, kwargs...
-    )
+# The recurrence over a GT: a GT law, anything with a `cdf` and a
+# `maximum`, is discretised on lags up to its largest included delay, and
+# daily masses are used as they are.
+function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
+    _check_law(gt, "generation time"; unary = (maximum,), binary = (cdf,))
     return Recurrence(gt; lags = _gt_lags(gt, max_delay, cutoff), kwargs...)
 end
 
-function _gt_recurrence(masses; max_delay, cutoff, kwargs...)
+function _gt_recurrence(
+        masses::AbstractVector{<:Real}; max_delay, cutoff, kwargs...
+    )
     max_delay === nothing || throw(
         ArgumentError(
             "`max_delay` applies to a generation time distribution; daily " *
@@ -100,4 +102,65 @@ function _gt_recurrence(masses; max_delay, cutoff, kwargs...)
         )
     )
     return Recurrence(masses; kwargs...)
+end
+
+# A law is anything with the methods a caller uses. `unary` are called on the
+# law alone, such as `mean`, and `binary` with a point, such as `pdf`. A
+# number or an array is not a law, even though `mean` applies to it.
+function _check_law(law, what; unary = (), binary = ())
+    bad = law isa Number || law isa AbstractArray
+    bad && _law_error(law, what, unary, binary)
+    # The check looks only at the law's type, so it is held out of AD, which
+    # cannot run method reflection.
+    T = typeof(law)
+    has = nondifferentiable(
+        () -> all(f -> _has_law_method(f, Tuple{T}), unary) &&
+            all(f -> _has_law_method(f, Tuple{T, Float64}), binary)
+    )()
+    has || _law_error(law, what, unary, binary)
+    return nothing
+end
+
+@noinline function _law_error(law, what, unary, binary)
+    names = join(("`$(f)`" for f in (unary..., binary...)), ", ", " and ")
+    throw(
+        ArgumentError(
+            "the $(what) must be a law with $(names), got a value of " *
+                "type $(typeof(law))"
+        )
+    )
+end
+
+# Whether `f` has a method for the argument types `types` that is written
+# for the law, not a catch-all fallback such as Statistics' `mean(itr)`.
+# The rule looks at the declared type of the law argument of the method
+# `which` picks: it is a catch-all when that type is `Any`, or a bare type
+# variable with upper bound `Any` (`f(x::T) where {T}`). Any narrower
+# declaration passes, including an abstract supertype of the law
+# (`mean(::AbstractLaw)`) or a `Union`. So the rule rejects methods that take
+# anything; it does not prove the method suits the law.
+# The lookup (`hasmethod` and `which`, a few microseconds) is cached per pair
+# of function and argument types, as ConvolvedDistributions caches
+# `_has_own_quantile`. The cached answer is refreshed when the world age moves,
+# so a method defined later is still seen. Reads and writes take
+# `_LAW_METHOD_LOCK`, so concurrent callers are safe.
+const _LAW_METHOD_CACHE = Dict{Tuple{DataType, DataType}, Tuple{UInt, Bool}}()
+const _LAW_METHOD_LOCK = ReentrantLock()
+
+function _has_law_method(f::F, ::Type{S}) where {F, S}
+    # The key is known at compile time, so a cached read does not allocate.
+    key = (F, S)
+    world = Base.tls_world_age()
+    hit = @lock _LAW_METHOD_LOCK get(_LAW_METHOD_CACHE, key, nothing)
+    hit !== nothing && hit[1] == world && return hit[2]
+    own = _lookup_law_method(f, S)
+    @lock _LAW_METHOD_LOCK _LAW_METHOD_CACHE[key] = (world, own)
+    return own
+end
+
+function _lookup_law_method(f, types)
+    hasmethod(f, types) || return false
+    arg = Base.unwrap_unionall(which(f, types).sig).parameters[2]
+    arg isa TypeVar && (arg = arg.ub)
+    return arg !== Any
 end

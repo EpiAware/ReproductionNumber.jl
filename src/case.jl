@@ -22,8 +22,8 @@ down.
 
 `Case(gt; max_delay, cutoff, kwargs...)` passes other keywords to its
 `Recurrence`.
-`max_delay` and `cutoff` set the GT discretisation as for
-[`Incidence`](@ref ReproductionNumber.Incidence).
+`max_delay` and `cutoff` set the GT discretisation, and a GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` needs `using CensoredDistributions` first.
 `Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
 The `recurrence` field holds the renewal recurrence.

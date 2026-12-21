@@ -24,7 +24,7 @@ Overdispersion matters: at the same R, a smaller `k` means more cases infect no 
     for k in (0.1, 0.5, 10.0)]
 ```
 
-The probability rises with the days since the last case, and is higher for smaller `k`, because more cases infect no one.
+The plot shows the probability by days since the last case, for each `k`.
 
 ```@example eoo
 using CairoMakie, AlgebraOfGraphics, DataFramesMeta
