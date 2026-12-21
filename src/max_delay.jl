@@ -118,15 +118,20 @@ function _check_law(law, what; unary = (), binary = ())
         )
     end
     (law isa Number || law isa AbstractArray) && fail()
-    all(f -> _has_law_method(f, law), unary) || fail()
-    all(f -> _has_law_method(f, law, 1.0), binary) || fail()
+    # The check looks only at the law's type, so it is held out of AD, which
+    # cannot run method reflection.
+    T = typeof(law)
+    has = nondifferentiable(
+        () -> all(f -> _has_law_method(f, Tuple{T}), unary) &&
+            all(f -> _has_law_method(f, Tuple{T, Float64}), binary)
+    )()
+    has || fail()
     return nothing
 end
 
 # A method for the law's type, not a fallback that takes anything, such as
 # Statistics' `mean(itr)` over an iterable.
-function _has_law_method(f, args...)
-    types = Tuple{map(typeof, args)...}
+function _has_law_method(f, types)
     hasmethod(f, types) || return false
     sig = Base.unwrap_unionall(which(f, types).sig)
     return sig.parameters[2] !== Any
