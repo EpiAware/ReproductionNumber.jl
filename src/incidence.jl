@@ -11,11 +11,21 @@ where ``w`` are the daily generation time (GT) masses on ``L`` lags.
 ComposableRecurrences runs the recurrence, so
 `Incidence(gt; max_delay, cutoff, kwargs...)` passes other keywords to its
 `Recurrence`, such as `coupling` to mix strata.
-A continuous `gt` is discretised on daily lags up to `max_delay`.
-Without `max_delay`, a truncated GT runs to its upper bound, and any other
-GT to its `1 - cutoff` quantile, with `cutoff = 1e-3` by default.
-A given `max_delay` that leaves out more than `cutoff` of the GT mass raises
-an error.
+A `gt` distribution is discretised on daily lags up to `max_delay`, the
+largest delay the kernel includes.
+Without `max_delay`, a GT with a finite upper bound, such as a truncated one,
+runs to that bound, and any other GT to its `1 - cutoff` quantile, with
+`cutoff = 1e-3` by default.
+`max_delay` is a cap: a larger value changes nothing, and a smaller one that
+leaves out more than `cutoff` of the GT mass raises an error.
+`cutoff` bounds the GT mass past `max_delay`; the renewal kernel also drops
+lag 0, so it keeps the GT mass from lag 1 to `max_delay`.
+`history` needs at least as many days as the longest kernel: a shorter one is
+padded with zeros.
+A default length that follows the GT parameters is fixed when a compiled
+ReverseDiff tape is recorded.
+Inside a fit, leave `max_delay` unset, or set it generously, since a
+parameter value that moves mass past it raises an error.
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
 `Incidence(masses)` takes the daily GT masses directly.
@@ -45,8 +55,7 @@ struct Incidence{R <: Recurrence} <: ReproductionMethod
     "The renewal recurrence over the GT."
     recurrence::R
     function Incidence(
-            gt; max_delay::Union{Nothing, Integer} = nothing,
-            cutoff::Real = 1.0e-3, kwargs...
+            gt; max_delay = nothing, cutoff = 1.0e-3, kwargs...
         )
         recurrence = _gt_recurrence(gt; max_delay, cutoff, kwargs...)
         return new{typeof(recurrence)}(recurrence)

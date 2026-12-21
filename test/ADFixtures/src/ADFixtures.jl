@@ -22,7 +22,8 @@ using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
     Instantaneous, NextGeneration, Offspring, ReproductionMethod,
     next_generation_eigen
 using CensoredDistributions: CensoredDistributions
-using Distributions: Beta, Gamma, NegativeBinomial, logpdf, mean
+using Distributions: Beta, Gamma, LogNormal, NegativeBinomial, logpdf, mean,
+    truncated
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -85,6 +86,19 @@ function _growth_rate_scenarios(with_reference)
             GrowthRate(Gamma(exp(x[2]), exp(x[3])); max_delay = 30), x[1]
         )
     end
+    # A LogNormal GT has no `mgf`, so it is discretised on its default
+    # length, the 0.999 quantile, held out of AD.
+    default_length = function (θ)
+        x = GROWTH0 .+ θ
+        gt = LogNormal(x[2], exp(x[3] - 1))
+        return reproduction_number(GrowthRate(gt), x[1])
+    end
+    # A truncated GT runs to its upper bound.
+    truncated_gt = function (θ)
+        x = GROWTH0 .+ θ
+        gt = truncated(LogNormal(x[2], exp(x[3] - 1)); upper = 12.0)
+        return reproduction_number(GrowthRate(gt), x[1])
+    end
     # Daily GT masses from a softmax, then a vector of growth rates.
     masses = function (θ)
         w = exp.(θ[2:4])
@@ -99,6 +113,14 @@ function _growth_rate_scenarios(with_reference)
         _scenario(
             discretised, zeros(3),
             "GrowthRate: discretised GT", with_reference
+        ),
+        _scenario(
+            default_length, zeros(3),
+            "GrowthRate: default max_delay", with_reference
+        ),
+        _scenario(
+            truncated_gt, zeros(3),
+            "GrowthRate: truncated GT", with_reference
         ),
         _scenario(
             masses, [0.1, 0.0, 0.5, -0.2], "GrowthRate: GT masses",
@@ -145,6 +167,15 @@ function _instantaneous_scenarios(with_reference)
         )
         return sum(mean.(post))
     end
+    # The default max_delay, the 0.999 GT quantile, held out of AD.
+    default_length = function (θ)
+        x = INSTANTANEOUS0 .+ θ
+        m = Instantaneous(Gamma(exp(x[1]), exp(x[2])); window = 4)
+        post = reproduction_number(
+            m, INSTANTANEOUS_INCIDENCE; history = fill(8.0, 21)
+        )
+        return sum(mean.(post))
+    end
     # Posterior means in log-scale multipliers of `INSTANTANEOUS_INCIDENCE`,
     # for incidence that is itself modelled.
     from_incidence = function (θ)
@@ -155,6 +186,10 @@ function _instantaneous_scenarios(with_reference)
     end
     return [
         _scenario(instantaneous, zeros(2), "Instantaneous: GT", with_reference),
+        _scenario(
+            default_length, zeros(2), "Instantaneous: default max_delay",
+            with_reference
+        ),
         _scenario(
             from_incidence, zeros(12), "Instantaneous: incidence",
             with_reference
@@ -177,6 +212,13 @@ function _case_scenarios(with_reference)
         R = reproduction_number(m, CASE_INCIDENCE; history = zeros(14))
         return sum((1:10) .* R)
     end
+    # The default max_delay, the 0.999 GT quantile, held out of AD.
+    default_length = function (θ)
+        x = CASE0 .+ θ
+        m = Case(Gamma(exp(x[1]), exp(x[2])))
+        R = reproduction_number(m, CASE_INCIDENCE; history = zeros(21))
+        return sum((1:10) .* R)
+    end
     # Case R in log-scale multipliers of a growing incidence, for incidence
     # that is itself modelled.
     from_incidence = function (θ)
@@ -187,6 +229,9 @@ function _case_scenarios(with_reference)
     end
     return [
         _scenario(case, zeros(2), "Case: GT", with_reference),
+        _scenario(
+            default_length, zeros(2), "Case: default max_delay", with_reference
+        ),
         _scenario(from_incidence, zeros(12), "Case: incidence", with_reference),
     ]
 end
