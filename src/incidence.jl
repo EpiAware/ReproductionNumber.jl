@@ -33,9 +33,9 @@ method, and under AD a law that is not a Distributions type also needs an
 `EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
 `Incidence(masses)` takes the daily GT masses directly.
 
-This is the forward map only.
-Estimating Rt from observed incidence happens elsewhere, and its output is
-passed in here.
+This is the forward map.
+[`Instantaneous`](@ref ReproductionNumber.Instantaneous) and
+[`Case`](@ref ReproductionNumber.Case) estimate Rt from incidence.
 
 # Examples
 

@@ -9,7 +9,7 @@ abstract type ReproductionMethod end
 @doc raw"""
 Reproduction number from `x` by `method`.
 
-This is the single entry point of the package.
+Every reproduction number in the package comes through this function.
 Each method type adds its own methods.
 
 The dimension rule matches ComposableRecurrences: a scalar maps to a scalar,

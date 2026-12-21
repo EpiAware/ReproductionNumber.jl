@@ -224,8 +224,6 @@ A cluster is a transmission chain: an index case, whose parent is not a
 case in the tree, and all the cases descended from it.
 One tree can hold several clusters, and a vector of trees pools the
 clusters of all of them.
-The law form, `1 - cdf(chain_size, size)`, waits for ComposableRecurrences
-to give the chain-size distribution.
 
 # Arguments
 
