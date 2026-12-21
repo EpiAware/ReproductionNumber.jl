@@ -80,9 +80,12 @@ end
         @test reproduction_number(Incidence(gt; max_delay), Rt; history) ==
             default
     end
+    # A fractional cap is rounded up to a whole day.
+    @test reproduction_number(Incidence(gt; max_delay = 20.2), Rt; history) ==
+        default
     # The default is the shortest length within the cutoff, so a shorter cap
-    # leaves out too much, a fractional one included.
-    @test_throws "it needs `max_delay >= 21`" Incidence(gt; max_delay = 20.7)
+    # leaves out too much.
+    @test_throws "it needs `max_delay >= 21`" Incidence(gt; max_delay = 19.5)
 end
 
 @testitem "A max_delay that leaves out too much mass is an error" begin

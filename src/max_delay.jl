@@ -45,8 +45,11 @@ function _plain_gt_lags(gt, max_delay, cutoff)
     upper = Float64(maximum(gt))
     steps = isfinite(upper) ? max(1, ceil(Int, upper)) :
         _quantile_steps(gt, 1 - cutoff)
-    (max_delay === nothing || max_delay >= steps) && return steps + 1
-    cap = floor(Int, max_delay)
+    max_delay === nothing && return steps + 1
+    # A fractional `max_delay` is rounded up to a whole day.
+    isfinite(max_delay) || return steps + 1
+    cap = ceil(Int, max_delay)
+    cap >= steps && return steps + 1
     left_out = 1 - cdf(gt, cap)
     left_out > cutoff && throw(
         ArgumentError(
