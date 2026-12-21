@@ -15,8 +15,8 @@ standard Distributions families do.
 `max_delay` through ComposableRecurrences instead, so it matches a discrete
 renewal model exactly.
 A GT with no `mgf` is discretised even without `max_delay`.
-`max_delay` and `cutoff` set the discretisation as for
-[`Incidence`](@ref ReproductionNumber.Incidence).
+`max_delay` and `cutoff` set the discretisation, and the GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
 `GrowthRate(masses)` takes the daily GT masses directly.

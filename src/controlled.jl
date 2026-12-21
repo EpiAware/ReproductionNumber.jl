@@ -27,9 +27,9 @@ fixed-`p` law.
 # Arguments
 
   - `law`: the offspring law on the non-negative integers: any law with
-    `pgf`, such as a Distributions or ConvolvedDistributions law.
+    `mean`, `pdf` and an integer `eltype`; see [Laws](@ref laws).
   - `p`: the probability that a transmission survives the intervention, or
-    a law for it on ``[0, 1]``.
+    a law for it on ``[0, 1]`` with `minimum` and `maximum`.
 
 # Examples
 

@@ -28,6 +28,9 @@ Inside a fit, leave `max_delay` unset, or set it generously, since a
 parameter value that moves mass past it raises an error.
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
+A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
+method, and under AD a law that is not a Distributions type also needs an
+`EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
 `Incidence(masses)` takes the daily GT masses directly.
 
 This is the forward map only.
