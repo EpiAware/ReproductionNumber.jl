@@ -88,8 +88,7 @@ plt = data(bands) *
 draw(plt; axis = (ylabel = "Rt",))
 ```
 
-The case reproduction number looks forward: a case's R counts the cases it later infected.
-So it leads the change in Rt, where the instantaneous reproduction number lags it.
+The case reproduction number leads because it looks forward: a case's R counts the cases it later infected.
 Cases near the end have few later cases to count, so their R is biased down.
 
 ## From a line list

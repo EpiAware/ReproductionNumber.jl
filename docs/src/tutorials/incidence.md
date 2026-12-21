@@ -53,5 +53,5 @@ draw(
 
 Pass a `coupling` matrix to `Incidence` to mix strata, as in ComposableRecurrences' `Recurrence`.
 
-Estimating Rt from observed incidence is not part of this package.
-Fit it elsewhere and pass the result in.
+To estimate Rt from incidence, see [Rt from an outbreak](@ref rt-from-an-outbreak).
+To fit Rt to reported counts with delays and noise, see [Rt with observation error](@ref observation-error).
