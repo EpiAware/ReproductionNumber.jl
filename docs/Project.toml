@@ -31,13 +31,13 @@ Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 ADFixtures = {path = "../test/ADFixtures"}
 CensoredDistributions = {rev = "de551c9b9983fae6c7ca80df0469b47925bad4af", url = "https://github.com/EpiAware/CensoredDistributions.jl"}
 ComposableRecurrences = {rev = "be552aab97ed51756f4ac425c51c217490b76864", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
-ComposedDistributions = {rev = "652a6f7089f8a7c381a0bb087253357bd3257357", url = "https://github.com/EpiAware/ComposedDistributions.jl"}
+ComposedDistributions = {rev = "83161be8fec0df9f865bcf13214d14f53e67c8cb", url = "https://github.com/EpiAware/ComposedDistributions.jl"}
 ConvolvedDistributions = {rev = "d40eee249a097577967c0ed9709eebd136f09220", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
-DistributionsInference = {rev = "633c68544c9c112b4b6e75e3f7b05a2a897c86b7", url = "https://github.com/EpiAware/DistributionsInference.jl"}
+DistributionsInference = {rev = "6fa365c85a13258505b92eb1d62d50b4bbcd4d67", url = "https://github.com/EpiAware/DistributionsInference.jl"}
 EpiAwareADTools = {rev = "36cb2d21755426a0ce0d78cc03fd6e161f3ec8b8", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiAwarePackageTools = {rev = "021d8888ee3ecc3c6a7907f3ae71c5fc53cc7b6e", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
-GenerationTime = {rev = "d0aa53486ba73e42060082e83d653a0febdd7691", url = "https://github.com/EpiAware/GenerationTime.jl"}
-LoweredDistributions = {rev = "073c70d0e4e0f9468d63e8488da993f5adc3adde", url = "https://github.com/EpiAware/LoweredDistributions.jl"}
+GenerationTime = {rev = "04d6f78a0f97ac69105b968ad7e0dda5976fcc7d", url = "https://github.com/EpiAware/GenerationTime.jl"}
+LoweredDistributions = {rev = "edcd45603a58bd300c259e48b626466b2fd197a0", url = "https://github.com/EpiAware/LoweredDistributions.jl"}
 ReproductionNumber = {path = ".."}
 
 [compat]
