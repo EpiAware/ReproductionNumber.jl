@@ -4,8 +4,9 @@
     gt = Gamma(2.5, 2.0)
     Rt = fill(1.2, 10)
     history = fill(10.0, 25)
-    # The 0.999 quantile is 20.5 days and the 0.99 quantile 15.1 days.
-    for (kwargs, lags) in (((;), 21), ((; cutoff = 0.01), 16))
+    # The 0.999 quantile is 20.5 days and the 0.99 quantile 15.1 days, so
+    # the kernels run to lags 21 and 16, read from lag 0.
+    for (kwargs, lags) in (((;), 22), ((; cutoff = 0.01), 17))
         y = reproduction_number(Incidence(gt; kwargs...), Rt; history)
         @test y == Recurrence(gt; lags)(Rt; history)
     end
@@ -20,16 +21,40 @@
     )
 end
 
+@testitem "The default kernel keeps all but cutoff of the GT mass" begin
+    using ReproductionNumber: Incidence
+    using ComposableRecurrences, CensoredDistributions, Distributions
+    CR = ComposableRecurrences
+    lags_of(gt; kwargs...) = ReproductionNumber._gt_lags(gt, nothing, 1.0e-3)
+    # The masses the kernel reads, lags 0 to max_delay. ComposedDistributions
+    # keeps 0.99934 of each of the first three on the same lags.
+    for gt in (Gamma(2.5, 2.0), NegativeBinomial(3, 0.4), Poisson(8))
+        masses = CR.delay_masses(gt, lags_of(gt))
+        @test sum(masses) >= 1 - 1.0e-3
+        @test sum(masses) ≈ 0.99934 atol = 5.0e-5
+    end
+    gt = LogNormal(1.5, 0.5)
+    @test sum(CR.delay_masses(gt, lags_of(gt))) >= 1 - 1.0e-3
+    # A GT on a whole-day bound keeps the mass on that bound.
+    for gt in (Dirac(3.0), truncated(Poisson(8); upper = 10))
+        @test sum(CR.delay_masses(gt, lags_of(gt))) ≈ 1
+    end
+    y = reproduction_number(
+        Incidence(Dirac(3.0)), fill(1.0, 6); history = fill(5.0, 3)
+    )
+    @test all(≈(5.0), y)
+end
+
 @testitem "A truncated generation time runs to its upper bound" begin
     using ReproductionNumber: Incidence, GrowthRate
     using ComposableRecurrences, CensoredDistributions, Distributions
     gt = truncated(Gamma(2.5, 2.0); upper = 12.0)
     Rt = fill(1.2, 10)
-    history = fill(10.0, 12)
+    history = fill(10.0, 13)
     @test reproduction_number(Incidence(gt), Rt; history) ==
-        Recurrence(gt; lags = 12)(Rt; history)
+        Recurrence(gt; lags = 13)(Rt; history)
     @test reproduction_number(GrowthRate(gt), 0.1) ==
-        ComposableRecurrences.growth_gain(Recurrence(gt; lags = 12), 0.1)
+        ComposableRecurrences.growth_gain(Recurrence(gt; lags = 13), 0.1)
 end
 
 @testitem "A GT with no mgf is discretised by default" begin
@@ -38,9 +63,29 @@ end
     d = double_interval_censored(
         Gamma(2.5, 2.0), Uniform(0.0, 1.0); interval = 1
     )
-    lags = ceil(Int, quantile(d, 0.999))
+    lags = ceil(Int, quantile(d, 0.999)) + 1
     @test reproduction_number(GrowthRate(d), 0.1) ==
         ComposableRecurrences.growth_gain(Recurrence(d; lags), 0.1)
+end
+
+@testitem "max_delay is a cap that accepts any real number" begin
+    using ReproductionNumber: Incidence
+    using ComposableRecurrences, CensoredDistributions, Distributions
+    gt = Gamma(2.5, 2.0)
+    Rt = fill(1.2, 10)
+    history = fill(10.0, 25)
+    default = reproduction_number(Incidence(gt), Rt; history)
+    # A cap past the default length changes nothing.
+    for max_delay in (21, 30, 100.0, Inf)
+        @test reproduction_number(Incidence(gt; max_delay), Rt; history) ==
+            default
+    end
+    # A fractional cap is rounded up to a whole day.
+    @test reproduction_number(Incidence(gt; max_delay = 20.2), Rt; history) ==
+        default
+    # The default is the shortest length within the cutoff, so a shorter cap
+    # leaves out too much.
+    @test_throws "it needs `max_delay >= 21`" Incidence(gt; max_delay = 19.5)
 end
 
 @testitem "A max_delay that leaves out too much mass is an error" begin
@@ -49,12 +94,15 @@ end
     gt = Gamma(2.5, 2.0)
     # 0.00125 of the mass lies past 20 days, and 0.0104 past 15.
     for method in (GrowthRate, Incidence, Instantaneous, Case)
-        @test_throws "leaves out" method(gt; max_delay = 20)
+        @test_throws "it needs `max_delay >= 21`" method(gt; max_delay = 20)
         @test method(gt; max_delay = 20, cutoff = 2.0e-3) isa method
         @test_throws ArgumentError method(gt; max_delay = 15, cutoff = 2.0e-3)
-        @test_throws ArgumentError method(gt; max_delay = 0)
-        @test_throws ArgumentError method(gt; cutoff = 0.0)
-        @test_throws ArgumentError method(gt; cutoff = 1.0)
+        for bad in (0, 0.5, -1, NaN, "20")
+            @test_throws ArgumentError method(gt; max_delay = bad)
+        end
+        for bad in (0.0, 1.0, "0.01")
+            @test_throws ArgumentError method(gt; cutoff = bad)
+        end
     end
     # Daily masses already fix the lags.
     @test_throws ArgumentError Incidence([0.2, 0.5, 0.3]; max_delay = 3)

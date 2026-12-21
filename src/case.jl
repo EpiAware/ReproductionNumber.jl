@@ -22,11 +22,8 @@ down.
 
 `Case(gt; max_delay, cutoff, kwargs...)` passes other keywords to its
 `Recurrence`.
-A continuous `gt` is discretised on daily lags up to `max_delay`.
-Without `max_delay`, a truncated GT runs to its upper bound, and any other
-GT to its `1 - cutoff` quantile, with `cutoff = 1e-3` by default.
-A given `max_delay` that leaves out more than `cutoff` of the GT mass raises
-an error.
+`max_delay` and `cutoff` set the GT discretisation as for
+[`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` needs `using CensoredDistributions` first.
 `Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
 The `recurrence` field holds the renewal recurrence.
@@ -63,8 +60,7 @@ struct Case{R <: Recurrence} <: ReproductionMethod
     "The renewal recurrence over the GT."
     recurrence::R
     function Case(
-            gt; max_delay::Union{Nothing, Integer} = nothing,
-            cutoff::Real = 1.0e-3, kwargs...
+            gt; max_delay = nothing, cutoff = 1.0e-3, kwargs...
         )
         recurrence = _gt_recurrence(gt; max_delay, cutoff, kwargs...)
         return new{typeof(recurrence)}(recurrence)

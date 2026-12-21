@@ -1,19 +1,36 @@
-# The longest generation time (GT) delay, in days, that a discretised GT
-# runs to, which ComposableRecurrences takes as its `lags`.
-# A given `max_delay` must leave out at most `cutoff` of the GT mass.
-# Without one, a GT with a finite upper bound, such as a truncated one, runs
-# to that bound, and any other GT to its (1 - cutoff) quantile.
+# The number of lags, from lag 0, that ComposableRecurrences reads a
+# discretised generation time (GT) on, for a largest included delay of
+# `steps` days: `steps + 1`.
+# The renewal recurrence drops lag 0, so its kernel covers lags 1 to `steps`.
+# This follows ComposedDistributions' rule for a delay's length.
+#
+# Without `max_delay`, a GT with a finite upper bound, such as a truncated
+# one, runs to that bound, and any other GT to its (1 - cutoff) quantile.
+# A `max_delay` caps that length: a larger one changes nothing, and a smaller
+# one that leaves out more than `cutoff` of the GT mass is an error.
 # The choice is held out of differentiation: it picks a whole number of lags.
-function _max_delay(gt::UnivariateDistribution, max_delay, cutoff::Real)
+function _gt_lags(gt::UnivariateDistribution, max_delay, cutoff)
     _check_cutoff(cutoff)
+    _check_max_delay(max_delay)
     return nondifferentiable(
-        () -> _plain_max_delay(_plain_gt(gt), max_delay, cutoff)
+        () -> _plain_gt_lags(_plain_gt(gt), max_delay, cutoff)
     )()
 end
 
-function _check_cutoff(cutoff::Real)
-    0 < cutoff < 1 || throw(
-        ArgumentError("`cutoff` must be in (0, 1), got $(cutoff)")
+function _check_cutoff(cutoff)
+    cutoff isa Real && 0 < cutoff < 1 || throw(
+        ArgumentError("`cutoff` must be a number in (0, 1), got $(cutoff)")
+    )
+    return nothing
+end
+
+function _check_max_delay(max_delay)
+    max_delay === nothing && return nothing
+    max_delay isa Real && max_delay >= 1 || throw(
+        ArgumentError(
+            "`max_delay` must be a number of days of at least 1, the " *
+                "first lag of the renewal kernel, got $(max_delay)"
+        )
     )
     return nothing
 end
@@ -24,34 +41,55 @@ function _plain_gt(gt)
     return partype(gt) <: AbstractFloat ? gt : primal_distribution(gt)
 end
 
-function _plain_max_delay(gt, ::Nothing, cutoff)
-    upper = maximum(gt)
-    delay = isfinite(upper) ? upper : quantile(gt, 1 - cutoff)
-    return max(1, ceil(Int, delay))
-end
-
-function _plain_max_delay(gt, max_delay::Integer, cutoff)
-    max_delay >= 1 || throw(
-        ArgumentError("`max_delay` must be at least 1, got $(max_delay)")
-    )
-    left_out = ccdf(gt, max_delay)
-    left_out <= cutoff || throw(
+function _plain_gt_lags(gt, max_delay, cutoff)
+    upper = Float64(maximum(gt))
+    steps = isfinite(upper) ? max(1, ceil(Int, upper)) :
+        _quantile_steps(gt, 1 - cutoff)
+    max_delay === nothing && return steps + 1
+    # A fractional `max_delay` is rounded up to a whole day.
+    isfinite(max_delay) || return steps + 1
+    cap = ceil(Int, max_delay)
+    cap >= steps && return steps + 1
+    left_out = 1 - cdf(gt, cap)
+    left_out > cutoff && throw(
         ArgumentError(
             "`max_delay = $(max_delay)` leaves out " *
                 "$(round(left_out; sigdigits = 3)) of the generation time " *
-                "mass, more than `cutoff = $(cutoff)`; raise `max_delay`, " *
-                "or leave it out to use the (1 - cutoff) quantile"
+                "mass, more than `cutoff = $(cutoff)`; it needs " *
+                "`max_delay >= $(steps)`"
         )
     )
-    return Int(max_delay)
+    return cap + 1
 end
 
-# The recurrence over a GT: a distribution is discretised on `max_delay`
-# daily lags, and daily masses are used as they are.
+# The smallest whole number of days `n`, at least 1, with
+# `cdf(gt, n) >= target`: doubling to bracket it, then bisection.
+function _quantile_steps(gt, target)
+    reached(n) = cdf(gt, n) >= target
+    hi = 1
+    while !reached(hi)
+        hi > 2^40 && throw(
+            ArgumentError(
+                "the generation time does not reach its " *
+                    "$(target) quantile on a finite number of days"
+            )
+        )
+        hi *= 2
+    end
+    lo = hi ÷ 2
+    while hi - lo > 1
+        mid = (lo + hi) ÷ 2
+        reached(mid) ? (hi = mid) : (lo = mid)
+    end
+    return hi
+end
+
+# The recurrence over a GT: a distribution is discretised on lags up to its
+# largest included delay, and daily masses are used as they are.
 function _gt_recurrence(
         gt::UnivariateDistribution; max_delay, cutoff, kwargs...
     )
-    return Recurrence(gt; lags = _max_delay(gt, max_delay, cutoff), kwargs...)
+    return Recurrence(gt; lags = _gt_lags(gt, max_delay, cutoff), kwargs...)
 end
 
 function _gt_recurrence(masses; max_delay, cutoff, kwargs...)

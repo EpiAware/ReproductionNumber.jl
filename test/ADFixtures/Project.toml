@@ -1,11 +1,13 @@
 name = "ADFixtures"
 uuid = "98a282f2-0f18-48b2-984c-779732e63ed6"
-authors = ["Sam Abbott, EpiAware contributors"]
 version = "0.1.0"
+authors = ["Sam Abbott, EpiAware contributors"]
 
 [deps]
 ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
 CensoredDistributions = "b2eeebe4-5992-4301-9193-7ebc9f62c855"
+ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
+ConvolvedDistributions = "f5b942c9-bc5b-4664-8486-7f531bb06742"
 DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 DifferentiationInterfaceTest = "a82114a7-5aa3-49a8-9643-716bb13727a3"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
@@ -17,13 +19,17 @@ ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 ReverseDiff = "37e2e3b7-166d-5795-8a7a-e32c996b4267"
 
 [sources]
-CensoredDistributions = {url = "https://github.com/EpiAware/CensoredDistributions.jl", rev = "de551c9b9983fae6c7ca80df0469b47925bad4af"}
-EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "36cb2d21755426a0ce0d78cc03fd6e161f3ec8b8"}
+CensoredDistributions = {rev = "de551c9b9983fae6c7ca80df0469b47925bad4af", url = "https://github.com/EpiAware/CensoredDistributions.jl"}
+ComposableRecurrences = {rev = "be552aab97ed51756f4ac425c51c217490b76864", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
+ConvolvedDistributions = {rev = "d40eee249a097577967c0ed9709eebd136f09220", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
+EpiAwareADTools = {rev = "36cb2d21755426a0ce0d78cc03fd6e161f3ec8b8", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 ReproductionNumber = {path = "../.."}
 
 [compat]
 ADTypes = "1"
 CensoredDistributions = "0.3"
+ComposableRecurrences = "0.3"
+ConvolvedDistributions = "0.5"
 DifferentiationInterface = "0.6, 0.7"
 DifferentiationInterfaceTest = "0.9, 0.10, 0.11"
 Distributions = "0.25"

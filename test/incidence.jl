@@ -5,8 +5,9 @@
     Rt = [fill(1.5, 30); fill(0.8, 30)]
     history = fill(10.0, 20)
     y = reproduction_number(Incidence(gt), Rt; history = history)
-    # The default runs to the 0.999 quantile, 20.5 days, so 21 lags.
-    @test y == Recurrence(gt; lags = 21)(Rt; history = history)
+    # The default runs to the 0.999 quantile, 20.5 days, so to lag 21,
+    # which is 22 lags from lag 0.
+    @test y == Recurrence(gt; lags = 22)(Rt; history = history)
     @test size(y) == size(Rt)
 end
 

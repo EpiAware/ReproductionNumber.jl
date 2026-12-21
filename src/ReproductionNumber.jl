@@ -20,7 +20,7 @@ using ComposableRecurrences: ComposableRecurrences, Recurrence
 using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
 using Distributions: Distributions, Bernoulli, ContinuousUnivariateDistribution,
     Dirac, DiscreteUnivariateDistribution, Gamma,
-    UnivariateDistribution, ccdf, mean, mgf, params, partype, pdf, quantile
+    UnivariateDistribution, cdf, mean, mgf, params, partype, pdf
 using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution
 using LinearAlgebra: I, dot, eigen, eigvals
 using Roots: find_zero

@@ -14,15 +14,14 @@ standard Distributions families do.
 `GrowthRate(gt; max_delay)` uses the GT discretised on daily lags up to
 `max_delay` through ComposableRecurrences instead, so it matches a discrete
 renewal model exactly.
-A `max_delay` must leave out at most `cutoff` (default `1e-3`) of the GT
-mass, or the constructor raises an error.
-A GT with no `mgf` is discretised even without `max_delay`: a truncated GT
-runs to its upper bound, and any other GT to its `1 - cutoff` quantile.
+A GT with no `mgf` is discretised even without `max_delay`.
+`max_delay` and `cutoff` set the discretisation as for
+[`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
 `GrowthRate(masses)` takes the daily GT masses directly.
 The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
-``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.605.
+``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.606.
 
 # Examples
 
@@ -44,8 +43,7 @@ struct GrowthRate{G} <: ReproductionMethod
     "The GT, or a `Recurrence` over the discretised GT."
     gt::G
     function GrowthRate(
-            gt; max_delay::Union{Nothing, Integer} = nothing,
-            cutoff::Real = 1.0e-3
+            gt; max_delay = nothing, cutoff = 1.0e-3
         )
         engine = _growth_engine(gt, max_delay, cutoff)
         return new{typeof(engine)}(engine)
