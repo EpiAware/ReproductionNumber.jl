@@ -48,14 +48,14 @@ true
 ```
 """
 function controlled(law, p::Real)
-    _check_law(law, "offspring law")
+    _check_law(law, "offspring law"; unary = (mean,))
     return compound(law, Bernoulli(p))
 end
 
 # A law for `p` is mixed over, unless it holds all its mass at one value.
 function controlled(law, p)
-    _check_law(law, "offspring law")
-    _check_law(p, "law for `p`")
+    _check_law(law, "offspring law"; unary = (mean,))
+    _check_law(p, "law for `p`"; unary = (minimum, maximum))
     lo, hi = minimum(p), maximum(p)
     lo == hi && return controlled(law, lo)
     return mixed(q -> compound(law, Bernoulli(q)), p)

@@ -56,8 +56,10 @@ function _growth_engine(gt, ::Nothing, cutoff)
     _check_cutoff(cutoff)
     gt isa AbstractVector &&
         return _gt_recurrence(gt; max_delay = nothing, cutoff = cutoff)
-    _check_law(gt, "generation time")
-    hasmethod(mgf, Tuple{typeof(gt), Float64}) && return gt
+    # A law with an `mgf` takes the closed form; any other is discretised,
+    # which checks for the methods that needs.
+    !(gt isa Number) && hasmethod(mgf, Tuple{typeof(gt), Float64}) &&
+        return gt
     return _gt_recurrence(gt; max_delay = nothing, cutoff = cutoff)
 end
 function _growth_engine(gt, max_delay, cutoff)

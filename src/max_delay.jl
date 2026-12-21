@@ -88,7 +88,7 @@ end
 # `maximum`, is discretised on lags up to its largest included delay, and
 # daily masses are used as they are.
 function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
-    _check_law(gt, "generation time")
+    _check_law(gt, "generation time"; unary = (maximum,), binary = (cdf,))
     return Recurrence(gt; lags = _gt_lags(gt, max_delay, cutoff), kwargs...)
 end
 
@@ -104,14 +104,30 @@ function _gt_recurrence(
     return Recurrence(masses; kwargs...)
 end
 
-# A law is anything with the methods a caller uses, such as `pdf`, `cdf` or
-# `mean`; a number or an array is not one.
-function _check_law(law, what)
-    (law isa Number || law isa AbstractArray) && throw(
-        ArgumentError(
-            "the $(what) must be a law with methods such as `pdf`, `cdf` " *
-                "and `mean`, got a $(typeof(law))"
+# A law is anything with the methods a caller uses. `unary` are called on the
+# law alone, such as `mean`, and `binary` with a point, such as `pdf`. A
+# number or an array is not a law, even though `mean` applies to it.
+function _check_law(law, what; unary = (), binary = ())
+    names = join(("`$(f)`" for f in (unary..., binary...)), ", ", " and ")
+    function fail()
+        throw(
+            ArgumentError(
+                "the $(what) must be a law with $(names), got a value of " *
+                    "type $(typeof(law))"
+            )
         )
-    )
+    end
+    (law isa Number || law isa AbstractArray) && fail()
+    all(f -> _has_law_method(f, law), unary) || fail()
+    all(f -> _has_law_method(f, law, 1.0), binary) || fail()
     return nothing
+end
+
+# A method for the law's type, not a fallback that takes anything, such as
+# Statistics' `mean(itr)` over an iterable.
+function _has_law_method(f, args...)
+    types = Tuple{map(typeof, args)...}
+    hasmethod(f, types) || return false
+    sig = Base.unwrap_unionall(which(f, types).sig)
+    return sig.parameters[2] !== Any
 end
