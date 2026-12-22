@@ -262,6 +262,8 @@ end
 # scale of its Gamma GT.
 const CASE_INCIDENCE = [1.0, 0, 1, 2, 0, 1, 2, 1, 1, 1]
 const CASE0 = [log(2.5), log(2.0)]
+const CASE_COUPLED_INCIDENCE = [10.0 12 9 7 5 3; 4 6 8 9 6 2]
+const CASE_COUPLING = [0.9 0.1; 0.5 0.5]
 
 # Case R in the GT parameters, as offsets from `CASE0` so the scenario is
 # evaluated at zero, where compiled ReverseDiff tapes are recorded. The
@@ -288,8 +290,19 @@ function _case_scenarios(with_reference)
         R = reproduction_number(m, incidence; history = fill(8.0, 3))
         return sum((1:12) .* R)
     end
+    # Case R for two strata with a non-symmetric coupling, through the
+    # transposed backward pass, in log-scale multipliers of the incidence
+    # and of the coupling entries.
+    coupled = function (θ)
+        incidence = CASE_COUPLED_INCIDENCE .* exp.(reshape(θ[1:12], 2, 6))
+        K = CASE_COUPLING .* exp.(reshape(θ[13:16], 2, 2))
+        m = Case([0.6, 0.4]; coupling = K)
+        R = reproduction_number(m, incidence; history = fill(5.0, 2, 2))
+        return sum((1:12) .* vec(R))
+    end
     return [
         _scenario(case, zeros(2), "Case: GT", with_reference),
+        _scenario(coupled, zeros(16), "Case: coupling", with_reference),
         _scenario(
             default_length, zeros(2), "Case: default max_delay", with_reference
         ),
