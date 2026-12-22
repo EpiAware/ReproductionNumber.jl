@@ -85,8 +85,8 @@ end
     end
     @test reproduction_number(Incidence(gt; max_delay = 30), Rt; history) ≈
         reproduction_number(Incidence(gt), Rt; history) rtol = 1.0e-2
-    # An infinite one leaves the default.
-    @test ReproductionNumber._gt_lags(gt, Inf, 1.0e-3) == 22
+    # An infinite one is an error, as the number of days must be finite.
+    @test_throws "must be a finite number" Incidence(gt; max_delay = Inf)
     # A fractional one is rounded up to a whole day.
     @test ReproductionNumber._gt_lags(gt, 20.2, 2.0e-3) == 22
     # The default is the shortest length within the cutoff, so a shorter one
