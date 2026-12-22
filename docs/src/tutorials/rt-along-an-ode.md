@@ -25,7 +25,7 @@ end
 β, σ, γ = 0.5, 0.2, 0.25
 u0 = [9990.0, 0.0, 10.0, 0.0]
 sol = solve(ODEProblem(seir!, u0, (0.0, 150.0), (β, σ, γ)), Tsit5(); saveat = 1.0)
-sol.u[end]
+nothing # hide
 ```
 
 ## Rt along the trajectory
@@ -41,12 +41,7 @@ Rt = reproduction_number(NextGeneration(V), [F(u) for u in sol.u])
 round.(Rt[[1, 50, 100, 151]]; digits = 2)
 ```
 
-For SEIR this is ``R_0 S(t) / N``, with ``R_0 = \beta / \gamma``.
-
-```@example ode
-S_share = [u[1] / sum(u) for u in sol.u]
-maximum(abs.(Rt .- (β / γ) .* S_share))
-```
+For SEIR this is ``R_0 S(t) / N``, with ``R_0 = \beta / \gamma``: Rt is ``\beta / \gamma`` times the susceptible share.
 
 Rt falls below one about when the infectious compartment peaks, and the epidemic then declines.
 

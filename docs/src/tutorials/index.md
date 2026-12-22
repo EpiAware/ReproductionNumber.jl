@@ -44,7 +44,7 @@ incidence = reproduction_number(
 post = reproduction_number(
     Instantaneous(gt), incidence; history = fill(10.0, 20)
 )
-round(mean(post[end]); digits = 2)
+nothing # hide
 ```
 
 ```@example overview
