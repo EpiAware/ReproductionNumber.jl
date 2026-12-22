@@ -1,11 +1,12 @@
 # Summaries of transmission trees, and the analytical share of transmission
 # from an offspring law.
 #
-# A tree is a named tuple `(; cases, contacts)` of column tables, as from the
-# ComposedDistributions branching composer. These read the `cases` columns
-# `id`, `parent`, `generation`, `infection_time` and `open`, where `open` is
-# true for a case whose contacts were cut off by a stopping rule, so its
-# offspring are unknown.
+# A tree is a named tuple `(; cases, contacts)`, as from `rand` of a
+# ComposedDistributions branching process. Its `cases` are a vector of rows or
+# a column table, read for `id`, `parent`, `generation`, `infection_time` and
+# `open`, where `open` is true for a case whose contacts were cut off by a
+# stopping rule, so its offspring are unknown. An index case's `parent` is
+# `missing`, or any value that is not a case's `id`.
 
 @doc raw"""
 R by generation, from a transmission tree.
@@ -41,10 +42,10 @@ have closed cases.
 # Arguments
 
   - `method`: a [`Generations`](@ref) method.
-  - `tree`: a `(; cases, contacts)` named tuple of column tables.
+  - `tree`: a `(; cases, contacts)` named tuple, its `cases` rows or columns.
 """
 function reproduction_number(::Generations, tree::NamedTuple)
-    cases = tree.cases
+    cases = _cases(tree)
     infectees = _infectees(cases)
     closed = .!cases.open
     gens = sort(unique(cases.generation[closed]))
@@ -56,7 +57,11 @@ end
 
 # The number of infectees of each case, from the `parent` column.
 function _infectees(cases)
-    return [count(==(id), cases.parent) for id in cases.id]
+    counts = Dict{eltype(cases.id), Int}()
+    for parent in cases.parent
+        ismissing(parent) || (counts[parent] = get(counts, parent, 0) + 1)
+    end
+    return [get(counts, id, 0) for id in cases.id]
 end
 
 @doc raw"""
@@ -69,7 +74,7 @@ true when no case is open, so the chain ended on its own.
 
 # Arguments
 
-  - `tree`: a `(; cases, contacts)` named tuple of column tables.
+  - `tree`: a `(; cases, contacts)` named tuple, its `cases` rows or columns.
 
 # Examples
 
@@ -84,7 +89,7 @@ julia> chain_summary((; cases, contacts = (;)))
 ```
 """
 function chain_summary(tree::NamedTuple)
-    cases = tree.cases
+    cases = _cases(tree)
     gens = cases.generation
     times = cases.infection_time
     return (;
@@ -131,7 +136,8 @@ value ``z^*``, the `1 - top` quantile:
 ```
 
 From a tree, the closed cases are ranked by their number of infectees, in
-the same way [@placeholder].
+the same way, as in
+[Lloyd-Smith et al. (2005)](https://doi.org/10.1038/nature04153).
 
 # Arguments
 
@@ -254,7 +260,7 @@ function cluster_share(tree::NamedTuple; size::Integer)
 end
 
 function cluster_share(trees::AbstractVector{<:NamedTuple}; size::Integer)
-    sizes = reduce(vcat, (_cluster_sizes(tree.cases) for tree in trees))
+    sizes = reduce(vcat, (_cluster_sizes(_cases(tree)) for tree in trees))
     return count(>(size), sizes) / length(sizes)
 end
 
@@ -267,7 +273,17 @@ function _cluster_sizes(cases)
 end
 
 # The number of infectees of each closed case.
-_closed_infectees(tree) = _infectees(tree.cases)[.!tree.cases.open]
+function _closed_infectees(tree)
+    cases = _cases(tree)
+    return _infectees(cases)[.!cases.open]
+end
+
+# The cases of a tree as columns, from a vector of rows or a column table.
+_cases(tree) = _columns(tree.cases)
+_columns(cases) = cases
+function _columns(rows::AbstractVector{<:NamedTuple{K}}) where {K}
+    return NamedTuple{K}(map(k -> getfield.(rows, k), K))
+end
 
 # The share of the total from the largest `top` share of `Z`.
 function _ranked_share(Z, top)
