@@ -104,13 +104,19 @@ The output has the shape of `incidence`.
     cut to the GT lags, with one row per stratum for a matrix `incidence`.
   - `groups`: strata to combine, as for [`combine`](@ref); the posterior of
     a group pools its strata's counts and pressure.
+    The counts are set against the pressure reaching each stratum, so with a
+    raw contact matrix a group's Rt is the multiplier on the matrix; see
+    [`transmission`](@ref).
+  - `add`: imported cases, taken off the counts but kept in the pressure, or
+    `nothing`.
 """
 function reproduction_number(
         method::Instantaneous, incidence::AbstractVecOrMat; history,
-        groups = nothing
+        groups = nothing, add = nothing
     )
     t = transmission(
-        method.recurrence, incidence; history = history, by = :place
+        method.recurrence, incidence; history = history, by = ByPlace(),
+        add = add
     )
     c = combine(t; groups = groups, window = method.window)
     a, b = params(method.prior)

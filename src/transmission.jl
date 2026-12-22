@@ -50,27 +50,62 @@ struct Transmission{I <: AbstractVecOrMat, P <: AbstractVecOrMat}
 end
 
 @doc raw"""
+How infections are attributed to strata: to the stratum that causes them,
+[`ByCause`](@ref), or where they happen, [`ByPlace`](@ref).
+
+A new attribution is a subtype with a [`transmission`](@ref) method.
+"""
+abstract type Attribution end
+
+@doc raw"""
+Attribute infections to the stratum that causes them; see
+[`transmission`](@ref).
+"""
+struct ByCause <: Attribution end
+
+@doc raw"""
+Attribute infections to the stratum where they happen; see
+[`transmission`](@ref).
+"""
+struct ByPlace <: Attribution end
+
+@doc raw"""
 The infections `y` of a renewal `r` and the pressure that led to them.
 
 For each stratum ``i``, ``p_i`` is its kernel convolution of its own
 infections, and ``(K p)_i`` the pressure reaching it through the coupling
 ``K``.
-With `by = :place` the infections in stratum ``i`` are set against
-``(K p)_i``, the pressure reaching it.
-With `by = :cause`, the default, each stratum is credited with the
+With `by = ByCause()`, the default, each stratum is credited with the
 infections it causes, in proportion to its share of the pressure on each
 stratum, and set against its own pressure ``p_j``:
 
 ```math
-C_j = p_j \sum_i K_{ij} \frac{y_i}{(K p)_i}.
+C_j = p_j \sum_i K_{ij} \frac{y_i - a_i}{(K p)_i},
 ```
 
+where ``a`` are the infections added from outside (`add`), which no
+stratum caused.
+With `by = ByPlace()` the infections in stratum ``i``, less those added from
+outside, are set against ``(K p)_i``, the pressure reaching it.
+Imported infections stay in the pressure, since they infect others.
+
 Without a coupling the two agree.
+Combined over all strata they agree when each column of ``K`` sums to one.
+With a raw contact matrix they do not: `ByCause()` divides by ``\sum p``
+and gives a reproduction number, while `ByPlace()` divides by
+``\sum K p`` and gives the multiplier on the contact matrix.
+R combined over strata is an average over who is infectious now, not the
+dominant eigenvalue of the next-generation matrix; for that, see
+[`NextGeneration`](@ref ReproductionNumber.NextGeneration).
+
 Depletion stays in, so this is the effective R: each infection a stratum
-causes counts as it was drawn from the pool of the stratum it lands in.
+causes counts as drawn from the pool of the stratum it lands in.
+This needs no modifier undone while each modifier acts on each stratum
+alone.
 A modifier that moves infections between strata, such as a
-`Redistribute`, needs to be undone for `by = :cause`, which is not
-available yet, so it is an error; `by = :place` works.
+`Redistribute`, and infections added from outside together with any
+modifier, need the modifiers undone, which is not available yet, so
+`ByCause()` gives an error for the first and both give one for the second.
 
 # Arguments
 
@@ -81,7 +116,9 @@ available yet, so it is an error; `by = :place` works.
 
   - `history`: the infections before the first time, padded with zeros or
     cut to the kernel's lags, with one row per stratum for a matrix.
-  - `by`: `:cause` (the default) or `:place`.
+  - `by`: an [`Attribution`](@ref); `ByCause()` by default.
+  - `add`: the infections added from outside, as passed to the model, or
+    `nothing`.
 
 # Examples
 
@@ -103,18 +140,39 @@ julia> t.pressure
 ```
 """
 function transmission(
-        r::Recurrence, y::AbstractVecOrMat; history, by::Symbol = :cause
+        r::Recurrence, y::AbstractVecOrMat; history,
+        by::Attribution = ByCause(), add = nothing
     )
-    by === :place &&
-        return Transmission(y, CR.pressure(r, y; history = history))
-    by === :cause ||
-        throw(ArgumentError("`by` is `:cause` or `:place`, got :$(by)"))
+    _check_add(r, add)
+    return transmission(by, r, y, _without(y, add); history = history)
+end
+
+# `x` is `y` less the infections added from outside; the pressure comes
+# from all of `y`.
+function transmission(::ByPlace, r::Recurrence, y, x; history)
+    return Transmission(x, CR.pressure(r, y; history = history))
+end
+function transmission(::ByCause, r::Recurrence, y, x; history)
     _check_undone(r)
     p = CR.pressure(Recurrence(r.kernel), y; history = history)
-    r.coupling isa UniformScaling && return Transmission(y, p)
+    r.coupling isa UniformScaling && return Transmission(x, p)
     q = CR.pressure(r, y; history = history)
-    share = _ratio_or_zero.(y, q)
+    share = _ratio_or_zero.(x, q)
     return Transmission(p .* (_coupling_matrix(r.coupling)' * share), p)
+end
+
+_without(y, ::Nothing) = y
+_without(y, add) = y .- add
+
+function _check_add(r::Recurrence, add)
+    (add === nothing || isempty(r.modifiers)) && return nothing
+    throw(
+        ArgumentError(
+            "infections added from outside pass through the modifiers, " *
+                "which need to be undone to take them off, and that is not " *
+                "available yet"
+        )
+    )
 end
 
 # Depletion is kept as it is; any other modifier changes what a stratum
@@ -123,8 +181,8 @@ function _check_undone(r::Recurrence)
     all(m -> m isa CR.Depletion, values(r.modifiers)) && return nothing
     throw(
         ArgumentError(
-            "`by = :cause` needs the modifiers other than depletion undone, " *
-                "which is not available yet; `by = :place` gives the " *
+            "`ByCause()` needs the modifiers other than depletion undone, " *
+                "which is not available yet; `ByPlace()` gives the " *
                 "infections in each stratum over the pressure reaching it"
         )
     )
@@ -134,7 +192,7 @@ _coupling_matrix(c::AbstractMatrix) = c
 function _coupling_matrix(c)
     throw(
         ArgumentError(
-            "`by = :cause` needs a constant coupling matrix, got a " *
+            "`ByCause()` needs a constant coupling matrix, got a " *
                 "$(nameof(typeof(c)))"
         )
     )

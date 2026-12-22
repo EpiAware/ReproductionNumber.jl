@@ -22,8 +22,13 @@ A window with no pressure gives `NaN`.
 generation-time law or daily masses also work, as for
 [`Instantaneous`](@ref ReproductionNumber.Instantaneous), with the same
 `max_delay` and `cutoff`.
-`by = :cause`, the default, gives the infections each stratum causes, and
-`by = :place` the infections in each stratum over the pressure reaching it.
+`by = ByCause()`, the default, gives the infections each stratum causes,
+and `by = ByPlace()` the infections in each stratum over the pressure
+reaching it; with a raw contact matrix they differ when combined, as
+[`transmission`](@ref) explains.
+R combined over strata is an average over who is infectious now, not the
+dominant eigenvalue of the next-generation matrix, which
+[`NextGeneration`](@ref ReproductionNumber.NextGeneration) gives.
 `Instantaneous` is for observed counts and adds the uncertainty of a count;
 `Implied` is for infections a model has already drawn, so it adds none.
 On posterior draws, work R out draw by draw, so strata stay correlated.
@@ -48,22 +53,22 @@ julia> round.(R[[1, 10]]; digits = 3)
  1.5
 ```
 """
-struct Implied{R <: Recurrence} <: ReproductionMethod
+struct Implied{R <: Recurrence, B <: Attribution} <: ReproductionMethod
     "The renewal recurrence of the model."
     recurrence::R
     "The window length in days."
     window::Int
-    "`:cause` or `:place`."
-    by::Symbol
+    "How infections are attributed to strata, an [`Attribution`](@ref)."
+    by::B
     function Implied(
-            gt; window::Integer = 1, by::Symbol = :cause,
+            gt; window::Integer = 1, by::Attribution = ByCause(),
             max_delay = nothing, cutoff = 1.0e-3, kwargs...
         )
         window >= 1 || throw(ArgumentError("window must be at least 1"))
-        by in (:cause, :place) ||
-            throw(ArgumentError("`by` is `:cause` or `:place`, got :$(by)"))
         recurrence = _gt_recurrence(gt; max_delay, cutoff, kwargs...)
-        return new{typeof(recurrence)}(recurrence, Int(window), by)
+        return new{typeof(recurrence), typeof(by)}(
+            recurrence, Int(window), by
+        )
     end
 end
 
@@ -87,13 +92,16 @@ It is [`transmission`](@ref), then [`combine`](@ref), then the ratio.
   - `groups`: strata to combine, as for [`combine`](@ref).
   - `min_pressure`: the pressure at or below which R is `NaN`; `0` by
     default.
+  - `add`: the infections added from outside, as passed to the model, or
+    `nothing`; they are taken off the infections, as no stratum caused them.
 """
 function reproduction_number(
         method::Implied, infections::AbstractVecOrMat; history,
-        groups = nothing, min_pressure::Real = 0
+        groups = nothing, min_pressure::Real = 0, add = nothing
     )
     t = transmission(
-        method.recurrence, infections; history = history, by = method.by
+        method.recurrence, infections; history = history, by = method.by,
+        add = add
     )
     combined = combine(t; groups = groups, window = method.window)
     return reproduction_number(combined; min_pressure = min_pressure)

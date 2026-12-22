@@ -43,7 +43,8 @@ public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case, Implied,
 
 # The pieces the series methods share: infections and pressure, combined
 # over strata and days, then divided.
-public Transmission, transmission, combine, group_weights
+public Transmission, transmission, combine, group_weights, Attribution, ByCause,
+    ByPlace
 
 # The next-generation eigen-decomposition, for packages that build on it.
 public next_generation_eigen

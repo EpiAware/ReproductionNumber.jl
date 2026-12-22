@@ -54,7 +54,7 @@ end
 end
 
 @testitem "Implied under a coupling: what each stratum causes" begin
-    using ReproductionNumber: Implied, Incidence
+    using ReproductionNumber: Implied, Incidence, ByPlace
     using ComposableRecurrences: Recurrence, Redistribute
     w = [0.2, 0.5, 0.3]
     # Stratum 1 at 0.8 receives 10% of the pressure of stratum 2 at 1.3.
@@ -67,7 +67,7 @@ end
     r = Recurrence(w; coupling = K)
     # The gain is what happens in each stratum per unit of pressure reaching
     # it; what each causes is the coupling's columns weighted by the gains.
-    place = reproduction_number(Implied(r; by = :place), I; history = h)
+    place = reproduction_number(Implied(r; by = ByPlace()), I; history = h)
     @test place ≈ repeat(γ, 1, 30)
     cause = reproduction_number(Implied(r), I; history = h)
     @test cause ≈ repeat(K' * γ, 1, 30)
@@ -76,10 +76,10 @@ end
     total = vec(sum(I; dims = 1))
     @test vec(all_cause) ≈
         reproduction_number(Implied(w), total; history = vec(sum(h; dims = 1)))
-    # Infections moved by a modifier need it undone for `by = :cause`.
+    # Infections moved by a modifier need it undone for `ByCause()`.
     moved = Recurrence(w; modifiers = (; importation = Redistribute(K, 0.5)))
     @test_throws "undone" reproduction_number(Implied(moved), I; history = h)
-    place_moved = Implied(moved; by = :place)
+    place_moved = Implied(moved; by = ByPlace())
     @test size(reproduction_number(place_moved, I; history = h)) == (2, 30)
 end
 
@@ -164,4 +164,91 @@ end
     hub = sum(Λ[8:14] .* (I[1, 8:14] ./ Λ[8:14])) / sum(Λ[8:14])
     week = reproduction_number(Implied(g; window = 7), I; history = h)
     @test week[1, 14] ≈ hub
+end
+
+@testitem "Implied with a raw contact matrix" begin
+    using ReproductionNumber: Implied, Incidence, ByPlace
+    using ComposableRecurrences: Recurrence
+    w = [0.2, 0.5, 0.3]
+    h = ones(2, 3)
+    γ = [0.5, 0.4]
+    # Columns of a raw contact matrix do not sum to one.
+    C = [2.0 1.0; 0.5 1.5]
+    I = reproduction_number(
+        Incidence(w; coupling = C), repeat(γ, 1, 30); history = h
+    )
+    r = Recurrence(w; coupling = C)
+    all = [1, 1]
+    cause = reproduction_number(Implied(r), I; history = h, groups = all)
+    place = reproduction_number(
+        Implied(r; by = ByPlace()), I; history = h, groups = all
+    )
+    # Caused infections over own pressure is a reproduction number: the R of
+    # the summed infections.
+    p = reproduction_number(
+        Implied(w), vec(sum(I; dims = 1));
+        history = vec(sum(h; dims = 1))
+    )
+    @test vec(cause) ≈ p
+    @test !(vec(place) ≈ p)
+    # With columns that sum to one, the two agree combined.
+    K = C ./ sum(C; dims = 1)
+    J = reproduction_number(
+        Incidence(w; coupling = K), repeat(γ, 1, 30); history = h
+    )
+    rk = Recurrence(w; coupling = K)
+    @test reproduction_number(Implied(rk), J; history = h, groups = all) ≈
+        reproduction_number(
+        Implied(rk; by = ByPlace()), J; history = h, groups = all
+    )
+end
+
+@testitem "Implied takes infections added from outside off" begin
+    using ReproductionNumber: Implied, Instantaneous, ByPlace
+    using Distributions: mean
+    using ComposableRecurrences: Recurrence
+    w = [0.2, 0.5, 0.3]
+    h = ones(2, 3)
+    K = [0.9 0.1; 0.2 0.8]
+    γ = [0.7, 1.2]
+    a = [fill(3.0, 1, 20); fill(0.5, 1, 20)]
+    r = Recurrence(w; coupling = K)
+    I = r(repeat(γ, 1, 20); history = h, add = a)
+    place = reproduction_number(
+        Implied(r; by = ByPlace()), I; history = h, add = a
+    )
+    @test place ≈ repeat(γ, 1, 20)
+    cause = reproduction_number(Implied(r), I; history = h, add = a)
+    @test cause ≈ repeat(K' * γ, 1, 20)
+    # Instantaneous takes imported cases off its counts in the same way.
+    post = reproduction_number(
+        Instantaneous(r; window = 20), I; history = h, add = a
+    )
+    @test mean.(post[:, end]) ≈ γ rtol = 0.05
+    # With a modifier, imports pass through it, which needs undoing.
+    using ComposableRecurrences: Depletion, Hazard
+    rd = Recurrence(w; modifiers = (Depletion(1000.0, Hazard()),))
+    @test_throws "undone" reproduction_number(
+        Implied(rd), I; history = h, add = a
+    )
+end
+
+@testitem "A user's own attribution" begin
+    using ReproductionNumber: Implied, Attribution, Transmission
+    using ComposableRecurrences: Recurrence
+    import ReproductionNumber: transmission
+    # Credit every infection to the first stratum.
+    struct ToFirst <: Attribution end
+    function transmission(::ToFirst, r::Recurrence, y, x; history)
+        t = transmission(r, y; history = history)
+        return Transmission(
+            [sum(x; dims = 1); zero(x[2:end, :])],
+            [sum(t.pressure; dims = 1); t.pressure[2:end, :]]
+        )
+    end
+    w = [0.5, 0.5]
+    I = [4.0 4.0 4.0; 2.0 2.0 2.0]
+    R = reproduction_number(Implied(w; by = ToFirst()), I; history = ones(2, 2))
+    @test R[1, end] ≈ 6 / 6
+    @test R[2, end] == 0
 end
