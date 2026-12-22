@@ -154,7 +154,7 @@ function _check_growth_rate(V, r)
     return nothing
 end
 
-const _slowest_exit_rate = nondifferentiable(V -> minimum(real, eigvals(V)))
+_slowest_exit_rate(V) = _replayed_plain(V -> minimum(real, eigvals(V)), V)
 
 # The dominant eigenvalue of F x = λ B x at fixed plain vectors x and y.
 _eigenvalue(F, B, x, y) = dot(y, F * x) / dot(y, B * x)
@@ -184,7 +184,7 @@ function _eigen_pair(F, B)
     return B \ w, λ, y, gap
 end
 
-const _plain_eigen = nondifferentiable(_eigen_pair)
+_plain_eigen(F, B) = _replayed_plain(_eigen_pair, F, B)
 
 # The eigenvectors are determined only for a positive, simple dominant
 # eigenvalue; otherwise the Newton Jacobians are singular. λ and the gap to
@@ -216,4 +216,6 @@ function _jacobians(F, B, x, λ, y)
     return Jx, Jy
 end
 
-const _newton_jacobians = nondifferentiable(_jacobians)
+function _newton_jacobians(F, B, x, λ, y)
+    return _replayed_plain(_jacobians, F, B, x, λ, y)
+end

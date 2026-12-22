@@ -1,16 +1,17 @@
-# A value held out of differentiation, worked out again on each replay of a
-# compiled ReverseDiff tape: see `_replayed_plain`.
+# Values a compiled ReverseDiff tape works out again on each replay: see
+# `_replayed_plain` and `_replayed_law`.
 module ReproductionNumberReverseDiffExt
 
-using ReproductionNumber: ReproductionNumber, _record_plain, _tracked_leaf
+using ReproductionNumber: ReproductionNumber, _tracked_leaf
 using EpiAwareADTools: nondifferentiable, track_rrule
 using ChainRulesCore: ChainRulesCore, NoTangent, ZeroTangent
-using ReverseDiff: ReverseDiff, TrackedArray, TrackedReal
+using ReverseDiff: ReverseDiff, ForwardDiff, TrackedArray, TrackedReal
 
 ReproductionNumber._tracked_leaf(x::Union{TrackedReal, TrackedArray}) = x
 
-# The plain value as the tape holds it: a number, or a vector for a tuple;
-# a check that returns `nothing` holds a zero.
+# The plain value as the tape holds it: a number as a number, and anything
+# else, such as a tuple of numbers and arrays, as one vector; a check that
+# returns `nothing` holds a zero.
 struct _Plain{F, A}
     f::F
     args::A
@@ -39,12 +40,28 @@ function _pull!(x::T) where {T}
 end
 
 _as_tracked(x::Real) = float(x)
-_as_tracked(x::Tuple{Vararg{Real}}) = collect(float.(x))
-_as_tracked(::Nothing) = 0.0
+_as_tracked(x) = _flat(x)
+_flat(x::Real) = [float(x)]
+_flat(x::AbstractArray{<:Real}) = vec(float.(x))
+_flat(x::Tuple) = reduce(vcat, map(_flat, x))
+_flat(::Nothing) = [0.0]
 
 _from_tracked(::Real, y) = y
-_from_tracked(x::Tuple{Vararg{Real}}, y) = ntuple(i -> y[i], length(x))
 _from_tracked(::Nothing, y) = nothing
+_from_tracked(x, y) = first(_unflat(x, y, 1))
+_unflat(::Real, y, k) = y[k], k + 1
+function _unflat(x::AbstractArray{<:Real}, y, k)
+    n = length(x)
+    return reshape(y[k:(k + n - 1)], size(x)), k + n
+end
+function _unflat(x::Tuple, y, k)
+    parts = ()
+    for el in x
+        part, k = _unflat(el, y, k)
+        parts = (parts..., part)
+    end
+    return parts, k
+end
 
 # No derivative flows through the plain value.
 function ChainRulesCore.rrule(p::_Plain, x)
@@ -56,6 +73,42 @@ function ReproductionNumber._record_plain(
     ) where {F}
     plain = nondifferentiable(f)(args...)
     return _from_tracked(plain, track_rrule(_Plain(f, args), leaf))
+end
+
+# `f(law, x)` with the law's number fields and `x` as the inputs of one
+# node: the law is rebuilt from its type and fields, and the derivatives
+# are worked out by ForwardDiff at the current values.
+struct _OfLaw{F, L, I}
+    f::F
+    law::L
+    numbers::I
+end
+function (c::_OfLaw)(values...)
+    fields = Any[getfield(c.law, i) for i in 1:fieldcount(typeof(c.law))]
+    for (i, v) in zip(c.numbers, values)
+        fields[i] = v
+    end
+    law = typeof(c.law).name.wrapper(fields...)
+    return c.f(law, last(values))
+end
+
+function ChainRulesCore.rrule(c::_OfLaw, values...)
+    plain = c(map(ReverseDiff.value, values)...)
+    function pullback(Δ)
+        v = collect(promote(map(float ∘ ReverseDiff.value, values)...))
+        ∂ = ForwardDiff.gradient(u -> c(u...), v)
+        return (NoTangent(), map(d -> Δ * d, Tuple(∂))...)
+    end
+    return plain, pullback
+end
+
+function ReproductionNumber._record_law(
+        ::Union{TrackedReal, TrackedArray}, f::F, law, x::Real
+    ) where {F}
+    T = typeof(law)
+    numbers = Tuple(i for i in 1:fieldcount(T) if getfield(law, i) isa Real)
+    inputs = (map(i -> getfield(law, i), numbers)..., x)
+    return track_rrule(_OfLaw(f, law, numbers), inputs...)
 end
 
 end # module ReproductionNumberReverseDiffExt

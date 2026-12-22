@@ -9,7 +9,7 @@
 # and derivative of the replayed point. `f` may return a number, a tuple of
 # numbers or `nothing`, as a check that throws does.
 function _replayed_plain(f::F, args...) where {F}
-    leaf = _tracked_leaf((f, args))
+    leaf = _first_leaf(f, args...)
     leaf === nothing && return nondifferentiable(f)(args...)
     return _record_plain(leaf, f, args...)
 end
@@ -22,7 +22,14 @@ _record_plain(leaf, f::F, args...) where {F} = nondifferentiable(f)(args...)
 _tracked_leaf(::Number) = nothing
 _tracked_leaf(::AbstractArray{<:Union{AbstractFloat, Integer}}) = nothing
 _tracked_leaf(::Union{Symbol, AbstractString, Type, Module}) = nothing
-function _tracked_leaf(x::Union{Tuple, NamedTuple, AbstractArray})
+# One argument at a time, so no tuple holds the arguments together.
+_first_leaf() = nothing
+function _first_leaf(x, rest...)
+    leaf = _tracked_leaf(x)
+    return leaf === nothing ? _first_leaf(rest...) : leaf
+end
+_tracked_leaf(x::Union{Tuple, NamedTuple}) = _first_leaf(values(x)...)
+function _tracked_leaf(x::AbstractArray)
     for el in x
         leaf = _tracked_leaf(el)
         leaf === nothing || return leaf
@@ -38,3 +45,16 @@ function _tracked_leaf(x::T) where {T}
     end
     return nothing
 end
+
+# `f(law, x)` for an offspring law and a number, worked out again with its
+# derivatives on each replay of a compiled ReverseDiff tape: for a function
+# whose loops, such as the length of a sum, depend on the law's values.
+# The extension records it when the law's number fields or `x` are tracked
+# and the law can be rebuilt from its type and fields.
+function _replayed_law(f::F, law, x::Real) where {F}
+    leaf = _first_leaf(law, x)
+    leaf === nothing && return f(law, x)
+    return _record_law(leaf, f, law, x)
+end
+
+_record_law(leaf, f::F, law, x) where {F} = f(law, x)

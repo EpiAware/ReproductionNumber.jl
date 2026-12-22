@@ -101,7 +101,7 @@ A `DomainError` reports an `r` past that bound.
 """
 function reproduction_number(method::GrowthRate, r::Real)
     gt = method.gt
-    nondifferentiable(r -> _check_mgf_domain(_plain_gt(gt), r))(r)
+    _replayed_plain(r -> _check_mgf_domain(_plain_gt(gt), r), r)
     return inv(mgf(gt, -r))
 end
 
@@ -184,9 +184,7 @@ function growth_rate(method::GrowthRate, R::Real)
     # The root on plain values, then one Newton step on the differentiated
     # ones: the step leaves the value unchanged, and by the implicit function
     # theorem its derivative is that of the root.
-    r0, slope = nondifferentiable(
-        R -> _euler_lotka_root(_plain_gt(gt), R)
-    )(R)
+    r0, slope = _replayed_plain(R -> _euler_lotka_root(_plain_gt(gt), R), R)
     return r0 - (log(mgf(gt, -r0)) + log(R)) / slope
 end
 
