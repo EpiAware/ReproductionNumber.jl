@@ -7,7 +7,7 @@ ReproductionNumber turns the quantities an analysis already has into reproductio
 Every method is a small type, and [`reproduction_number`](/lib/public#ReproductionNumber.reproduction_number) applies it. A scalar maps to a scalar, a vector is over time, and a matrix is strata by time. See [Methods and dimensions](/explanation/methods-and-dimensions#methods-and-dimensions).
 
 ```julia
-using ReproductionNumber, Distributions
+using ReproductionNumber, Distributions, ReparameterisedDistributions
 using ReproductionNumber: GrowthRate, Incidence, Instantaneous, Offspring
 
 gt = Gamma(2.5, 2.0)
@@ -23,15 +23,18 @@ reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])
 
 ## The methods
 
-|                                                            Method |               Input |                Output |                                                                          Tutorial |
-| -----------------------------------------------------------------:| -------------------:| ---------------------:| ---------------------------------------------------------------------------------:|
-|         [`GrowthRate`](/lib/public#ReproductionNumber.GrowthRate) |         growth rate |                     R |                        [R from a growth rate](/tutorials/growth-rate#growth-rate) |
-|           [`Incidence`](/lib/public#ReproductionNumber.Incidence) |                  Rt |    expected incidence |                               [Renewal incidence](/tutorials/incidence#incidence) |
-|   [`Instantaneous`](/lib/public#ReproductionNumber.Instantaneous) |           incidence | Gamma posterior of Rt |         [Rt from an outbreak](/tutorials/rt-from-an-outbreak#rt-from-an-outbreak) |
-|                     [`Case`](/lib/public#ReproductionNumber.Case) |           incidence |    R per day of cases |         [Rt from an outbreak](/tutorials/rt-from-an-outbreak#rt-from-an-outbreak) |
-| [`NextGeneration`](/lib/public#ReproductionNumber.NextGeneration) | transmission matrix |                    R0 |       [R0 from a compartmental model](/tutorials/next-generation#next-generation) |
-|           [`Offspring`](/lib/public#ReproductionNumber.Offspring) |       offspring law |                     R |               [Offspring, control and extinction](/tutorials/offspring#offspring) |
-|       [`Generations`](/lib/public#ReproductionNumber.Generations) |   transmission tree |       R by generation | [Superspreading and transmission trees](/tutorials/superspreading#superspreading) |
+The same call, `reproduction_number(method, ...)`, gives each estimand; the method picks it.
+
+|                    Estimand |                                                                                                               Method |                           Input |                Output |                                                                          Tutorial |
+| ---------------------------:| --------------------------------------------------------------------------------------------------------------------:| -------------------------------:| ---------------------:| ---------------------------------------------------------------------------------:|
+|          R0 or a constant R |                                                            [`GrowthRate`](/lib/public#ReproductionNumber.GrowthRate) |                     growth rate |                     R |                        [R from a growth rate](/tutorials/growth-rate#growth-rate) |
+|                          R0 |                                                    [`NextGeneration`](/lib/public#ReproductionNumber.NextGeneration) |             transmission matrix |                    R0 |       [R0 from a compartmental model](/tutorials/next-generation#next-generation) |
+|                           R |                                                              [`Offspring`](/lib/public#ReproductionNumber.Offspring) |                   offspring law |                     R |               [Offspring, control and extinction](/tutorials/offspring#offspring) |
+|             R under control | [`Offspring`](/lib/public#ReproductionNumber.Offspring) of [`controlled`](/lib/public#ReproductionNumber.controlled) | offspring law and control level |                     R |               [Offspring, control and extinction](/tutorials/offspring#offspring) |
+|           Rt, instantaneous |                                                      [`Instantaneous`](/lib/public#ReproductionNumber.Instantaneous) |                       incidence | Gamma posterior of Rt |         [Rt from an outbreak](/tutorials/rt-from-an-outbreak#rt-from-an-outbreak) |
+|                    Rt, case |                                                                        [`Case`](/lib/public#ReproductionNumber.Case) |                       incidence |    R per day of cases |         [Rt from an outbreak](/tutorials/rt-from-an-outbreak#rt-from-an-outbreak) |
+|             R by generation |                                                          [`Generations`](/lib/public#ReproductionNumber.Generations) |               transmission tree |       R by generation | [Superspreading and transmission trees](/tutorials/superspreading#superspreading) |
+| Expected incidence, from Rt |                                                              [`Incidence`](/lib/public#ReproductionNumber.Incidence) |                              Rt |    expected incidence |                               [Renewal incidence](/tutorials/incidence#incidence) |
 
 A continuous generation time is discretised by ComposableRecurrences, which needs `using CensoredDistributions`.
 
@@ -39,10 +42,10 @@ A continuous generation time is discretised by ComposableRecurrences, which need
 using CensoredDistributions
 
 incidence = reproduction_number(
-    Incidence(gt; lags = 20), fill(1.2, 30); history = fill(10.0, 20)
+    Incidence(gt), fill(1.2, 30); history = fill(10.0, 20)
 )
 post = reproduction_number(
-    Instantaneous(gt; lags = 20), incidence; history = fill(10.0, 20)
+    Instantaneous(gt), incidence; history = fill(10.0, 20)
 )
 round(mean(post[end]); digits = 2)
 ```
@@ -76,7 +79,7 @@ From an offspring law, the package gives R, the extinction probability, the law 
 
 ```julia
 R, k = 2.0, 0.5
-law = NegativeBinomial(k, k / (k + R))
+law = reparameterise(NegativeBinomial; mean = R, dispersion = k)
 (
     R = reproduction_number(Offspring(), law),
     extinction = extinction_probability(law; generations = 100),
@@ -86,13 +89,17 @@ law = NegativeBinomial(k, k / (k + R))
 ```
 
 ```ansi
-(R = 2.0, extinction = 0.6403882032022077, R_controlled = 1.0, top_20_percent = 0.7033714629099153)
+(R = 2.0, extinction = 0.6403882032022081, R_controlled = 1.0, top_20_percent = 0.7033714629099153)
 ```
 
 [`end_of_outbreak`](/lib/public#ReproductionNumber.end_of_outbreak) uses the same law with a generation time to say when an outbreak is likely over; see [End of an outbreak](/tutorials/end-of-outbreak#end-of-outbreak).
 
 ## Where to go next
 - Full interface: [Public API](/lib/public#public-api).
+
+- Bringing your own law: [Laws](/explanation/methods-and-dimensions#laws).
+
+- Reported counts with delays and noise: [Rt with observation error](/how-to/observation-error#observation-error).
 
 - Fitting an input first: [Fitting an offspring law](/tutorials/fitting-an-offspring-law#fitting-offspring).
 

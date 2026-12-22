@@ -2,7 +2,7 @@
 
 > Reproduction numbers from growth rates, incidence, compartmental models and offspring data.
 
-Base URL: https://epiaware.org/ReproductionNumber.jl/previews/PR40/
+Base URL: https://reproductionnumber.epiaware.org/previews/PR40/
 
 Repository: https://github.com/EpiAware/ReproductionNumber.jl. Load only the individual `.md` pages needed for your task, or query live installed docstrings with `@doc ReproductionNumber.<symbol>`.
 

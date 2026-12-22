@@ -7,11 +7,12 @@ Overdispersed offspring laws concentrate transmission in a few cases. This page 
 [`transmission_share`](/lib/public#ReproductionNumber.transmission_share) gives the share of transmission caused by the most infectious share of cases. [`case_share`](/lib/public#ReproductionNumber.case_share) is its inverse: the share of cases behind a share of transmission.
 
 ```julia
-using ReproductionNumber, Distributions
+using ReproductionNumber, Distributions, ReparameterisedDistributions
 using ReproductionNumber: Generations
 
 R = 2.5
-laws = [NegativeBinomial(k, k / (k + R)) for k in (0.16, 1.0, 10.0)]
+laws = [reparameterise(NegativeBinomial; mean = R, dispersion = k)
+    for k in (0.16, 1.0, 10.0)]
 [transmission_share(law; top = 0.2) for law in laws]
 ```
 
@@ -46,7 +47,9 @@ df = reduce(vcat, [
     DataFrame(
         top = tops, k = string(kk),
         share = [
-            transmission_share(NegativeBinomial(kk, kk / (kk + R)); top = t)
+            transmission_share(
+                reparameterise(NegativeBinomial; mean = R, dispersion = kk); top = t
+            )
                 for t in tops
         ],
     ) for kk in (0.16, 1.0, 10.0)

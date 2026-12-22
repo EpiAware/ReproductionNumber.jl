@@ -13,15 +13,15 @@ using ReproductionNumber: Case, Incidence, Instantaneous
 gt = Gamma(2.5, 2.0)
 Rt = [fill(1.5, 25); fill(0.8, 25)]
 history = fill(10.0, 20)
-incidence = reproduction_number(Incidence(gt; lags = 20), Rt; history = history)
+incidence = reproduction_number(Incidence(gt), Rt; history = history)
 round.(incidence[[1, 25, 50]]; digits = 1)
 ```
 
 ```ansi
 3-element Vector{Float64}:
   14.8
- 103.3
-  23.6
+ 103.6
+  23.8
 ```
 
 ## Instantaneous reproduction number
@@ -30,7 +30,7 @@ round.(incidence[[1, 25, 50]]; digits = 1)
 
 ```julia
 post = reproduction_number(
-    Instantaneous(gt; window = 7, lags = 20), incidence; history = history
+    Instantaneous(gt; window = 7), incidence; history = history
 )
 times = [10, 20, 30, 40, 50]
 [times round.(mean.(post[times]); digits = 2) round.(
@@ -53,7 +53,7 @@ The default prior is `Gamma(1, 5)`, with mean 5. With a window of 1 and only a f
 
 ```julia
 post_1 = reproduction_number(
-    Instantaneous(gt; prior = Gamma(1.0, 1.0), lags = 20), incidence;
+    Instantaneous(gt; prior = Gamma(1.0, 1.0)), incidence;
     history = history
 )
 round.(mean.(post_1[times]); digits = 2)
@@ -73,7 +73,7 @@ round.(mean.(post_1[times]); digits = 2)
 [`Case`](/lib/public#ReproductionNumber.Case) takes the same daily incidence. It gives the case reproduction number for each day: the mean number of cases infected by a case with onset that day.
 
 ```julia
-R_case = reproduction_number(Case(gt; lags = 20), incidence; history = history)
+R_case = reproduction_number(Case(gt), incidence; history = history)
 [times round.(R_case[times]; digits = 2)]
 ```
 
@@ -116,7 +116,7 @@ draw(plt; axis = (ylabel = "Rt",))
 
 ![](dcrxgnw.png){width=600px height=450px}
 
-The case reproduction number looks forward: a case's R counts the cases it later infected. So it leads the change in Rt, where the instantaneous reproduction number lags it. Cases near the end have few later cases to count, so their R is biased down.
+The case reproduction number leads because it looks forward: a case's R counts the cases it later infected. Cases near the end have few later cases to count, so their R is biased down.
 
 ## From a line list
 

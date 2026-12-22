@@ -34,8 +34,11 @@ ComposableRecurrences computes both sums: ``\Lambda`` forward in time, and
 Cases near the end have few later cases to count, so their R is biased
 down.
 
-`Case(gt; kwargs...)` takes the keywords of its `Recurrence`, such as
-`lags`; a continuous `gt` needs `using CensoredDistributions` first.
+`Case(gt; max_delay, cutoff, kwargs...)` passes other keywords to its
+`Recurrence`.
+`max_delay` and `cutoff` set the GT discretisation, and a GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
+A continuous `gt` needs `using CensoredDistributions` first.
 `Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
 The `recurrence` field holds the renewal recurrence.
 
@@ -105,16 +108,20 @@ R = \frac{1}{M(-r)}.
 ```
 
 `GrowthRate(gt)` uses this closed form, so `gt` must have an `mgf`, as the
-standard Distributions families do.
+standard Distributions families and ConvolvedDistributions' composite laws
+do.
 
-`GrowthRate(gt; lags)` uses the GT discretised on `lags` daily lags through
-ComposableRecurrences instead, so it matches a discrete renewal model
-exactly.
+`GrowthRate(gt; max_delay)` uses the GT discretised on daily lags up to
+`max_delay` through ComposableRecurrences instead, so it matches a discrete
+renewal model exactly.
+A GT with no `mgf` is discretised even without `max_delay`.
+`max_delay` and `cutoff` set the discretisation, and the GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
 `GrowthRate(masses)` takes the daily GT masses directly.
 The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
-``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.605.
+``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.606.
 
 # Examples
 
@@ -143,16 +150,34 @@ I_t = R_t \sum_{l=1}^{L} w_l I_{t-l},
 ```
 
 where ``w`` are the daily generation time (GT) masses on ``L`` lags.
-ComposableRecurrences runs the recurrence, so `Incidence(gt; kwargs...)`
-takes the keywords of its `Recurrence`: `lags` for a continuous GT, and
-`coupling` to mix strata.
-A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
-extension, so load `using CensoredDistributions` first.
+ComposableRecurrences runs the recurrence, so
+`Incidence(gt; max_delay, cutoff, kwargs...)` passes other keywords to its
+`Recurrence`, such as `coupling` to mix strata.
+A `gt` distribution is discretised on daily lags up to `max_delay`, the
+largest delay the kernel includes.
+Without `max_delay`, a GT with a finite upper bound, such as a truncated one,
+runs to that bound, and any other GT to its `1 - cutoff` quantile, with
+`cutoff = 1e-3` by default.
+`max_delay` is a cap: a larger value changes nothing, and a smaller one that
+leaves out more than `cutoff` of the GT mass raises an error.
+`cutoff` bounds the GT mass past `max_delay`; the renewal kernel also drops
+lag 0, so it keeps the GT mass from lag 1 to `max_delay`.
+`history` needs at least as many days as the longest kernel: a shorter one is
+padded with zeros.
+A default length that follows the GT parameters is fixed when a compiled
+ReverseDiff tape is recorded.
+Inside a fit, leave `max_delay` unset, or set it generously, since a
+parameter value that moves mass past it raises an error.
+ComposableRecurrences' CensoredDistributions extension does the
+discretisation, so load `using CensoredDistributions` first.
+A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
+method, and under AD a law that is not a Distributions type also needs an
+`EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
 `Incidence(masses)` takes the daily GT masses directly.
 
-This is the forward map only.
-Estimating Rt from observed incidence happens elsewhere, and its output is
-passed in here.
+This is the forward map.
+[`Instantaneous`](@ref ReproductionNumber.Instantaneous) and
+[`Case`](@ref ReproductionNumber.Case) estimate Rt from incidence.
 
 # Examples
 
@@ -199,10 +224,12 @@ With a window of 1 and few cases a day, the default prior `Gamma(1, 5)`
 (mean 5) pulls a low Rt upwards; pass another, such as
 `prior = Gamma(1.0, 1.0)`, or widen the window.
 ComposableRecurrences computes ``\Lambda``, so
-`Instantaneous(gt; window, prior, kwargs...)` takes the keywords of its
-`Recurrence`, such as `lags`.
-A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
-extension, so load `using CensoredDistributions` first.
+`Instantaneous(gt; window, prior, max_delay, cutoff, kwargs...)` passes other
+keywords to its `Recurrence`.
+`max_delay` and `cutoff` set the GT discretisation, and a GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
+ComposableRecurrences' CensoredDistributions extension does the
+discretisation, so load `using CensoredDistributions` first.
 `Instantaneous(masses; window, prior)` takes the daily GT masses directly.
 The `recurrence`, `window` and `prior` fields hold these choices.
 The conjugate reproduction number tutorial in the ComposableRecurrences
@@ -324,7 +351,8 @@ share of transmission, so
 
 # Arguments
 
-  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+  - `law`: the offspring law, any law with `mean` and `pdf`, or a
+    `(; cases, contacts)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -374,8 +402,6 @@ A cluster is a transmission chain: an index case, whose parent is not a
 case in the tree, and all the cases descended from it.
 One tree can hold several clusters, and a vector of trees pools the
 clusters of all of them.
-The law form, `1 - cdf(chain_size, size)`, waits for ComposableRecurrences
-to give the chain-size distribution.
 
 # Arguments
 
@@ -422,14 +448,15 @@ The result is the ConvolvedDistributions mixture
 `mixed(q -> compound(law, Bernoulli(q)), p)` of the fixed-`p` laws over `p`,
 whose PGF is ``\mathbb{E}_p\left[G(1 - p + p s)\right]`` with ``G`` the
 PGF of `law`.
-A `Dirac` law for `p` gives the fixed-`p` law.
+A law for `p` with all its mass at one value, such as `Dirac`, gives the
+fixed-`p` law.
 
 # Arguments
 
-  - `law`: the offspring law, a discrete distribution on the non-negative
-    integers.
+  - `law`: the offspring law on the non-negative integers: any law with
+    `mean`, `pdf` and an integer `eltype`; see [Laws](@ref laws).
   - `p`: the probability that a transmission survives the intervention, or
-    a law for it on ``[0, 1]``.
+    a law for it on ``[0, 1]``; see [Laws](@ref laws).
 
 # Examples
 
@@ -507,13 +534,11 @@ Any law with a `pgf` works, including a [`controlled`](@ref) law.
 
 The map holds the law, so ComposableRecurrences differentiates the iteration
 by plain AD rather than its own rule, and says so once per session.
-A `Transform` that takes a distribution as its parameter would let it use
-the rule.
 
 # Arguments
 
-  - `law`: the offspring law, a discrete distribution on the non-negative
-    integers.
+  - `law`: the offspring law on the non-negative integers: any law with
+    `pgf`; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -630,7 +655,7 @@ true
 
 Reproduction number from `x` by `method`.
 
-This is the single entry point of the package.
+Every reproduction number in the package comes through this function.
 Each method type adds its own methods.
 
 The dimension rule matches ComposableRecurrences: a scalar maps to a scalar,
@@ -735,8 +760,8 @@ R as the mean of the offspring law `law`.
 # Arguments
 
   - `method`: an [`Offspring`](@ref) method.
-  - `law`: the offspring law, a discrete distribution on the non-negative
-    integers.
+  - `law`: the offspring law on the non-negative integers: any law with
+    `mean`; see [Laws](@ref laws).
 
 R by generation from the `cases` table of `tree`, over the generations that
 have closed cases.
@@ -764,7 +789,8 @@ the same way [@placeholder].
 
 # Arguments
 
-  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+  - `law`: the offspring law, any law with `mean` and `pdf`, or a
+    `(; cases, contacts)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 
