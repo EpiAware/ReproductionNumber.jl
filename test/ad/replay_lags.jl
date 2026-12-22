@@ -67,6 +67,22 @@
         @test occursin("pass `max_delay`", sprint(showerror, err))
     end
 
+    @testset "GT from indexed parameters, more days" begin
+        # Numbers indexed from a tracked array take their values lazily; the
+        # check brings them up to date before it reads them.
+        f = function (θ)
+            m = Instantaneous(Gamma(θ[1], θ[2]); window = 4)
+            R = reproduction_number(m, incidence; history = fill(8.0, 30))
+            return sum(mean.(R))
+        end
+        tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, [2.5, 2.0]))
+        # Only the scale moves.
+        run = [2.5, 4.0]
+        @test_throws "pass `max_delay`" ReverseDiff.gradient!(
+            similar(run), tape, run
+        )
+    end
+
     @testset "Incidence with max_delay" for move in moves
         f = function (θ)
             m = Incidence(gamma(θ[1:2]); max_delay = 25)

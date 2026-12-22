@@ -15,7 +15,28 @@ struct _Plain{F, A}
     f::F
     args::A
 end
-(p::_Plain)(_) = _as_tracked(nondifferentiable(p.f)(p.args...))
+function (p::_Plain)(_)
+    _pull!((p.f, p.args))
+    return _as_tracked(nondifferentiable(p.f)(p.args...))
+end
+
+# A number taken from a tracked array by indexing gets its value from the
+# array only when it is the input of a tape instruction, so the numbers the
+# plain value reads are brought up to date first.
+_pull!(x::TrackedReal) = ReverseDiff.pull_value!(x)
+_pull!(::Union{TrackedArray, Number, AbstractArray{<:AbstractFloat}}) = nothing
+_pull!(::Union{Symbol, AbstractString, Type, Module}) = nothing
+function _pull!(x::Union{Tuple, NamedTuple, AbstractArray})
+    foreach(_pull!, x)
+    return nothing
+end
+function _pull!(x::T) where {T}
+    isstructtype(T) || return nothing
+    for i in 1:fieldcount(T)
+        isdefined(x, i) && _pull!(getfield(x, i))
+    end
+    return nothing
+end
 
 _as_tracked(x::Real) = float(x)
 _as_tracked(x::Tuple{Vararg{Real}}) = collect(float.(x))
