@@ -22,7 +22,8 @@ end
     M = [0.9 0.2; 0.1 0.8]
     r = Recurrence(
         w; modifiers = (;
-            move = Redistribute(M), pool = Depletion(PerStratum([1.0e6, 300.0])),
+            move = Redistribute(M),
+            pool = Depletion(PerStratum([1.0e6, 300.0])),
         )
     )
     y = r(repeat(γ, 1, 40); history = h)
@@ -81,6 +82,6 @@ end
     y = r(fill(1.2, 2, 30); history = h)
     @test_throws "Allocate" reproduction_number(Implied(r), y; history = h)
     # Where infections happen still works.
-    @test size(reproduction_number(Implied(r; by = ByPlace()), y; history = h)) ==
-        (2, 30)
+    place = Implied(r; by = ByPlace())
+    @test size(reproduction_number(place, y; history = h)) == (2, 30)
 end
