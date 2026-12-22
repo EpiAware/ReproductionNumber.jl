@@ -136,7 +136,8 @@ value ``z^*``, the `1 - top` quantile:
 ```
 
 From a tree, the closed cases are ranked by their number of infectees, in
-the same way [@placeholder].
+the same way, as in
+[Lloyd-Smith et al. (2005)](https://doi.org/10.1038/nature04153).
 
 # Arguments
 

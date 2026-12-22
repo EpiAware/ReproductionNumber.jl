@@ -32,6 +32,8 @@ down.
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` needs `using CensoredDistributions` first.
 `Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
 `Case(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
 The `recurrence` field holds the renewal recurrence.
 

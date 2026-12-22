@@ -23,6 +23,13 @@ Reproduction numbers from growth rates, incidence, compartmental models and offs
 
 ## Getting started
 
+Install ReproductionNumber from GitHub:
+
+```julia
+using Pkg
+Pkg.add(url = "https://github.com/EpiAware/ReproductionNumber.jl")
+```
+
 See the [documentation](https://reproductionnumber.epiaware.org/dev/).
 The [methods table](https://reproductionnumber.epiaware.org/dev/tutorials/#which-reproduction-number) shows which method gives R0, Rt or R under control.
 
