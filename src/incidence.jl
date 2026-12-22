@@ -35,6 +35,25 @@ method, and under AD a law that is not a Distributions type also needs an
 `Incidence(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is,
 such as a model's own renewal with its coupling and modifiers.
 
+`population = N` adds susceptible depletion, so incidence is drawn from the
+susceptibles ``S`` left of a population ``N``.
+The default form, `depletion = ComposableRecurrences.Hazard()`, takes the
+renewal's infection pressure as a hazard on the susceptibles,
+
+```math
+I_t = S_{t-1} \left(1 - e^{-R_t \Lambda_t / N}\right), \qquad
+S_t = S_{t-1} - I_t, \qquad \Lambda_t = \sum_{l=1}^{L} w_l I_{t-l}.
+```
+
+EpiNow2 scales the renewal by the share of susceptibles left, with a floor,
+which is `depletion = ComposableRecurrences.Floor()`:
+``I_t = \max(S_{t-1} / N, 10^{-6}) R_t \Lambda_t``.
+`susceptible` sets the susceptibles at the start, `N` by default.
+`population` and `susceptible` are a number, or a vector with one per
+stratum.
+`depletion` and `susceptible` without `population` raise an error.
+The depletion acts after any `modifiers` passed through.
+
 This is the forward map.
 [`Instantaneous`](@ref ReproductionNumber.Instantaneous) and
 [`Case`](@ref ReproductionNumber.Case) estimate Rt from incidence.
@@ -60,12 +79,38 @@ struct Incidence{R <: Recurrence} <: ReproductionMethod
     "The renewal recurrence over the GT."
     recurrence::R
     function Incidence(
-            gt; max_delay = nothing, cutoff = 1.0e-3, kwargs...
+            gt; population = nothing, depletion = nothing,
+            susceptible = nothing, max_delay = nothing, cutoff = 1.0e-3,
+            kwargs...
         )
-        recurrence = _gt_recurrence(gt; max_delay, cutoff, kwargs...)
+        modifiers = _depletion_modifiers(
+            population, depletion, susceptible, kwargs
+        )
+        recurrence = _gt_recurrence(gt; max_delay, cutoff, modifiers...)
         return new{typeof(recurrence)}(recurrence)
     end
 end
+
+# The `Recurrence` keywords with susceptible depletion added after any
+# modifiers passed through.
+function _depletion_modifiers(population, depletion, susceptible, kwargs)
+    if population === nothing
+        depletion === nothing && susceptible === nothing && return kwargs
+        throw(
+            ArgumentError(
+                "`depletion` and `susceptible` need a `population`"
+            )
+        )
+    end
+    pools = (S = _per_stratum(susceptible),)
+    form = something(depletion, CR.Hazard())
+    pool = CR.Depletion(_per_stratum(population), form; pools)
+    modifiers = (get(kwargs, :modifiers, ())..., pool)
+    return (; kwargs..., modifiers)
+end
+
+_per_stratum(x) = x
+_per_stratum(x::AbstractVector) = CR.PerStratum(x)
 
 @doc raw"""
 Expected incidence from `Rt` through the renewal recurrence of `method`.
@@ -82,7 +127,34 @@ The output has the shape of `Rt`.
 
   - `history`: the seeding incidence, at least as long as the GT lags, with
     one row per stratum for a matrix `Rt`.
+  - `seed`: in place of `history`, the incidence on the last seeding day, a
+    number or one per stratum. The history before it grows at the rate the
+    first `Rt` implies for the recurrence, as an epidemic already growing
+    would.
 """
-function reproduction_number(method::Incidence, Rt::AbstractVecOrMat; history)
-    return method.recurrence(Rt; history = history)
+function reproduction_number(
+        method::Incidence, Rt::AbstractVecOrMat; history = nothing,
+        seed = nothing
+    )
+    h = _incidence_history(method.recurrence, Rt, history, seed)
+    return method.recurrence(Rt; history = h)
 end
+
+# The history a call runs on: `history` as given, or from `seed` the
+# geometric history ``h_l = I_0 e^{\rho (l - L)}`` over the ``L`` lags of the
+# kernel, at the growth rate ``\rho`` of the first step.
+function _incidence_history(r, Rt, history, seed)
+    if seed === nothing
+        history === nothing &&
+            throw(ArgumentError("give the incidence `history` or a `seed`"))
+        return history
+    end
+    history === nothing || throw(
+        ArgumentError("give the incidence `history` or a `seed`, not both")
+    )
+    (; rate) = CR.growth(r, _first_gain(Rt))
+    return CR.exponential_history(seed, rate, CR._nlags(r.kernel))
+end
+
+_first_gain(Rt::AbstractVector) = first(Rt)
+_first_gain(Rt::AbstractMatrix) = CR.PerStratum(Rt[:, 1])
