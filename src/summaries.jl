@@ -265,8 +265,12 @@ end
 function _cluster_sizes(cases)
     parent_of = Dict(zip(cases.id, cases.parent))
     root(id) = haskey(parent_of, parent_of[id]) ? root(parent_of[id]) : id
-    roots = map(root, cases.id)
-    return [count(==(r), roots) for r in unique(roots)]
+    counts = Dict{eltype(cases.id), Int}()
+    for id in cases.id
+        r = root(id)
+        counts[r] = get(counts, r, 0) + 1
+    end
+    return collect(values(counts))
 end
 
 # The number of infectees of each closed case.
