@@ -143,7 +143,7 @@ julia> t.pressure
  1.0  2.8
 ```
 """
-function transmission(
+@inline function transmission(
         r::Recurrence, y::AbstractVecOrMat; history,
         by::Attribution = ByCause(), add = nothing
     )
@@ -152,11 +152,13 @@ function transmission(
 end
 
 # `x` is `y` less the infections added from outside; the pressure comes
-# from all of `y`.
-function transmission(::ByPlace, r::Recurrence, y, x; history)
+# from all of `y`. The functions that pass the recurrence on are inlined:
+# a call that returns or holds a caller's constant array, such as a fixed
+# contact matrix, is refused by Enzyme's default mode.
+@inline function transmission(::ByPlace, r::Recurrence, y, x; history)
     return Transmission(x, CR.pressure(r, y; history = history))
 end
-function transmission(::ByCause, r::Recurrence, y, x; history)
+@inline function transmission(::ByCause, r::Recurrence, y, x; history)
     _check_undone(r)
     p = CR.pressure(Recurrence(r.kernel), y; history = history)
     r.coupling isa UniformScaling && return Transmission(x, p)
@@ -166,7 +168,31 @@ function transmission(::ByCause, r::Recurrence, y, x; history)
 end
 
 _without(y, ::Nothing) = y
-_without(y, add) = y .- _added(add, y)
+function _without(y, add)
+    x = y .- _added(add, y)
+    _check_imports(y, x)
+    return x
+end
+
+# Imports larger than the infections, beyond rounding, would give a
+# negative R, so they are an error that names the stratum and the day.
+const _check_imports = nondifferentiable(
+    function (y, x)
+        tol = sqrt(eps(float(eltype(y))))
+        i = findfirst(k -> x[k] < -tol * max(abs(y[k]), 1), eachindex(x))
+        i === nothing && return nothing
+        where = x isa AbstractVector ? "day $(i)" :
+            "stratum $(Tuple(CartesianIndices(x)[i])[1]), day " *
+            "$(Tuple(CartesianIndices(x)[i])[2])"
+        throw(
+            ArgumentError(
+                "the infections added from outside are larger than the " *
+                    "infections on $(where); `add` must be part of the " *
+                    "infections, as the model adds it"
+            )
+        )
+    end
+)
 
 # `add` read as the recurrence reads it: a number, a vector over time, a
 # strata × time matrix, or a `PerStratum` of one value per stratum or of a
@@ -197,7 +223,7 @@ function _bad_added(a, y)
     )
 end
 
-function _check_add(r::Recurrence, add)
+@inline function _check_add(r::Recurrence, add)
     (add === nothing || isempty(r.modifiers)) && return nothing
     throw(
         ArgumentError(
@@ -210,7 +236,7 @@ end
 
 # Depletion is kept as it is; any other modifier changes what a stratum
 # causes and needs to be undone.
-function _check_undone(r::Recurrence)
+@inline function _check_undone(r::Recurrence)
     all(m -> m isa CR.Depletion, values(r.modifiers)) && return nothing
     throw(
         ArgumentError(
@@ -221,7 +247,7 @@ function _check_undone(r::Recurrence)
     )
 end
 
-_coupling_matrix(c::AbstractMatrix) = c
+@inline _coupling_matrix(c::AbstractMatrix) = c
 function _coupling_matrix(c)
     throw(
         ArgumentError(

@@ -60,7 +60,7 @@ struct Implied{R <: Recurrence, B <: Attribution} <: ReproductionMethod
     window::Int
     "How infections are attributed to strata, an [`Attribution`](@ref)."
     by::B
-    function Implied(
+    @inline function Implied(
             gt; window::Integer = 1, by::Attribution = ByCause(),
             max_delay = nothing, cutoff = 1.0e-3, kwargs...
         )
@@ -95,7 +95,7 @@ It is [`transmission`](@ref), then [`combine`](@ref), then the ratio.
   - `add`: the infections added from outside, as passed to the model, or
     `nothing`; they are taken off the infections, as no stratum caused them.
 """
-function reproduction_number(
+@inline function reproduction_number(
         method::Implied, infections::AbstractVecOrMat; history,
         groups = nothing, min_pressure::Real = 0, add = nothing
     )

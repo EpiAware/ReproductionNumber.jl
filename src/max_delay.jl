@@ -92,7 +92,7 @@ function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
     return Recurrence(gt; lags = _gt_lags(gt, max_delay, cutoff), kwargs...)
 end
 
-function _gt_recurrence(
+@inline function _gt_recurrence(
         masses::AbstractVector{<:Real}; max_delay, cutoff, kwargs...
     )
     max_delay === nothing || throw(

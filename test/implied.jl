@@ -275,6 +275,10 @@ end
     c = [30.0 0 0; 0 2 0; 1 1 1]
     v = r(R; history = h, add = c)
     @test reproduction_number(Implied(r), v; history = h, add = c) ≈ R
+    # Imports larger than the infections would give a negative R.
+    @test_throws "stratum 1, day 2" reproduction_number(
+        Implied(r), y; history = h, add = [30.0, 500.0, 0.0]
+    )
     # Other shapes are refused, in Instantaneous too.
     @test_throws "`add` takes" reproduction_number(
         Implied(r), y; history = h, add = [1.0, 2.0]
