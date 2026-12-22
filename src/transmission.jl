@@ -410,6 +410,10 @@ end
 
 # `den <= floor` on the value alone. ForwardDiff orders a dual by its
 # partials when the values are equal, so a pressure of zero seeded with a
-# positive partial, as in ReverseDiff's broadcast, is above zero; the next
-# float up keeps the values apart.
-_at_most(den, floor) = den < nextfloat(float(floor))
+# positive partial, as in ReverseDiff's broadcast, is above zero; a bound just
+# above the floor keeps the values apart. It is at least the smallest normal
+# float, as XLA, under Reactant, flushes smaller ones to zero.
+function _at_most(den, floor)
+    bound = float(floor)
+    return den < max(nextfloat(bound), floatmin(bound))
+end
