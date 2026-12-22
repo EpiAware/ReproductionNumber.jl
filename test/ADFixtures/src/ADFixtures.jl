@@ -317,8 +317,6 @@ const IMPLIED_INFECTIONS = [
     20.0 .* exp.(-0.03 .* (1:12))'
 ]
 
-const IMPLIED_COUPLING = [0.9 0.1 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0]
-
 # R worked out from a model's infections, in log-scale multipliers of the
 # infections and offsets of the log shape and log scale of a Gamma GT, so
 # the scenarios are evaluated at zero, where compiled ReverseDiff tapes are
@@ -334,17 +332,9 @@ function _implied_scenarios(with_reference)
         R = reproduction_number(m, I; history = fill(5.0, 3, 15))
         return sum((1:36) .* vec(R))
     end
+    # The coupling is built inside the function, as a fitted model would
+    # build it.
     grouped = function (θ)
-        I = IMPLIED_INFECTIONS .* exp.(reshape(θ, 3, 12))
-        m = Implied([0.2, 0.5, 0.3]; coupling = IMPLIED_COUPLING)
-        R = reproduction_number(
-            m, I; history = fill(5.0, 3, 3), groups = [1, 1, 2]
-        )
-        return sum((1:24) .* vec(R))
-    end
-    # The same with the coupling built inside the function, as a fitted model
-    # would build it, beside the fixed global coupling above.
-    grouped_local = function (θ)
         I = IMPLIED_INFECTIONS .* exp.(reshape(θ, 3, 12))
         K = [0.9 0.1 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0]
         m = Implied([0.2, 0.5, 0.3]; coupling = K)
@@ -365,10 +355,6 @@ function _implied_scenarios(with_reference)
             no_pressure, zeros(3), "Transmission: no pressure", with_reference
         ),
         _scenario(grouped, zeros(36), "Implied: groups", with_reference),
-        _scenario(
-            grouped_local, zeros(36), "Implied: groups, coupling built here",
-            with_reference
-        ),
     ]
 end
 

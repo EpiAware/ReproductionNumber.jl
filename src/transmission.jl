@@ -147,23 +147,24 @@ julia> t.pressure
         r::Recurrence, y::AbstractVecOrMat; history,
         by::Attribution = ByCause(), add = nothing
     )
+    # Inlined for Enzyme's default mode: it passes on a recurrence.
     _check_add(r, add)
     return transmission(by, r, y, _without(y, add); history = history)
 end
 
 # `x` is `y` less the infections added from outside; the pressure comes
-# from all of `y`. The functions that pass the recurrence on are inlined:
-# a call that returns or holds a caller's constant array, such as a fixed
-# contact matrix, is refused by Enzyme's default mode.
+# from all of `y`.
+# Inlined for Enzyme's default mode: it builds or passes on a recurrence.
 @inline function transmission(::ByPlace, r::Recurrence, y, x; history)
     return Transmission(x, CR.pressure(r, y; history = history))
 end
+# Inlined for Enzyme's default mode: it builds or passes on a recurrence.
 @inline function transmission(::ByCause, r::Recurrence, y, x; history)
     _check_undone(r)
     p = CR.pressure(Recurrence(r.kernel), y; history = history)
     r.coupling isa UniformScaling && return Transmission(x, p)
     q = CR.pressure(r, y; history = history)
-    share = map(_ratio_or_zero, x, q)
+    share = _ratio_or_zero.(x, q)
     return Transmission(p .* (_coupling_matrix(r.coupling)' * share), p)
 end
 
@@ -223,7 +224,7 @@ function _bad_added(a, y)
     )
 end
 
-@inline function _check_add(r::Recurrence, add)
+function _check_add(r::Recurrence, add)
     (add === nothing || isempty(r.modifiers)) && return nothing
     throw(
         ArgumentError(
@@ -236,7 +237,7 @@ end
 
 # Depletion is kept as it is; any other modifier changes what a stratum
 # causes and needs to be undone.
-@inline function _check_undone(r::Recurrence)
+function _check_undone(r::Recurrence)
     all(m -> m isa CR.Depletion, values(r.modifiers)) && return nothing
     throw(
         ArgumentError(
@@ -247,7 +248,10 @@ end
     )
 end
 
-@inline _coupling_matrix(c::AbstractMatrix) = c
+# The barrier stops Enzyme's default mode treating a caller's constant
+# matrix, handed back here, as one that could be differentiated.
+_coupling_matrix(c::AbstractMatrix) = _given(c)
+@inline _given(x) = Base.compilerbarrier(:const, x)
 function _coupling_matrix(c)
     throw(
         ArgumentError(
@@ -377,11 +381,9 @@ R jumps from day to day on very little pressure.
     default.
 """
 function reproduction_number(t::Transmission; min_pressure::Real = 0)
-    # `map`, not broadcasting: ReverseDiff's broadcast over two tracked arrays
-    # gives `NaN` gradients where the pressure is zero.
-    return map(
-        (i, p) -> _ratio_or_nan(i, p, min_pressure), t.infections, t.pressure
-    )
+    # A broadcast of one scalar function, so the test for no pressure is
+    # made again each time a compiled ReverseDiff tape is replayed.
+    return _ratio_or_nan.(t.infections, t.pressure, min_pressure)
 end
 
 # `NaN` at or below the floor. The divisor is kept away from zero, so no
@@ -389,7 +391,7 @@ end
 # whose reverse pass would multiply the `NaN` by a zero adjoint; either
 # would give `NaN` gradients for the entries that are kept.
 function _ratio_or_nan(num, den, floor)
-    none = den <= floor
+    none = _at_most(den, floor)
     # One in place of the pressure where there is none, by arithmetic: a
     # select here is folded into the division, which then runs at zero.
     safe = den + none * (one(den) - den)
@@ -401,7 +403,13 @@ end
 # Zero where there is no pressure, as nothing there can be attributed. The
 # divisor is one there, by arithmetic, as in `_ratio_or_nan`.
 function _ratio_or_zero(num, den)
-    none = iszero(den)
+    none = _at_most(den, 0)
     ratio = num / (den + none * (one(den) - den))
     return ifelse(none, zero(ratio), ratio)
 end
+
+# `den <= floor` on the value alone. ForwardDiff orders a dual by its
+# partials when the values are equal, so a pressure of zero seeded with a
+# positive partial, as in ReverseDiff's broadcast, is above zero; the next
+# float up keeps the values apart.
+_at_most(den, floor) = den < nextfloat(float(floor))
