@@ -33,6 +33,12 @@ end
 
 function _check_max_delay(max_delay)
     max_delay === nothing && return nothing
+    max_delay isa Real && isinf(max_delay) && throw(
+        ArgumentError(
+            "`max_delay` must be a finite number of days; leave it unset " *
+                "for a length that follows the generation time"
+        )
+    )
     max_delay isa Real && max_delay >= 1 || throw(
         ArgumentError(
             "`max_delay` must be a number of days of at least 1, the " *
@@ -54,7 +60,7 @@ function _plain_gt_lags(gt, max_delay, cutoff)
     return _default_steps(gt, cutoff) + 1
 end
 
-_fixed_length(max_delay) = max_delay !== nothing && isfinite(max_delay)
+_fixed_length(max_delay) = max_delay !== nothing
 
 function _default_steps(gt, cutoff)
     upper = Float64(maximum(gt))
