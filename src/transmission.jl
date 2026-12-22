@@ -233,14 +233,20 @@ julia> reproduction_number(combine(t; groups = [1, 1]))
 ```
 """
 function combine(t::Transmission; groups = nothing, window::Integer = 1)
-    window >= 1 || throw(ArgumentError("window must be at least 1"))
-    I, P = _grouped(t.infections, groups), _grouped(t.pressure, groups)
-    window == 1 && return Transmission(I, P)
-    T = size(I, ndims(I))
-    starts = max.(1, (1:T) .- (window - 1))
     return Transmission(
-        CR.window_sums(I, starts, 1:T), CR.window_sums(P, starts, 1:T)
+        _combined(t.infections, groups, window),
+        _combined(t.pressure, groups, window)
     )
+end
+
+# Always a new array, even for one day and no groups, so a series that is
+# not differentiated is never stored beside one that is.
+function _combined(x, groups, window::Integer)
+    window >= 1 || throw(ArgumentError("window must be at least 1"))
+    g = _grouped(x, groups)
+    T = size(g, ndims(g))
+    starts = max.(1, (1:T) .- (window - 1))
+    return CR.window_sums(g, starts, 1:T)
 end
 
 _grouped(x, groups) = groups === nothing ? x : _apply_groups(x, groups)

@@ -114,11 +114,13 @@ function reproduction_number(
         method::Instantaneous, incidence::AbstractVecOrMat; history,
         groups = nothing, add = nothing
     )
-    t = transmission(
-        method.recurrence, incidence; history = history, by = ByPlace(),
-        add = add
-    )
-    c = combine(t; groups = groups, window = method.window)
+    # The pieces of `transmission(...; by = ByPlace())` and `combine`, on
+    # plain arrays: a struct holding the counts beside the pressure would mix
+    # an array that is not differentiated with one that is.
+    _check_add(method.recurrence, add)
+    Λ = CR.pressure(method.recurrence, incidence; history = history)
+    sum_I = _combined(_without(incidence, add), groups, method.window)
+    sum_Λ = _combined(Λ, groups, method.window)
     a, b = params(method.prior)
-    return Gamma.(a .+ c.infections, inv.(inv(b) .+ c.pressure))
+    return Gamma.(a .+ sum_I, inv.(inv(b) .+ sum_Λ))
 end

@@ -317,6 +317,8 @@ const IMPLIED_INFECTIONS = [
     20.0 .* exp.(-0.03 .* (1:12))'
 ]
 
+const IMPLIED_COUPLING = [0.9 0.1 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0]
+
 # R worked out from a model's infections, in log-scale multipliers of the
 # infections and offsets of the log shape and log scale of a Gamma GT, so
 # the scenarios are evaluated at zero, where compiled ReverseDiff tapes are
@@ -334,7 +336,7 @@ function _implied_scenarios(with_reference)
     end
     grouped = function (θ)
         I = IMPLIED_INFECTIONS .* exp.(reshape(θ, 3, 12))
-        m = Implied([0.2, 0.5, 0.3]; coupling = [0.9 0.1 0.0; 0 1 0; 0 0 1])
+        m = Implied([0.2, 0.5, 0.3]; coupling = IMPLIED_COUPLING)
         R = reproduction_number(
             m, I; history = fill(5.0, 3, 3), groups = [1, 1, 2]
         )
