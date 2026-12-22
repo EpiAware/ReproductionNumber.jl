@@ -37,7 +37,7 @@ overall = reproduction_number(
 nothing # hide
 ```
 
-The large stratum causes a tenth as many infections again in the first small one, so its R is 0.94, and the first small stratum's R is 1.26.
+A tenth of the pressure on the first small stratum comes from the large one, so those infections count towards the large stratum: its R is 0.94, and the first small stratum's is 1.26.
 The overall R starts near the large stratum's and rises above 1 as the small strata grow.
 
 ```@example implied
