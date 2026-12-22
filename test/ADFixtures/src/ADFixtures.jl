@@ -310,7 +310,7 @@ function _case_scenarios(with_reference)
     ]
 end
 
-# Infections of three places over 12 days, from a model.
+# Infections of three strata over 12 days, from a model.
 const IMPLIED_INFECTIONS = [
     10.0 .* exp.(0.05 .* (1:12))'
     4.0 .* exp.(0.1 .* (1:12))'
@@ -324,7 +324,7 @@ const IMPLIED_COUPLING = [0.9 0.1 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0]
 # the scenarios are evaluated at zero, where compiled ReverseDiff tapes are
 # recorded. The weights make the summary depend on every time.
 function _implied_scenarios(with_reference)
-    place = function (θ)
+    strata = function (θ)
         x = CASE0 .+ θ[1:2]
         I = IMPLIED_INFECTIONS .* exp.(reshape(θ[3:38], 3, 12))
         m = Implied(
@@ -354,7 +354,7 @@ function _implied_scenarios(with_reference)
         return sum((1:24) .* vec(R))
     end
     return [
-        _scenario(place, zeros(38), "Implied: places", with_reference),
+        _scenario(strata, zeros(38), "Implied: strata", with_reference),
         _scenario(grouped, zeros(36), "Implied: groups", with_reference),
         _scenario(
             grouped_local, zeros(36), "Implied: groups, coupling built here",

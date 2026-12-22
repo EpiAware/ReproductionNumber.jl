@@ -102,10 +102,14 @@ Depletion stays in, so this is the effective R: each infection a stratum
 causes counts as drawn from the pool of the stratum it lands in.
 This needs no modifier undone while each modifier acts on each stratum
 alone.
-A modifier that moves infections between strata, such as a
-`Redistribute`, and infections added from outside together with any
-modifier, need the modifiers undone, which is not available yet, so
-`ByCause()` gives an error for the first and both give one for the second.
+`ByCause()` does not support a modifier that moves infections between
+strata, such as a `Redistribute`; use `ByPlace()` there.
+Infections added from outside are not supported together with a modifier,
+since they pass through it; pass a recurrence without modifiers, or
+infections that do not include the imports.
+With `ByCause()`, infections in a stratum with no pressure on it cannot be
+credited to any stratum, so they drop out of every stratum's count; pass
+imports as `add` so they are not mistaken for local transmission.
 
 # Arguments
 
@@ -168,9 +172,9 @@ function _check_add(r::Recurrence, add)
     (add === nothing || isempty(r.modifiers)) && return nothing
     throw(
         ArgumentError(
-            "infections added from outside pass through the modifiers, " *
-                "which need to be undone to take them off, and that is not " *
-                "available yet"
+            "infections added from outside are not supported with " *
+                "modifiers, as they pass through them; pass a recurrence " *
+                "without modifiers, or infections without the imports"
         )
     )
 end
@@ -181,8 +185,8 @@ function _check_undone(r::Recurrence)
     all(m -> m isa CR.Depletion, values(r.modifiers)) && return nothing
     throw(
         ArgumentError(
-            "`ByCause()` needs the modifiers other than depletion undone, " *
-                "which is not available yet; `ByPlace()` gives the " *
+            "`ByCause()` does not support a modifier that moves " *
+                "infections between strata; use `ByPlace()` for the " *
                 "infections in each stratum over the pressure reaching it"
         )
     )
@@ -305,8 +309,8 @@ R from a [`Transmission`](@ref): its infections over its pressure.
 
 `NaN` where the pressure is at or below `min_pressure`, so a plot leaves a
 gap.
-Undoing mixing subtracts, so a stratum that lives on imports can need a
-floor above zero.
+A floor above zero is useful for a stratum with almost no infections, where
+R jumps from day to day on very little pressure.
 
 # Arguments
 

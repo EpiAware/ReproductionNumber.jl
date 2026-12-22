@@ -76,9 +76,11 @@ end
     total = vec(sum(I; dims = 1))
     @test vec(all_cause) ≈
         reproduction_number(Implied(w), total; history = vec(sum(h; dims = 1)))
-    # Infections moved by a modifier need it undone for `ByCause()`.
+    # `ByCause()` does not support infections moved by a modifier.
     moved = Recurrence(w; modifiers = (; importation = Redistribute(K, 0.5)))
-    @test_throws "undone" reproduction_number(Implied(moved), I; history = h)
+    @test_throws "does not support" reproduction_number(
+        Implied(moved), I; history = h
+    )
     place_moved = Implied(moved; by = ByPlace())
     @test size(reproduction_number(place_moved, I; history = h)) == (2, 30)
 end
@@ -225,10 +227,10 @@ end
         Instantaneous(r; window = 20), I; history = h, add = a
     )
     @test mean.(post[:, end]) ≈ γ rtol = 0.05
-    # With a modifier, imports pass through it, which needs undoing.
+    # Imports with a modifier pass through it, which is not supported.
     using ComposableRecurrences: Depletion, Hazard
     rd = Recurrence(w; modifiers = (Depletion(1000.0, Hazard()),))
-    @test_throws "undone" reproduction_number(
+    @test_throws "not supported" reproduction_number(
         Implied(rd), I; history = h, add = a
     )
 end
