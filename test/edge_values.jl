@@ -7,13 +7,20 @@
 end
 
 @testitem "Shares at a law with no transmission and at tiny top" begin
-    using Distributions: Poisson
+    using Distributions: NegativeBinomial, Poisson
     msg = "the offspring law has mean 0"
     @test_throws msg case_share(Poisson(0.0); top = 0.5)
     @test_throws msg transmission_share(Poisson(0.0); top = 0.5)
-    tiny = transmission_share(Poisson(2.0); top = 1.0e-18)
-    @test 0 <= tiny <= 1.0e-12
-    @test 0 <= case_share(Poisson(2.0); top = 1.0e-18) <= 1.0e-12
+    # The round-off in the mass left does not shrink with `top`, so each
+    # law ends at any `top`, however small.
+    laws = (
+        Poisson(1.5), Poisson(2.0), Poisson(7.3),
+        NegativeBinomial(0.5, 0.5 / (0.5 + 2.5)),
+    )
+    for law in laws, top in (1.0e-17, 1.0e-30, 1.0e-300)
+        @test 0 <= transmission_share(law; top) <= 1.0e-12
+        @test 0 <= case_share(law; top) <= 1.0e-12
+    end
 end
 
 @testitem "end_of_outbreak counts a discrete generation time's mass at 0" begin

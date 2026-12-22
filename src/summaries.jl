@@ -211,7 +211,8 @@ function case_share(law; top::Real)
     z = _transmission_quantile(law, top)
     mass, transmission = _up_to(law, z)
     # Cases with more than z secondary cases, then a share of those with z.
-    return (1 - mass) + (top * R - (R - transmission)) / z
+    share = (1 - mass) + (top * R - (R - transmission)) / z
+    return clamp(share, zero(share), one(share))
 end
 
 function case_share(tree::NamedTuple; top::Real)
@@ -318,8 +319,9 @@ end
 # P(Z > z) <= top. It reads only `pdf`, so any offspring law works.
 function _upper_quantile(law, top)
     z, above = 0, 1 - pdf(law, 0)
-    # Stop where the mass left is round-off.
-    while above > top && above > 4 * eps(float(top))
+    # Stop where the mass left is round-off, whose size does not shrink
+    # with `top`, or where the tail has run out.
+    while above > top && above > 4 * eps(one(above)) && !_tail_done(law, z)
         z += 1
         above -= pdf(law, z)
     end
@@ -331,9 +333,14 @@ end
 function _transmission_quantile(law, top)
     R = mean(law)
     remaining, z = R, 0
-    while remaining - z * pdf(law, z) >= top * R && remaining > 4 * eps(R)
+    while remaining - z * pdf(law, z) >= top * R && remaining > 4 * eps(R) &&
+            !_tail_done(law, z)
         remaining -= z * pdf(law, z)
         z += 1
     end
     return z
 end
+
+# Past the mean, a zero probability means the rest of the tail is below the
+# smallest float, so no loop over it can change its sum.
+_tail_done(law, z) = z > mean(law) && iszero(pdf(law, z))
