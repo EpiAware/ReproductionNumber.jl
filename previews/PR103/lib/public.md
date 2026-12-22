@@ -31,6 +31,12 @@ the same for every case at ``s``.
 A time with cases but no possible infector (``\Lambda_t = 0``) adds nothing.
 ComposableRecurrences computes both sums: ``\Lambda`` forward in time, and
 ``R`` as the same pressure run backward in time.
+With strata mixed by a `coupling` matrix ``K``, a case in stratum ``i`` at
+``t`` was infected from stratum ``j`` with weight ``K_{ij}``, so the backward
+sum mixes by ``K^\top``:
+``R_{s,j} = \sum_i K_{ij} \sum_l w_l I_{s+l,i} / \Lambda_{s+l,i}``.
+The kernel must be shared by all strata and constant over time, the
+coupling a constant matrix, and the recurrence must have no modifiers.
 Cases near the end have few later cases to count, so their R is biased
 down.
 
@@ -40,6 +46,8 @@ down.
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` needs `using CensoredDistributions` first.
 `Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
 `Case(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
 The `recurrence` field holds the renewal recurrence.
 
@@ -120,8 +128,13 @@ A GT with no `mgf` is discretised even without `max_delay`.
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
-`GrowthRate(masses)` takes the daily GT masses directly.
+`GrowthRate(masses)` takes the daily GT masses on lags 1, 2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
 `GrowthRate(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
+A recurrence whose kernel or coupling varies over time has a growth rate per
+step, so it is refused; `ComposableRecurrences.growth(r, R; at = t)` gives
+the rate at step `t`.
 The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
 ``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.606.
 
@@ -255,7 +268,10 @@ keywords to its `Recurrence`.
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
-`Instantaneous(masses; window, prior)` takes the daily GT masses directly.
+`Instantaneous(masses; window, prior)` takes the daily GT masses on lags 1,
+2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
 `Instantaneous(r; window, prior)` uses a built ComposableRecurrences
 `Recurrence` `r` as it is.
 The `recurrence`, `window` and `prior` fields hold these choices.
@@ -481,7 +497,7 @@ fixed-`p` law.
 # Arguments
 
   - `law`: the offspring law on the non-negative integers: any law with
-    `mean`, `pdf` and an integer `eltype`; see [Laws](@ref laws).
+    `mean`, `minimum`, `pdf` and an integer `eltype`; see [Laws](@ref laws).
   - `p`: the probability that a transmission survives the intervention, or
     a law for it on ``[0, 1]``; see [Laws](@ref laws).
 
@@ -565,7 +581,7 @@ by plain AD rather than its own rule, and says so once per session.
 # Arguments
 
   - `law`: the offspring law on the non-negative integers: any law with
-    `pgf`; see [Laws](@ref laws).
+    `pgf`, `minimum` and an integer `eltype`; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -606,6 +622,11 @@ The growth rate at which a renewal process with reproduction number `R`
 grows, the inverse of `reproduction_number(method, r)`.
 
 The closed form solves ``M(-r) = 1 / R`` for ``r``.
+The root is bracketed within the domain of ``M`` and found on plain values;
+one Newton step then carries the derivative for automatic differentiation.
+`R` must be positive, and `R = 1` gives 0.
+A GT with mass ``p_0`` at zero gives ``R < 1 / p_0`` for every ``r``, so a
+larger `R` is a `DomainError`.
 The discretised route uses ComposableRecurrences' `growth`.
 A scalar maps to a scalar, and an array keeps its shape.
 
@@ -720,6 +741,11 @@ julia> reproduction_number(Double(), [1.0 2.0; 3.0 4.0])
 
 R from the growth rate `r`, as ``1 / M(-r)`` or through the discretised GT.
 
+The closed form needs ``M`` finite at ``-r``.
+For a decline (``r < 0``) this bounds how fast the epidemic can shrink:
+for `Exponential(5.0)`, ``M(-r)`` is infinite from ``r = -0.2``.
+A `DomainError` reports an `r` past that bound.
+
 # Arguments
 
   - `method`: a [`GrowthRate`](@ref) method.
@@ -756,8 +782,8 @@ The output has the shape of `incidence`.
 
 # Keyword Arguments
 
-  - `history`: the incidence before the first time, at least as long as the
-    GT lags, with one row per stratum for a matrix `incidence`.
+  - `history`: the incidence before the first time, padded with zeros or
+    cut to the GT lags, with one row per stratum for a matrix `incidence`.
 
 The case reproduction number at each time, from `incidence`.
 
@@ -771,9 +797,9 @@ The output has the shape of `incidence`.
 
 # Keyword Arguments
 
-  - `history`: the incidence before the first time, at least as long as the
-    GT lags, with one row per stratum for a matrix `incidence`. These cases
-    can be infectors but get no R of their own.
+  - `history`: the incidence before the first time, padded with zeros or
+    cut to the GT lags, with one row per stratum for a matrix `incidence`.
+    These cases can be infectors but get no R of their own.
 
 R0 as the dominant eigenvalue of ``F V^{-1}``.
 
@@ -792,7 +818,7 @@ R as the mean of the offspring law `law`.
 
   - `method`: an [`Offspring`](@ref) method.
   - `law`: the offspring law on the non-negative integers: any law with
-    `mean`; see [Laws](@ref laws).
+    `mean`, `minimum` and an integer `eltype`; see [Laws](@ref laws).
 
 R by generation from the `cases` table of `tree`, over the generations that
 have closed cases.
@@ -816,7 +842,8 @@ value ``z^*``, the `1 - top` quantile:
 ```
 
 From a tree, the closed cases are ranked by their number of infectees, in
-the same way [@placeholder].
+the same way, as in
+[Lloyd-Smith et al. (2005)](https://doi.org/10.1038/nature04153).
 
 # Arguments
 

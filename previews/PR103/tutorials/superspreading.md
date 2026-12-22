@@ -64,7 +64,7 @@ draw(
 )
 ```
 
-![](qzuzick.png){width=600px height=450px}
+![](hrzkjmx.png){width=600px height=450px}
 
 ## Transmission trees
 

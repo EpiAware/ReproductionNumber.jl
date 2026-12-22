@@ -48,7 +48,7 @@ growth_rate(GrowthRate(gt), 1.5)
 ```
 
 ```ansi
-0.0880395112623368
+0.08803951126233685
 ```
 
 A longer generation time gives a larger R at the same growth rate.
@@ -77,11 +77,11 @@ draw(
 )
 ```
 
-![](pwsdgqx.png){width=600px height=450px}
+![](dcrxgnw.png){width=600px height=450px}
 
 ## The discretised GT
 
-A renewal model on days uses the GT discretised to daily masses. `GrowthRate(gt; max_delay)` uses that discretised GT, through ComposableRecurrences, so it matches such a model exactly. The GT runs to `max_delay` days. A `max_delay` that leaves out more than `cutoff` of the GT mass, `1e-3` by default, is an error. ComposableRecurrences discretises a continuous GT with CensoredDistributions, so load it first.
+A renewal model on days uses the GT discretised to daily masses. `GrowthRate(gt; max_delay)` uses that discretised GT, through ComposableRecurrences, so it matches such a model exactly. `max_delay` caps the number of days: a larger value changes nothing. A `max_delay` that leaves out more than `cutoff` of the GT mass, `1e-3` by default, is an error. ComposableRecurrences discretises a continuous GT with CensoredDistributions, so load it first.
 
 ```julia
 using CensoredDistributions

@@ -47,11 +47,6 @@ incidence = reproduction_number(
 post = reproduction_number(
     Instantaneous(gt), incidence; history = fill(10.0, 20)
 )
-round(mean(post[end]); digits = 2)
-```
-
-```ansi
-1.23
 ```
 
 ```julia
@@ -71,7 +66,7 @@ draw(
 )
 ```
 
-![](hrzkjmx.png){width=600px height=450px}
+![](jyvnjwo.png){width=600px height=450px}
 
 ## Offspring laws
 

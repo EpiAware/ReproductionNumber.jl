@@ -97,7 +97,7 @@ draw(
 )
 ```
 
-![](wahhdvc.png){width=600px height=450px}
+![](qzuzick.png){width=600px height=450px}
 
 ## Rt from incidence with the fitted generation time
 
