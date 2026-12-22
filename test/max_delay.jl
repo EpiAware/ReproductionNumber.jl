@@ -68,22 +68,28 @@ end
         ComposableRecurrences.growth_gain(Recurrence(d; lags), 0.1)
 end
 
-@testitem "max_delay is a cap that accepts any real number" begin
+@testitem "max_delay sets the number of days" begin
     using ReproductionNumber: Incidence
     using ComposableRecurrences, CensoredDistributions, Distributions
     gt = Gamma(2.5, 2.0)
     Rt = fill(1.2, 10)
     history = fill(10.0, 25)
-    default = reproduction_number(Incidence(gt), Rt; history)
-    # A cap past the default length changes nothing.
-    for max_delay in (21, 30, 100.0, Inf)
-        @test reproduction_number(Incidence(gt; max_delay), Rt; history) ==
-            default
+    # The default runs to day 21, where the mass left is under the cutoff.
+    @test ReproductionNumber._gt_lags(gt, nothing, 1.0e-3) == 22
+    @test reproduction_number(Incidence(gt; max_delay = 21), Rt; history) ==
+        reproduction_number(Incidence(gt), Rt; history)
+    # A longer one keeps more of the GT mass, whatever the GT.
+    for max_delay in (30, 100.0)
+        @test ReproductionNumber._gt_lags(gt, max_delay, 1.0e-3) ==
+            Int(max_delay) + 1
     end
-    # A fractional cap is rounded up to a whole day.
-    @test reproduction_number(Incidence(gt; max_delay = 20.2), Rt; history) ==
-        default
-    # The default is the shortest length within the cutoff, so a shorter cap
+    @test reproduction_number(Incidence(gt; max_delay = 30), Rt; history) ≈
+        reproduction_number(Incidence(gt), Rt; history) rtol = 1.0e-2
+    # An infinite one leaves the default.
+    @test ReproductionNumber._gt_lags(gt, Inf, 1.0e-3) == 22
+    # A fractional one is rounded up to a whole day.
+    @test ReproductionNumber._gt_lags(gt, 20.2, 2.0e-3) == 22
+    # The default is the shortest length within the cutoff, so a shorter one
     # leaves out too much.
     msg = "raise `max_delay` to at least 21"
     @test_throws msg Incidence(gt; max_delay = 19.5)

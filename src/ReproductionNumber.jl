@@ -46,6 +46,7 @@ public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case,
 public next_generation_eigen
 
 include("reproduction_number.jl")
+include("replayed.jl")
 include("max_delay.jl")
 include("growth_rate.jl")
 include("incidence.jl")

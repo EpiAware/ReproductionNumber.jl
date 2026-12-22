@@ -52,6 +52,7 @@ pages = [
         "Public API" => "lib/public.md",
         "Internal API" => "lib/internals.md",
         "Extensions" => [
+            "ChainRulesCore + ReverseDiff" => "extensions/reverse-diff.md",
             "LoweredDistributions" => "extensions/lowered-distributions.md",
             "SciMLBase" => "extensions/sci-mlbase.md",
         ],
