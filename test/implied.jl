@@ -254,3 +254,35 @@ end
     @test R[1, end] ≈ 6 / 6
     @test R[2, end] == 0
 end
+
+@testitem "add is read as the recurrence reads it" begin
+    using ReproductionNumber: Implied, Instantaneous
+    using ComposableRecurrences: Recurrence, PerStratum
+    using LinearAlgebra: I
+    using Distributions: mean
+    r = Recurrence([0.5, 0.5]; coupling = Matrix(1.0I, 3, 3))
+    R = ones(3, 3)
+    h = fill(4.0, 3, 2)
+    # A vector is one value per time, for every stratum.
+    a = [30.0, 0, 0]
+    y = r(R; history = h, add = a)
+    @test reproduction_number(Implied(r), y; history = h, add = a) ≈ R
+    # One value per stratum is a PerStratum, as for the recurrence.
+    b = PerStratum([5.0, 0.0, 1.0])
+    z = r(R; history = h, add = b)
+    @test reproduction_number(Implied(r), z; history = h, add = b) ≈ R
+    # A strata × time matrix is taken as it is.
+    c = [30.0 0 0; 0 2 0; 1 1 1]
+    v = r(R; history = h, add = c)
+    @test reproduction_number(Implied(r), v; history = h, add = c) ≈ R
+    # Other shapes are refused, in Instantaneous too.
+    @test_throws "`add` takes" reproduction_number(
+        Implied(r), y; history = h, add = [1.0, 2.0]
+    )
+    @test_throws "`add` takes" reproduction_number(
+        Implied(r), y; history = h, add = [30.0 0 0]
+    )
+    @test_throws "`add` takes" reproduction_number(
+        Instantaneous(r), y; history = h, add = [1.0, 2.0]
+    )
+end

@@ -161,12 +161,41 @@ function transmission(::ByCause, r::Recurrence, y, x; history)
     p = CR.pressure(Recurrence(r.kernel), y; history = history)
     r.coupling isa UniformScaling && return Transmission(x, p)
     q = CR.pressure(r, y; history = history)
-    share = _ratio_or_zero.(x, q)
+    share = map(_ratio_or_zero, x, q)
     return Transmission(p .* (_coupling_matrix(r.coupling)' * share), p)
 end
 
 _without(y, ::Nothing) = y
-_without(y, add) = y .- add
+_without(y, add) = y .- _added(add, y)
+
+# `add` read as the recurrence reads it: a number, a vector over time, a
+# strata × time matrix, or a `PerStratum` of one value per stratum or of a
+# strata × time matrix.
+_added(a::Real, y) = a
+_added(a::AbstractVector, y::AbstractVector) = _check_added(a, y, length(y))
+function _added(a::AbstractVector, y::AbstractMatrix)
+    return reshape(_check_added(a, y, size(y, 2)), 1, :)
+end
+_added(a::AbstractMatrix, y::AbstractMatrix) = _check_added(a, y, size(y))
+_added(a::CR.PerStratum{<:AbstractVector}, y::AbstractMatrix) =
+    reshape(_check_added(a.x, y, size(y, 1)), :, 1)
+_added(a::CR.PerStratum{<:AbstractMatrix}, y::AbstractMatrix) =
+    _check_added(a.x, y, size(y))
+_added(a, y) = _bad_added(a, y)
+
+function _check_added(a, y, n)
+    (a isa AbstractVector ? length(a) : size(a)) == n && return a
+    return _bad_added(a, y)
+end
+function _bad_added(a, y)
+    throw(
+        ArgumentError(
+            "`add` takes a number, a vector over time, a strata × time " *
+                "matrix or a `PerStratum`, as the recurrence does, matching " *
+                "infections of size $(size(y)); got $(summary(a))"
+        )
+    )
+end
 
 function _check_add(r::Recurrence, add)
     (add === nothing || isempty(r.modifiers)) && return nothing
@@ -322,20 +351,31 @@ R jumps from day to day on very little pressure.
     default.
 """
 function reproduction_number(t::Transmission; min_pressure::Real = 0)
-    return _ratio_or_nan.(t.infections, t.pressure, min_pressure)
+    # `map`, not broadcasting: ReverseDiff's broadcast over two tracked arrays
+    # gives `NaN` gradients where the pressure is zero.
+    return map(
+        (i, p) -> _ratio_or_nan(i, p, min_pressure), t.infections, t.pressure
+    )
 end
 
-# `NaN` at or below the floor, with the division kept finite for the
-# derivative.
+# `NaN` at or below the floor. The divisor is kept away from zero, so no
+# derivative there is infinite, and the result is a branch, not `ifelse`,
+# whose reverse pass would multiply the `NaN` by a zero adjoint; either
+# would give `NaN` gradients for the entries that are kept.
 function _ratio_or_nan(num, den, floor)
     none = den <= floor
-    ratio = num / ifelse(none, one(den), den)
-    return ifelse(none, oftype(ratio, NaN), ratio)
+    # One in place of the pressure where there is none, by arithmetic: a
+    # select here is folded into the division, which then runs at zero.
+    safe = den + none * (one(den) - den)
+    ratio = num / safe
+    T = float(promote_type(typeof(num), typeof(den)))
+    return none ? T(NaN) : ratio
 end
 
-# Zero where there is no pressure, as nothing there can be attributed.
+# Zero where there is no pressure, as nothing there can be attributed. The
+# divisor is one there, by arithmetic, as in `_ratio_or_nan`.
 function _ratio_or_zero(num, den)
     none = iszero(den)
-    ratio = num / ifelse(none, one(den), den)
+    ratio = num / (den + none * (one(den) - den))
     return ifelse(none, zero(ratio), ratio)
 end

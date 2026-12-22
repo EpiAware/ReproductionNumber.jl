@@ -19,7 +19,7 @@ import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
 using ReproductionNumber: Case, Generations, GrowthRate, Implied, Incidence,
-    Instantaneous, NextGeneration, Offspring, ReproductionMethod,
+    Instantaneous, Transmission, NextGeneration, Offspring, ReproductionMethod,
     next_generation_eigen
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences, EpiAwareADTools
@@ -353,8 +353,17 @@ function _implied_scenarios(with_reference)
         )
         return sum((1:24) .* vec(R))
     end
+    # A stratum with no pressure on its first day: the `NaN` there is left
+    # out, and the gradient of what is kept must stay finite.
+    no_pressure = function (θ)
+        t = Transmission(exp.(θ), [0.0, 2.0, 4.0] .* exp(θ[1]))
+        return sum(reproduction_number(t)[2:3])
+    end
     return [
         _scenario(strata, zeros(38), "Implied: strata", with_reference),
+        _scenario(
+            no_pressure, zeros(3), "Transmission: no pressure", with_reference
+        ),
         _scenario(grouped, zeros(36), "Implied: groups", with_reference),
         _scenario(
             grouped_local, zeros(36), "Implied: groups, coupling built here",
