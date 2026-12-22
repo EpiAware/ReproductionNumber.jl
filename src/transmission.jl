@@ -1,0 +1,273 @@
+@doc raw"""
+Infections and the infection pressure that led to them, over strata and
+time.
+
+R is always infections divided by the pressure that led to them, so the
+methods that work R out of a series share three pieces:
+[`transmission`](@ref) builds a `Transmission` from a model,
+[`combine`](@ref) sums it over strata and days, and
+`reproduction_number(t::Transmission)` divides.
+A model that is not a ComposableRecurrences `Recurrence` can build a
+`Transmission` from its own infections and pressure.
+
+# Arguments
+
+  - `infections`: the infections, a vector over time or a matrix of strata
+    by time.
+  - `pressure`: the pressure that led to them, of the same shape.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: Transmission
+
+julia> t = Transmission([2.0 3.0; 1.0 1.0], [1.0 2.0; 2.0 0.0]);
+
+julia> reproduction_number(t)
+2×2 Matrix{Float64}:
+ 2.0    1.5
+ 0.5  NaN
+```
+"""
+struct Transmission{I <: AbstractVecOrMat, P <: AbstractVecOrMat}
+    "The infections, strata by time."
+    infections::I
+    "The pressure that led to them, strata by time."
+    pressure::P
+    function Transmission(
+            infections::AbstractVecOrMat, pressure::AbstractVecOrMat
+        )
+        size(infections) == size(pressure) || throw(
+            DimensionMismatch(
+                "infections are $(size(infections)) but pressure is " *
+                    "$(size(pressure))"
+            )
+        )
+        return new{typeof(infections), typeof(pressure)}(infections, pressure)
+    end
+end
+
+@doc raw"""
+The infections `y` of a renewal `r` and the pressure that led to them.
+
+For each stratum ``i``, ``p_i`` is its kernel convolution of its own
+infections, and ``(K p)_i`` the pressure reaching it through the coupling
+``K``.
+With `by = :place` the infections in stratum ``i`` are set against
+``(K p)_i``, the pressure reaching it.
+With `by = :cause`, the default, each stratum is credited with the
+infections it causes, in proportion to its share of the pressure on each
+stratum, and set against its own pressure ``p_j``:
+
+```math
+C_j = p_j \sum_i K_{ij} \frac{y_i}{(K p)_i}.
+```
+
+Without a coupling the two agree.
+Depletion stays in, so this is the effective R: each infection a stratum
+causes counts as it was drawn from the pool of the stratum it lands in.
+A modifier that moves infections between strata, such as a
+`Redistribute`, needs to be undone for `by = :cause`, which is not
+available yet, so it is an error; `by = :place` works.
+
+# Arguments
+
+  - `r`: the renewal `Recurrence`.
+  - `y`: its infections, a vector over time or a matrix of strata by time.
+
+# Keyword Arguments
+
+  - `history`: the infections before the first time, padded with zeros or
+    cut to the kernel's lags, with one row per stratum for a matrix.
+  - `by`: `:cause` (the default) or `:place`.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: transmission
+
+julia> using ComposableRecurrences: Recurrence
+
+julia> r = Recurrence([0.6, 0.4]; coupling = [0.9 0.1; 0.0 1.0]);
+
+julia> t = transmission(r, [2.0 3.0; 4.0 6.0]; history = ones(2, 2));
+
+julia> t.pressure
+2×2 Matrix{Float64}:
+ 1.0  1.6
+ 1.0  2.8
+```
+"""
+function transmission(
+        r::Recurrence, y::AbstractVecOrMat; history, by::Symbol = :cause
+    )
+    by === :place &&
+        return Transmission(y, CR.pressure(r, y; history = history))
+    by === :cause ||
+        throw(ArgumentError("`by` is `:cause` or `:place`, got :$(by)"))
+    _check_undone(r)
+    p = CR.pressure(Recurrence(r.kernel), y; history = history)
+    r.coupling isa UniformScaling && return Transmission(y, p)
+    q = CR.pressure(r, y; history = history)
+    share = _ratio_or_zero.(y, q)
+    return Transmission(p .* (_coupling_matrix(r.coupling)' * share), p)
+end
+
+# Depletion is kept as it is; any other modifier changes what a stratum
+# causes and needs to be undone.
+function _check_undone(r::Recurrence)
+    all(m -> m isa CR.Depletion, values(r.modifiers)) && return nothing
+    throw(
+        ArgumentError(
+            "`by = :cause` needs the modifiers other than depletion undone, " *
+                "which is not available yet; `by = :place` gives the " *
+                "infections in each stratum over the pressure reaching it"
+        )
+    )
+end
+
+_coupling_matrix(c::AbstractMatrix) = c
+function _coupling_matrix(c)
+    throw(
+        ArgumentError(
+            "`by = :cause` needs a constant coupling matrix, got a " *
+                "$(nameof(typeof(c)))"
+        )
+    )
+end
+
+@doc raw"""
+Sum a [`Transmission`](@ref) over groups of strata and over days.
+
+Infections and pressure are summed separately, so the R of a group is the
+R that a renewal fitted to its summed infections gives, and the R over a
+window is the pressure-weighted mean of the daily R.
+
+# Arguments
+
+  - `t`: a [`Transmission`](@ref).
+
+# Keyword Arguments
+
+  - `groups`: `nothing` to keep the strata, a label per stratum, or a
+    groups × strata matrix of weights for groups that overlap or are
+    weighted; see [`group_weights`](@ref).
+    With labels, the rows follow the order in which they first appear.
+  - `window`: the number of days, ending at each day, to sum over; `1` by
+    default.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: Transmission, combine
+
+julia> t = Transmission([2.0 3.0; 1.0 1.0], [1.0 2.0; 2.0 2.0]);
+
+julia> reproduction_number(combine(t; groups = [1, 1]))
+1×2 Matrix{Float64}:
+ 1.0  1.0
+```
+"""
+function combine(t::Transmission; groups = nothing, window::Integer = 1)
+    window >= 1 || throw(ArgumentError("window must be at least 1"))
+    I, P = _grouped(t.infections, groups), _grouped(t.pressure, groups)
+    window == 1 && return Transmission(I, P)
+    T = size(I, ndims(I))
+    starts = max.(1, (1:T) .- (window - 1))
+    return Transmission(
+        CR.window_sums(I, starts, 1:T), CR.window_sums(P, starts, 1:T)
+    )
+end
+
+_grouped(x, groups) = groups === nothing ? x : _apply_groups(x, groups)
+function _apply_groups(x::AbstractMatrix, groups)
+    W = group_weights(groups, size(x, 1))
+    size(W, 2) == size(x, 1) || throw(
+        DimensionMismatch(
+            "the group weights cover $(size(W, 2)) strata, but there are " *
+                "$(size(x, 1))"
+        )
+    )
+    return W * x
+end
+function _apply_groups(::AbstractVector, groups)
+    throw(ArgumentError("`groups` needs a matrix of strata by time"))
+end
+
+@doc raw"""
+The groups × strata matrix of weights that `groups` stands for.
+
+A matrix is used as it is.
+A vector holds a label per stratum, and gives a row of ones and zeros for
+each label, in the order the labels first appear.
+A type of your own can add a method.
+
+# Arguments
+
+  - `groups`: the groups.
+  - `n`: the number of strata.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber: group_weights
+
+julia> group_weights(["b", "a", "b"], 3)
+2×3 Matrix{Float64}:
+ 1.0  0.0  1.0
+ 0.0  1.0  0.0
+```
+"""
+group_weights(groups::AbstractMatrix, n::Integer) = groups
+function group_weights(groups::AbstractVector, n::Integer)
+    length(groups) == n || throw(
+        ArgumentError(
+            "`groups` needs one label per stratum, got $(length(groups)) " *
+                "for $(n) strata"
+        )
+    )
+    labels = unique(groups)
+    return [Float64(g == s) for g in labels, s in groups]
+end
+
+@doc raw"""
+R from a [`Transmission`](@ref): its infections over its pressure.
+
+`NaN` where the pressure is at or below `min_pressure`, so a plot leaves a
+gap.
+Undoing mixing subtracts, so a stratum that lives on imports can need a
+floor above zero.
+
+# Arguments
+
+  - `t`: a [`Transmission`](@ref), often from [`combine`](@ref).
+
+# Keyword Arguments
+
+  - `min_pressure`: the pressure at or below which R is `NaN`; `0` by
+    default.
+"""
+function reproduction_number(t::Transmission; min_pressure::Real = 0)
+    return _ratio_or_nan.(t.infections, t.pressure, min_pressure)
+end
+
+# `NaN` at or below the floor, with the division kept finite for the
+# derivative.
+function _ratio_or_nan(num, den, floor)
+    none = den <= floor
+    ratio = num / ifelse(none, one(den), den)
+    return ifelse(none, oftype(ratio, NaN), ratio)
+end
+
+# Zero where there is no pressure, as nothing there can be attributed.
+function _ratio_or_zero(num, den)
+    none = iszero(den)
+    ratio = num / ifelse(none, one(den), den)
+    return ifelse(none, zero(ratio), ratio)
+end

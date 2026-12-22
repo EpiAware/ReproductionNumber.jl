@@ -102,15 +102,17 @@ The output has the shape of `incidence`.
 
   - `history`: the incidence before the first time, padded with zeros or
     cut to the GT lags, with one row per stratum for a matrix `incidence`.
+  - `groups`: strata to combine, as for [`combine`](@ref); the posterior of
+    a group pools its strata's counts and pressure.
 """
 function reproduction_number(
-        method::Instantaneous, incidence::AbstractVecOrMat; history
+        method::Instantaneous, incidence::AbstractVecOrMat; history,
+        groups = nothing
     )
-    Λ = CR.pressure(method.recurrence, incidence; history = history)
+    t = transmission(
+        method.recurrence, incidence; history = history, by = :place
+    )
+    c = combine(t; groups = groups, window = method.window)
     a, b = params(method.prior)
-    T = size(incidence, ndims(incidence))
-    starts = max.(1, (1:T) .- (method.window - 1))
-    sum_I = CR.window_sums(incidence, starts, 1:T)
-    sum_Λ = CR.window_sums(Λ, starts, 1:T)
-    return Gamma.(a .+ sum_I, inv.(inv(b) .+ sum_Λ))
+    return Gamma.(a .+ c.infections, inv.(inv(b) .+ c.pressure))
 end

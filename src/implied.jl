@@ -1,51 +1,33 @@
 @doc raw"""
 R worked out from the infections a fitted model returns.
 
-A renewal model with several places, or with depletion, has R as a
-parameter, but the R its infections carry differs from it.
+A renewal model with several strata, or with depletion, has R as a
+parameter, but the R its infections carry can differ from it.
 `Implied` works R out from those infections and the model's own
-`Recurrence`, never by rebuilding it from the parameters.
-
-For a place ``p`` with infections ``I_p`` and its own infection pressure
+`Recurrence`, never by rebuilding it from the parameters:
 
 ```math
-\Lambda_p(t) = \sum_{l=1}^{L} w_l I_p(t - l),
+R_j(t) = \frac{\sum_{s \in W} C_j(s)}{\sum_{s \in W} p_j(s)},
 ```
 
-the R over a window ``W`` ending at ``t`` is
+where ``C_j`` are the infections stratum ``j`` causes, ``p_j`` its
+pressure and ``W`` the `window` days ending at ``t``; see
+[`transmission`](@ref).
+It is the effective R: depletion stays in.
+Strata combined with `groups` sum both before dividing, which gives the R
+that a renewal fitted to the group's summed infections gives.
+A window with no pressure gives `NaN`.
 
-```math
-R_p(t) = \frac{\sum_{s \in W} I_p(s)}{\sum_{s \in W} \Lambda_p(s)},
-```
-
-the pressure-weighted mean of the daily ``I_p(s) / \Lambda_p(s)``.
-This is the effective R: it includes the depletion of the pool.
-Places combined with `groups` sum both the infections and the pressure,
-
-```math
-R_G(t) = \frac{\sum_{p \in G} \sum_{s \in W} I_p(s)}
-    {\sum_{p \in G} \sum_{s \in W} \Lambda_p(s)},
-```
-
-which is the R that a renewal fitted to the group's summed infections
-gives.
-A window with no pressure gives `NaN`, so a plot leaves a gap.
-
-`Implied(r; window)` takes the model's `Recurrence` `r`, so the
-generation time is the model's own.
-A generation-time law or daily masses also work, as for
+`Implied(r; window, by)` takes the model's `Recurrence` `r`; a
+generation-time law or daily masses also work, as for
 [`Instantaneous`](@ref ReproductionNumber.Instantaneous), with the same
 `max_delay` and `cutoff`.
+`by = :cause`, the default, gives the infections each stratum causes, and
+`by = :place` the infections in each stratum over the pressure reaching it.
 `Instantaneous` is for observed counts and adds the uncertainty of a count;
 `Implied` is for infections a model has already drawn, so it adds none.
-Use it draw by draw on posterior draws, so places stay correlated.
-The `recurrence` and `window` fields hold these choices.
-
-When places mix, through the coupling of `r` or a modifier that moves
-infections between places such as a `Redistribute`, the infections in a
-place are partly caused elsewhere, so the R of each place on its own is not
-given yet; combine places with `groups`, which take the R of the summed
-infections whatever the mixing.
+On posterior draws, work R out draw by draw, so strata stay correlated.
+The `recurrence`, `window` and `by` fields hold these choices.
 
 # Examples
 
@@ -71,13 +53,17 @@ struct Implied{R <: Recurrence} <: ReproductionMethod
     recurrence::R
     "The window length in days."
     window::Int
+    "`:cause` or `:place`."
+    by::Symbol
     function Implied(
-            gt; window::Integer = 1, max_delay = nothing, cutoff = 1.0e-3,
-            kwargs...
+            gt; window::Integer = 1, by::Symbol = :cause,
+            max_delay = nothing, cutoff = 1.0e-3, kwargs...
         )
         window >= 1 || throw(ArgumentError("window must be at least 1"))
+        by in (:cause, :place) ||
+            throw(ArgumentError("`by` is `:cause` or `:place`, got :$(by)"))
         recurrence = _gt_recurrence(gt; max_delay, cutoff, kwargs...)
-        return new{typeof(recurrence)}(recurrence, Int(window))
+        return new{typeof(recurrence)}(recurrence, Int(window), by)
     end
 end
 
@@ -86,81 +72,29 @@ R at each time from the `infections` a model returns.
 
 The output has the shape of `infections`, or one row per group with
 `groups`.
+It is [`transmission`](@ref), then [`combine`](@ref), then the ratio.
 
 # Arguments
 
   - `method`: an [`Implied`](@ref) method.
-  - `infections`: the infections, a vector over time or a matrix of places
+  - `infections`: the infections, a vector over time or a matrix of strata
     by time.
 
 # Keyword Arguments
 
   - `history`: the infections before the first time, padded with zeros or
-    cut to the generation-time lags, with one row per place for a matrix.
-  - `groups`: a label for each place; places with the same label are
-    combined, and the rows follow the order in which the labels first
-    appear.
+    cut to the generation-time lags, with one row per stratum for a matrix.
+  - `groups`: strata to combine, as for [`combine`](@ref).
+  - `min_pressure`: the pressure at or below which R is `NaN`; `0` by
+    default.
 """
 function reproduction_number(
         method::Implied, infections::AbstractVecOrMat; history,
-        groups = nothing
+        groups = nothing, min_pressure::Real = 0
     )
-    r = method.recurrence
-    groups === nothing && _check_unmixed(r)
-    Λ = CR.pressure(_own_pressure(r), infections; history = history)
-    I, Λ = _grouped(infections, groups), _grouped(Λ, groups)
-    T = size(I, ndims(I))
-    starts = max.(1, (1:T) .- (method.window - 1))
-    sum_I = CR.window_sums(I, starts, 1:T)
-    sum_Λ = CR.window_sums(Λ, starts, 1:T)
-    return _ratio_or_nan.(sum_I, sum_Λ)
-end
-
-# The recurrence without its coupling and modifiers, so each place's
-# pressure comes from its own infections.
-_own_pressure(r::Recurrence) = Recurrence(r.kernel)
-
-# The R of each place on its own needs the infections that place causes.
-# A coupling, or a modifier that moves infections between places such as a
-# `Redistribute`, makes those differ from the infections that happen there,
-# so only depletion is taken as it is.
-function _check_unmixed(r::Recurrence)
-    r.coupling isa UniformScaling &&
-        all(m -> m isa CR.Depletion, values(r.modifiers)) && return nothing
-    throw(
-        ArgumentError(
-            "places mix, through the coupling or a modifier other than " *
-                "depletion, so the R of each place on its own needs the " *
-                "mixing undone, which is not available yet; pass `groups` " *
-                "to combine places"
-        )
+    t = transmission(
+        method.recurrence, infections; history = history, by = method.by
     )
-end
-
-_grouped(x, ::Nothing) = x
-function _grouped(x::AbstractMatrix, groups::AbstractVector)
-    length(groups) == size(x, 1) || throw(
-        ArgumentError(
-            "`groups` needs one label per place, got $(length(groups)) " *
-                "for $(size(x, 1)) places"
-        )
-    )
-    return _membership(groups) * x
-end
-function _grouped(::AbstractVector, ::AbstractVector)
-    throw(ArgumentError("`groups` needs a matrix of places by time"))
-end
-
-# A groups × places matrix of ones and zeros. The labels carry no
-# derivative, so it is a constant.
-function _membership(groups)
-    labels = unique(groups)
-    return [Float64(g == p) for g in labels, p in groups]
-end
-
-# `NaN` without pressure, with the division kept finite for the derivative.
-function _ratio_or_nan(num, den)
-    none = iszero(den)
-    ratio = num / ifelse(none, one(den), den)
-    return ifelse(none, oftype(ratio, NaN), ratio)
+    combined = combine(t; groups = groups, window = method.window)
+    return reproduction_number(combined; min_pressure = min_pressure)
 end

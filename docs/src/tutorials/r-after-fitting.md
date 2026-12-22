@@ -1,51 +1,63 @@
 # [R after fitting a model](@id r-after-fitting)
 
-A renewal model with several places has an R for each place as a parameter.
-The R of a province or a country is not the average of these.
-It is the R its summed infections carry, which shifts towards the places with the most infections.
-[`Implied`](@ref ReproductionNumber.Implied) works R out from the infections a fitted model returns, for each place and for groups of places.
+A renewal model with several strata, such as age groups, regions or variants, has an R for each stratum as a parameter.
+The R of all the strata together is not the average of these.
+It is the R that their summed infections carry, which shifts towards the strata with the most infections.
+[`Implied`](@ref ReproductionNumber.Implied) works R out from the infections a model returns, for each stratum and for groups of strata.
 
-## Places and the country
+## A model with three strata
 
-Here one large province has R of 0.8 and two small ones have R of 1.4.
+Here one large stratum has R of 0.8 and two small ones have R of 1.4.
+The first small stratum also picks up a tenth of the pressure from the large one.
 The infections come from the renewal model, as they would from a fitted model's draws.
 
 ```@example implied
 using ReproductionNumber, CensoredDistributions, Distributions
 using ReproductionNumber: Implied, Incidence
+using ComposableRecurrences: Recurrence
 
 gt = Gamma(2.71, 5.65)
-Rm = [fill(0.8, 1, 120); fill(1.4, 2, 120)]
-history = [fill(100.0, 1, 60); fill(1.0, 2, 60)]
-infections = reproduction_number(Incidence(gt), Rm; history = history)
+K = [1.0 0.0 0.0; 0.1 0.9 0.0; 0.0 0.0 1.0]
+r = Recurrence(gt; lags = 60, coupling = K)
+history = [fill(100.0, 1, 59); fill(1.0, 2, 59)]
+R = [fill(0.8, 1, 120); fill(1.4, 2, 120)]
+infections = r(R; history = history)
+nothing # hide
+```
 
-m = Implied(gt; window = 7)
-provinces = reproduction_number(m, infections; history = history)
-country = reproduction_number(
-    m, infections; history = history, groups = fill("Country", 3)
+`Implied` takes the model's own recurrence, so the generation time and the coupling are the model's.
+Each stratum is credited with the infections it causes, and all strata combined give the R of the summed infections.
+
+```@example implied
+m = Implied(r; window = 7)
+by_stratum = reproduction_number(m, infections; history = history)
+overall = reproduction_number(
+    m, infections; history = history, groups = fill("All", 3)
 )
 nothing # hide
 ```
 
-The country's R starts near the large province's 0.8 and rises above 1 as the small provinces grow.
-The average of the provinces' R would stay at 1.2 throughout.
+The large stratum causes a tenth as many infections again in the first small one, so its R is 0.94, and the first small stratum's R is 1.26.
+The overall R starts near the large stratum's and rises above 1 as the small strata grow.
 
 ```@example implied
 using CairoMakie, AlgebraOfGraphics, DataFramesMeta
 set_theme!(theme_latexfonts(); fontsize = 14)
 
-places = ["Large province", "Small province 1", "Small province 2"]
+labels = ["Large stratum", "Small stratum 1", "Small stratum 2"]
 df = vcat(
-    [DataFrame(day = 1:120, R = provinces[i, :], place = p)
-     for (i, p) in enumerate(places)]...,
-    DataFrame(day = 1:120, R = vec(country), place = "Country"),
+    [DataFrame(day = 1:120, R = by_stratum[i, :], stratum = labels[i])
+     for i in 1:3]...,
+    DataFrame(day = 1:120, R = vec(overall), stratum = "All strata"),
 )
 draw(
     data(df) *
-        mapping(:day => "Day", :R => "R over 7 days", color = :place => "") *
+        mapping(:day => "Day", :R => "R over 7 days", color = :stratum => "") *
         visual(Lines, linewidth = 2)
 )
 ```
 
-On posterior draws, work R out draw by draw, so the places stay correlated within each draw.
+`by = :place` gives instead the infections in each stratum over the pressure reaching it.
+On posterior draws, work R out draw by draw, so the strata stay correlated within each draw.
 `Instantaneous` is for observed counts and adds the uncertainty of a count, which a model's drawn infections already carry.
+`transmission`, `combine` and `reproduction_number` on a `Transmission` are the pieces `Implied` is built from, for a model that hands over its own infections and pressure.
