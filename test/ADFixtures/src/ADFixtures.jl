@@ -325,7 +325,10 @@ function _implied_scenarios(with_reference)
     place = function (θ)
         x = CASE0 .+ θ[1:2]
         I = IMPLIED_INFECTIONS .* exp.(reshape(θ[3:38], 3, 12))
-        m = Implied(Gamma(exp(x[1]), exp(x[2])); window = 3, max_delay = 15)
+        m = Implied(
+            Gamma(exp(x[1]), exp(x[2])); window = 3, max_delay = 15,
+            cutoff = 0.02
+        )
         R = reproduction_number(m, I; history = fill(5.0, 3, 15))
         return sum((1:36) .* vec(R))
     end
