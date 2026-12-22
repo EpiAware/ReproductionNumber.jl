@@ -23,7 +23,7 @@ using Distributions: Distributions, Bernoulli, Gamma, cdf, mean, mgf, params,
 using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution,
     safe_partype
 using LinearAlgebra: I, dot, eigen, eigvals
-using Roots: find_zero
+using Roots: Bisection, find_zero
 
 const CR = ComposableRecurrences
 

@@ -106,10 +106,30 @@ function _growth_rate_scenarios(with_reference)
         m = GrowthRate(w ./ sum(w))
         return sum(reproduction_number(m, [θ[1], 2θ[1]]))
     end
+    # The growth rate from (log R, log shape, log scale), as offsets from
+    # R = 1.5 and the Gamma GT above. The root is found on plain values and
+    # one Newton step carries the derivative.
+    inverse = function (θ)
+        x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
+        return growth_rate(GrowthRate(Gamma(exp(x[2]), exp(x[3]))), exp(x[1]))
+    end
+    inverse_discretised = function (θ)
+        x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
+        m = GrowthRate(Gamma(exp(x[2]), exp(x[3])); max_delay = 30)
+        return growth_rate(m, exp(x[1]))
+    end
     return [
         _scenario(
             closed, [0.1, log(2.5), log(2.0)], "GrowthRate: closed form",
             with_reference
+        ),
+        _scenario(
+            inverse, zeros(3), "GrowthRate: growth_rate closed form",
+            with_reference
+        ),
+        _scenario(
+            inverse_discretised, zeros(3),
+            "GrowthRate: growth_rate discretised GT", with_reference
         ),
         _scenario(
             discretised, zeros(3),
