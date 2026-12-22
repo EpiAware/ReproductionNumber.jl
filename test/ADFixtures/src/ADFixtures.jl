@@ -149,6 +149,18 @@ function _incidence_scenarios(with_reference)
         m = Incidence(DuckGT(Gamma(exp(x[11]), exp(x[12]))))
         return sum(reproduction_number(m, x[1:10]; history = fill(10.0, 21)))
     end
+    # Susceptible depletion, in Rt and the log population.
+    depletion = function (θ)
+        x = INCIDENCE0[1:10] .+ θ[1:10]
+        m = Incidence([0.2, 0.5, 0.3]; population = exp(log(200.0) + θ[11]))
+        return sum(reproduction_number(m, x; history = fill(10.0, 3)))
+    end
+    # Seeded at the growth rate of the first Rt, in Rt and the log seed.
+    seeded = function (θ)
+        x = INCIDENCE0[1:10] .+ θ[1:10]
+        m = Incidence([0.2, 0.5, 0.3])
+        return sum(reproduction_number(m, x; seed = exp(log(10.0) + θ[11])))
+    end
     return [
         _scenario(
             incidence, zeros(12), "Incidence: Rt and GT", with_reference
@@ -156,6 +168,10 @@ function _incidence_scenarios(with_reference)
         _scenario(
             duck, zeros(12), "Incidence: duck-typed GT", with_reference
         ),
+        _scenario(
+            depletion, zeros(11), "Incidence: depletion", with_reference
+        ),
+        _scenario(seeded, zeros(11), "Incidence: seeded", with_reference),
     ]
 end
 
