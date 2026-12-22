@@ -22,7 +22,7 @@ using Distributions: Distributions, Bernoulli, Gamma, cdf, mean, mgf, params,
     pdf
 using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution,
     safe_partype
-using LinearAlgebra: I, UniformScaling, dot, eigen, eigvals, norm
+using LinearAlgebra: I, UniformScaling, dot, eigen, eigvals
 using PrecompileTools: @compile_workload, @setup_workload
 using Roots: Bisection, find_zero
 
