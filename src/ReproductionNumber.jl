@@ -23,6 +23,7 @@ using Distributions: Distributions, Bernoulli, Gamma, cdf, mean, mgf, params,
 using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution,
     safe_partype
 using LinearAlgebra: I, UniformScaling, dot, eigen, eigvals, norm
+using PrecompileTools: @compile_workload, @setup_workload
 using Roots: Bisection, find_zero
 
 const CR = ComposableRecurrences
@@ -56,5 +57,6 @@ include("extinction.jl")
 include("controlled.jl")
 include("end_of_outbreak.jl")
 include("summaries.jl")
+include("precompile.jl")
 
 end # module ReproductionNumber
