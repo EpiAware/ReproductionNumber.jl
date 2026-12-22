@@ -342,9 +342,24 @@ function _implied_scenarios(with_reference)
         )
         return sum((1:24) .* vec(R))
     end
+    # The same with the coupling built inside the function, as a fitted model
+    # would build it, beside the fixed global coupling above.
+    grouped_local = function (θ)
+        I = IMPLIED_INFECTIONS .* exp.(reshape(θ, 3, 12))
+        K = [0.9 0.1 0.0; 0.0 1.0 0.0; 0.0 0.0 1.0]
+        m = Implied([0.2, 0.5, 0.3]; coupling = K)
+        R = reproduction_number(
+            m, I; history = fill(5.0, 3, 3), groups = [1, 1, 2]
+        )
+        return sum((1:24) .* vec(R))
+    end
     return [
         _scenario(place, zeros(38), "Implied: places", with_reference),
         _scenario(grouped, zeros(36), "Implied: groups", with_reference),
+        _scenario(
+            grouped_local, zeros(36), "Implied: groups, coupling built here",
+            with_reference
+        ),
     ]
 end
 
