@@ -86,7 +86,7 @@ end
 
 # The recurrence over a GT: a GT law, anything with a `cdf` and a
 # `maximum`, is discretised on lags up to its largest included delay, and
-# daily masses are used as they are.
+# daily masses and a built `Recurrence` are used as they are.
 function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
     _check_law(gt, "generation time"; unary = (maximum,), binary = (cdf,))
     return Recurrence(gt; lags = _gt_lags(gt, max_delay, cutoff), kwargs...)
@@ -102,6 +102,16 @@ function _gt_recurrence(
         )
     )
     return Recurrence(masses; kwargs...)
+end
+
+function _gt_recurrence(r::Recurrence; max_delay, cutoff, kwargs...)
+    max_delay === nothing && isempty(kwargs) || throw(
+        ArgumentError(
+            "a built `Recurrence` is used as it is, so it takes no " *
+                "`max_delay` or `Recurrence` keywords"
+        )
+    )
+    return r
 end
 
 # A law is anything with the methods a caller uses. `unary` are called on the

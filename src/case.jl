@@ -26,6 +26,7 @@ down.
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` needs `using CensoredDistributions` first.
 `Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
+`Case(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
 The `recurrence` field holds the renewal recurrence.
 
 A line list becomes daily incidence by counting the onsets on each day:

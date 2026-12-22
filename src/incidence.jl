@@ -32,6 +32,8 @@ A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
 method, and under AD a law that is not a Distributions type also needs an
 `EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
 `Incidence(masses)` takes the daily GT masses directly.
+`Incidence(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is,
+such as a model's own renewal with its coupling and modifiers.
 
 This is the forward map.
 [`Instantaneous`](@ref ReproductionNumber.Instantaneous) and
