@@ -100,3 +100,34 @@ end
         1 / sum(masses .* exp.(-0.1 .* (1:3)))
     @inferred reproduction_number(m, 0.1)
 end
+
+@testitem "growth_rate's derivative is exact in any time unit" begin
+    using ReproductionNumber: GrowthRate
+    using Distributions, ForwardDiff
+    # The same Gamma GT in days and in seconds.
+    s = 86400.0
+    days(R) = growth_rate(GrowthRate(Gamma(2.5, 2.0)), R)
+    secs(R) = growth_rate(GrowthRate(Gamma(2.5, 2.0 * s)), R) * s
+    for R in (0.7, 1.0, 1.5)
+        ∂ = ForwardDiff.derivative(days, R)
+        @test ForwardDiff.derivative(secs, R) ≈ ∂
+    end
+    # For an Exponential GT with mean 5, r = (R - 1) / 5, also next to the
+    # pole at small R.
+    e(R) = growth_rate(GrowthRate(Exponential(5.0)), R)
+    for R in (5.0e-5, 1.0e-5, 1.0, 2.0)
+        @test e(R) ≈ (R - 1) / 5
+        @test ForwardDiff.derivative(e, R) ≈ 0.2
+    end
+end
+
+@testitem "R's derivative at a growth rate of zero is the GT mean" begin
+    using ReproductionNumber: GrowthRate
+    using Distributions, ForwardDiff
+    gts = (Uniform(1.0, 3.0), TriangularDist(1.0, 3.0, 2.0), Gamma(2.5, 2.0))
+    for gt in gts
+        f(r) = reproduction_number(GrowthRate(gt), r)
+        @test f(0.0) == 1
+        @test ForwardDiff.derivative(f, 0.0) ≈ mean(gt)
+    end
+end
