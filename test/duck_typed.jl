@@ -88,7 +88,7 @@ end
     DuckLaws,
 ] begin
     using ReproductionNumber: Offspring
-    msg = "must be a law with `mean`, got a value of type Float64"
+    msg = "must be a law with `mean` and `minimum`, got a value of type Float64"
     @test_throws msg reproduction_number(Offspring(), 2.0)
     # An array of numbers is not an array of laws.
     msg = "or an array of laws, got a Vector{Float64}"
@@ -99,7 +99,7 @@ end
     struct NoRange end
     msg = "law for `p` must be a law with `minimum` and `maximum`"
     @test_throws msg controlled(DuckLaw(Poisson(2.0)), NoRange())
-    msg = "must be a law with `pgf`"
+    msg = "must be a law with `minimum` and `pgf`"
     @test_throws msg extinction_probability(NoRange(); generations = 5)
 end
 
@@ -110,6 +110,8 @@ end
     abstract type AbstractLaw end
     struct SubLaw <: AbstractLaw end
     Distributions.mean(::AbstractLaw) = 2.0
+    Distributions.minimum(::AbstractLaw) = 0
+    Base.eltype(::Type{<:AbstractLaw}) = Int
     @test reproduction_number(Offspring(), SubLaw()) == 2.0
     @test _has_law_method(mean, Tuple{SubLaw})
     # A method that takes anything is not a method for the law, whether its

@@ -18,7 +18,7 @@ by plain AD rather than its own rule, and says so once per session.
 # Arguments
 
   - `law`: the offspring law on the non-negative integers: any law with
-    `pgf`; see [Laws](@ref laws).
+    `pgf`, `minimum` and an integer `eltype`; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -36,9 +36,14 @@ extinction_probability(NegativeBinomial(k, k / (k + R)); generations = 50)
 function extinction_probability(
         law; generations::Integer
     )
-    _check_law(law, "offspring law"; binary = (pgf,))
-    q = CR.Transform(s -> pgf(law, s))
+    _check_offspring_law(law; binary = (pgf,))
+    generations >= 0 || throw(
+        ArgumentError("`generations` must be at least 0, got $(generations)")
+    )
     T = float(safe_partype(law))
+    # One case, alive at generation 0.
+    generations == 0 && return zero(T)
+    q = CR.Transform(s -> pgf(law, s))
     run = Recurrence([one(T)]; modifiers = (q,))
     return run(; history = [zero(T)], stop = generations)[end]
 end

@@ -160,12 +160,14 @@ julia> round(transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2); di
 ```
 """
 function transmission_share(law; top::Real)
-    _check_law(law, "offspring law"; unary = (mean,), binary = (pdf,))
+    _check_offspring_law(law; unary = (mean,), binary = (pdf,))
     _check_top(top)
     R = mean(law)
+    _check_transmission(R)
     z = _upper_quantile(law, top)
     mass, transmission = _up_to(law, z)
-    return (R - transmission + z * (top - (1 - mass))) / R
+    share = (R - transmission + z * (top - (1 - mass))) / R
+    return clamp(share, zero(share), one(share))
 end
 
 function transmission_share(tree::NamedTuple; top::Real)
@@ -202,13 +204,15 @@ true
 ```
 """
 function case_share(law; top::Real)
-    _check_law(law, "offspring law"; unary = (mean,), binary = (pdf,))
+    _check_offspring_law(law; unary = (mean,), binary = (pdf,))
     _check_top(top)
     R = mean(law)
+    _check_transmission(R)
     z = _transmission_quantile(law, top)
     mass, transmission = _up_to(law, z)
     # Cases with more than z secondary cases, then a share of those with z.
-    return (1 - mass) + (top * R - (R - transmission)) / z
+    share = (1 - mass) + (top * R - (R - transmission)) / z
+    return clamp(share, zero(share), one(share))
 end
 
 function case_share(tree::NamedTuple; top::Real)
@@ -302,6 +306,14 @@ function _up_to(law, z)
     return mass, transmission
 end
 
+# A law with no transmission has no share of it to rank.
+function _check_transmission(R)
+    R > 0 || throw(
+        ArgumentError("the offspring law has mean 0, so no transmission")
+    )
+    return nothing
+end
+
 function _check_top(top)
     0 < top <= 1 || throw(ArgumentError("top must be in (0, 1], got $top"))
     return nothing
@@ -311,7 +323,9 @@ end
 # P(Z > z) <= top. It reads only `pdf`, so any offspring law works.
 function _upper_quantile(law, top)
     z, above = 0, 1 - pdf(law, 0)
-    while above > top
+    # Stop where the mass left is round-off, whose size does not shrink
+    # with `top`, or where the tail has run out.
+    while above > top && above > 4 * eps(one(above)) && !_tail_done(law, z)
         z += 1
         above -= pdf(law, z)
     end
@@ -323,9 +337,14 @@ end
 function _transmission_quantile(law, top)
     R = mean(law)
     remaining, z = R, 0
-    while remaining - z * pdf(law, z) >= top * R
+    while remaining - z * pdf(law, z) >= top * R && remaining > 4 * eps(R) &&
+            !_tail_done(law, z)
         remaining -= z * pdf(law, z)
         z += 1
     end
     return z
 end
+
+# Past the mean, a zero probability means the rest of the tail is below the
+# smallest float, so no loop over it can change its sum.
+_tail_done(law, z) = z > mean(law) && iszero(pdf(law, z))
