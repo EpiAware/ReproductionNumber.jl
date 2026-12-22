@@ -17,6 +17,12 @@ the same for every case at ``s``.
 A time with cases but no possible infector (``\Lambda_t = 0``) adds nothing.
 ComposableRecurrences computes both sums: ``\Lambda`` forward in time, and
 ``R`` as the same pressure run backward in time.
+With strata mixed by a `coupling` matrix ``K``, a case in stratum ``i`` at
+``t`` was infected from stratum ``j`` with weight ``K_{ij}``, so the backward
+sum mixes by ``K^\top``:
+``R_{s,j} = \sum_i K_{ij} \sum_l w_l I_{s+l,i} / \Lambda_{s+l,i}``.
+The kernel must be shared by all strata and constant over time, the
+coupling a constant matrix, and the recurrence must have no modifiers.
 Cases near the end have few later cases to count, so their R is biased
 down.
 
@@ -95,10 +101,40 @@ function reproduction_number(
     infected = incidence .* (1 .- none) ./ (Λ .+ none)
     dims = ndims(incidence)
     backward = CR.pressure(
-        method.recurrence, reverse(infected; dims = dims);
+        _backward(method.recurrence), reverse(infected; dims = dims);
         history = zero(history)
     )
     return reverse(backward; dims = dims)
+end
+
+# The recurrence the backward sum runs on: the same kernel, with the coupling
+# transposed, so each case's share goes back to the stratum that infected it.
+function _backward(r::Recurrence)
+    isempty(r.modifiers) || throw(
+        ArgumentError("`Case` reads incidence, so it takes no modifiers")
+    )
+    return Recurrence(_backward_kernel(r.kernel), _transposed(r.coupling), ())
+end
+
+_backward_kernel(k::AbstractVector{<:Real}) = k
+function _backward_kernel(k)
+    throw(
+        ArgumentError(
+            "`Case` needs one kernel shared by all strata and constant over " *
+                "time, got a $(nameof(typeof(k)))"
+        )
+    )
+end
+
+_transposed(c::UniformScaling) = c
+_transposed(c::AbstractMatrix) = permutedims(c)
+function _transposed(c)
+    throw(
+        ArgumentError(
+            "`Case` needs a constant coupling matrix, got a " *
+                "$(nameof(typeof(c)))"
+        )
+    )
 end
 
 const _no_pressure = nondifferentiable(Λ -> float.(iszero.(Λ)))
