@@ -89,9 +89,9 @@ The output has the shape of `incidence`.
 
 # Keyword Arguments
 
-  - `history`: the incidence before the first time, at least as long as the
-    GT lags, with one row per stratum for a matrix `incidence`. These cases
-    can be infectors but get no R of their own.
+  - `history`: the incidence before the first time, padded with zeros or
+    cut to the GT lags, with one row per stratum for a matrix `incidence`.
+    These cases can be infectors but get no R of their own.
 """
 function reproduction_number(
         method::Case, incidence::AbstractVecOrMat; history

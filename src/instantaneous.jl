@@ -100,8 +100,8 @@ The output has the shape of `incidence`.
 
 # Keyword Arguments
 
-  - `history`: the incidence before the first time, at least as long as the
-    GT lags, with one row per stratum for a matrix `incidence`.
+  - `history`: the incidence before the first time, padded with zeros or
+    cut to the GT lags, with one row per stratum for a matrix `incidence`.
 """
 function reproduction_number(
         method::Instantaneous, incidence::AbstractVecOrMat; history
