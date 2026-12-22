@@ -1,0 +1,11 @@
+# Temporary, for a do-not-merge test of the shared workflows.
+name: AD sharded test
+on:
+  pull_request:
+jobs:
+  ad:
+    uses: EpiAware/.github/.github/workflows/ad.yml@8a22486bb514e307404eb2d9112dde955c8b4db2
+    with:
+      backends: '[{"name":"ForwardDiff","tag":"forwarddiff","flag":"ad-forwarddiff"}]'
+      shards: '{"forwarddiff":2}'
+      coverage: false
