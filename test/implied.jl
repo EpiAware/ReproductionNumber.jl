@@ -55,6 +55,7 @@ end
 
 @testitem "Implied with mixing needs groups" begin
     using ReproductionNumber: Implied, Incidence
+    using ComposableRecurrences: Recurrence, Redistribute
     w = [0.2, 0.5, 0.3]
     K = [0.9 0.1; 0.0 1.0]
     m = Implied(w; coupling = K)
@@ -62,6 +63,11 @@ end
     h = ones(2, 3)
     I = reproduction_number(Incidence(w; coupling = K), Rm; history = h)
     @test_throws "pass `groups`" reproduction_number(m, I; history = h)
+    # Infections moved between places by a modifier mix them too.
+    moved = Implied(
+        Recurrence(w; modifiers = (; importation = Redistribute(K, 0.5)))
+    )
+    @test_throws "pass `groups`" reproduction_number(moved, I; history = h)
     @test size(reproduction_number(m, I; history = h, groups = [1, 1])) ==
         (1, 30)
 end

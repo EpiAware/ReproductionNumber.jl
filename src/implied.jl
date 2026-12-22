@@ -41,10 +41,11 @@ A generation-time law or daily masses also work, as for
 Use it draw by draw on posterior draws, so places stay correlated.
 The `recurrence` and `window` fields hold these choices.
 
-When places mix through the coupling of `r`, the infections in a place
-are partly caused elsewhere, so the R of each place on its own is not
-given yet; combine places with `groups`, for which the mixing within the
-group does not matter.
+When places mix, through the coupling of `r` or a modifier that moves
+infections between places such as a `Redistribute`, the infections in a
+place are partly caused elsewhere, so the R of each place on its own is not
+given yet; combine places with `groups`, which take the R of the summed
+infections whatever the mixing.
 
 # Examples
 
@@ -119,13 +120,19 @@ end
 # pressure comes from its own infections.
 _own_pressure(r::Recurrence) = Recurrence(r.kernel)
 
+# The R of each place on its own needs the infections that place causes.
+# A coupling, or a modifier that moves infections between places such as a
+# `Redistribute`, makes those differ from the infections that happen there,
+# so only depletion is taken as it is.
 function _check_unmixed(r::Recurrence)
-    r.coupling isa UniformScaling && return nothing
+    r.coupling isa UniformScaling &&
+        all(m -> m isa CR.Depletion, values(r.modifiers)) && return nothing
     throw(
         ArgumentError(
-            "places mix through the coupling, so the R of each place on " *
-                "its own needs the mixing undone, which is not available " *
-                "yet; pass `groups` to combine places"
+            "places mix, through the coupling or a modifier other than " *
+                "depletion, so the R of each place on its own needs the " *
+                "mixing undone, which is not available yet; pass `groups` " *
+                "to combine places"
         )
     )
 end
