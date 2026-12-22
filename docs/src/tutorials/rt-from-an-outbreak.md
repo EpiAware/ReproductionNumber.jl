@@ -42,12 +42,10 @@ The default prior is `Gamma(1, 5)`, with mean 5.
 With a window of 1 and only a few cases a day, it pulls a low Rt upwards.
 Pass another prior with the `prior` keyword, or widen the window.
 
-```@example outbreak
-post_1 = reproduction_number(
-    Instantaneous(gt; prior = Gamma(1.0, 1.0)), incidence;
-    history = history
+```julia
+reproduction_number(
+    Instantaneous(gt; prior = Gamma(1.0, 1.0)), incidence; history = history
 )
-round.(mean.(post_1[times]); digits = 2)
 ```
 
 ## Case reproduction number
@@ -55,14 +53,11 @@ round.(mean.(post_1[times]); digits = 2)
 [`Case`](@ref ReproductionNumber.Case) takes the same daily incidence.
 It gives the case reproduction number for each day: the mean number of cases infected by a case with onset that day.
 
-```@example outbreak
-R_case = reproduction_number(Case(gt), incidence; history = history)
-[times round.(R_case[times]; digits = 2)]
-```
-
 The instantaneous estimate lags the true Rt, and the case estimate leads it.
 
 ```@example outbreak
+R_case = reproduction_number(Case(gt), incidence; history = history)
+
 using CairoMakie, AlgebraOfGraphics, DataFramesMeta
 set_theme!(theme_latexfonts(); fontsize = 14)
 
