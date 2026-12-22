@@ -20,7 +20,9 @@ A GT with no `mgf` is discretised even without `max_delay`.
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
-`GrowthRate(masses)` takes the daily GT masses directly.
+`GrowthRate(masses)` takes the daily GT masses on lags 1, 2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
 `GrowthRate(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
 A recurrence whose kernel or coupling varies over time has a growth rate per
 step, so it is refused; `ComposableRecurrences.growth(r, R; at = t)` gives
