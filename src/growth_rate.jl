@@ -197,7 +197,7 @@ function _euler_lotka_root(gt, R)
     R == 1 && return zero(float(R)), _euler_lotka_slope(g, zero(float(R)))
     step = max(abs(R - 1) / mean(gt), eps(typeof(float(R))))
     lo, hi = R > 1 ? _bracket_above(g, step) : _bracket_below(gt, g, step)
-    r = find_zero(g, (lo, hi), Bisection())
+    r = find_zero(g, (lo, hi), A42())
     return r, _euler_lotka_slope(g, r)
 end
 
@@ -226,14 +226,18 @@ function _bracket_above(g, step)
 end
 
 # R < 1: g(0) < 0, and g rises as r falls, until the pole of the mgf; search
-# down within the domain.
+# down within the domain. The doubling reads g alone, and the domain check,
+# which costs many mgf calls, is made once on a candidate end: it covers
+# every t nearer zero, so the bracket it returns lies in the domain.
 function _bracket_below(gt, g, step)
-    # `inside` is the largest t = -r known to be in the domain.
+    # `inside` is the largest t = -r seen with g(-t) <= 0 and M rising to it.
     inside, t = zero(step), step
     for _ in 1:200
-        if _within_mgf_domain(gt, t)
-            g(-t) > 0 && return -t, -inside
+        gt_ = _g_or_nan(g, -t)
+        if isfinite(gt_) && gt_ <= 0 && _rising(gt, inside, t)
             inside, t = t, 2t
+        elseif isfinite(gt_) && _within_mgf_domain(gt, t)
+            return -t, -inside
         elseif t - inside > eps(t) * 4
             # Past the pole: step back towards the last value inside it.
             t = (inside + t) / 2
@@ -248,6 +252,29 @@ function _bracket_below(gt, g, step)
                 "generating function of the generation time reaches"
         )
     )
+end
+
+# M rises from a to b on a coarse grid. Past the pole, a mgf whose formula
+# still evaluates falls from infinity, so a step that lands past it is caught
+# before the doubling goes on from there.
+function _rising(gt, a, b)
+    last = _mgf_or_nan(gt, a)
+    for s in range(a, b; length = 9)[2:end]
+        m = _mgf_or_nan(gt, s)
+        isfinite(m) && m >= last || return false
+        last = m
+    end
+    return true
+end
+
+# g, or NaN where the mgf throws past its pole.
+function _g_or_nan(g, r)
+    return try
+        float(g(r))
+    catch err
+        err isa DomainError || rethrow()
+        oftype(float(r), NaN)
+    end
 end
 
 # A central difference, or a forward one, away from the pole, when r - h is

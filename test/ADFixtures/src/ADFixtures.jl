@@ -113,6 +113,12 @@ function _growth_rate_scenarios(with_reference)
         x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
         return growth_rate(GrowthRate(Gamma(exp(x[2]), exp(x[3]))), exp(x[1]))
     end
+    # The same below R = 1, where the root is bracketed within the domain of
+    # the mgf.
+    inverse_below = function (θ)
+        x = [log(0.8), GROWTH0[2], GROWTH0[3]] .+ θ
+        return growth_rate(GrowthRate(Gamma(exp(x[2]), exp(x[3]))), exp(x[1]))
+    end
     inverse_discretised = function (θ)
         x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
         m = GrowthRate(Gamma(exp(x[2]), exp(x[3])); max_delay = 30)
@@ -125,6 +131,10 @@ function _growth_rate_scenarios(with_reference)
         ),
         _scenario(
             inverse, zeros(3), "GrowthRate: growth_rate closed form",
+            with_reference
+        ),
+        _scenario(
+            inverse_below, zeros(3), "GrowthRate: growth_rate below R = 1",
             with_reference
         ),
         _scenario(

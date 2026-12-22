@@ -38,6 +38,34 @@ end
     end
 end
 
+@testitem "growth_rate finds its root in few mgf calls" begin
+    using ReproductionNumber: GrowthRate
+    using Distributions
+    # A Gamma GT that counts its mgf calls.
+    struct CountedGamma <: ContinuousUnivariateDistribution
+        law::Gamma{Float64}
+        calls::Base.RefValue{Int}
+    end
+    function Distributions.mgf(d::CountedGamma, t::Real)
+        d.calls[] += 1
+        return mgf(d.law, t)
+    end
+    Distributions.mean(d::CountedGamma) = mean(d.law)
+    function calls(law, R)
+        n = Ref(0)
+        ReproductionNumber._euler_lotka_root(CountedGamma(law, n), R)
+        return n[]
+    end
+    # Bisection took 67 calls above R = 1 and 186 to 387 below.
+    @test calls(Gamma(2.5, 2.0), 1.5) <= 20
+    @test calls(Gamma(2.5, 2.0), 0.8) <= 110
+    # An integer shape, whose mgf formula still evaluates past its pole at
+    # t = 0.5, with the root close to the pole.
+    @test calls(Gamma(2.0, 2.0), 0.05) <= 110
+    r = growth_rate(GrowthRate(Gamma(2.0, 2.0)), 0.05)
+    @test mgf(Gamma(2.0, 2.0), -r) * 0.05 ≈ 1
+end
+
 @testitem "GrowthRate keeps the shape of its input" begin
     using ReproductionNumber: GrowthRate
     using Distributions
