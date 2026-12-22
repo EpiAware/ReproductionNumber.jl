@@ -35,6 +35,8 @@ The [methods table](https://reproductionnumber.epiaware.org/dev/tutorials/#which
 
 Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8.
 We then estimate the time-varying reproduction number back from the cases, with its uncertainty.
+`history` holds the daily cases before the first day, one per day of the generation time, because the first estimates depend on them.
+It has no default, since a silent guess at past cases would bias R.
 
 ```julia
 using ReproductionNumber, Distributions
