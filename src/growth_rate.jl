@@ -20,8 +20,13 @@ A GT with no `mgf` is discretised even without `max_delay`.
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
-`GrowthRate(masses)` takes the daily GT masses directly.
+`GrowthRate(masses)` takes the daily GT masses on lags 1, 2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
 `GrowthRate(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
+A recurrence whose kernel or coupling varies over time has a growth rate per
+step, so it is refused; `ComposableRecurrences.growth(r, R; at = t)` gives
+the rate at step `t`.
 The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
 ``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.606.
 
@@ -47,7 +52,7 @@ struct GrowthRate{G} <: ReproductionMethod
     function GrowthRate(
             gt; max_delay = nothing, cutoff = 1.0e-3
         )
-        engine = _growth_engine(gt, max_delay, cutoff)
+        engine = _check_constant_gt(_growth_engine(gt, max_delay, cutoff))
         return new{typeof(engine)}(engine)
     end
 end
@@ -56,14 +61,27 @@ end
 # discretised.
 function _growth_engine(gt, ::Nothing, cutoff)
     _check_cutoff(cutoff)
-    gt isa AbstractVector &&
-        return _gt_recurrence(gt; max_delay = nothing, cutoff = cutoff)
     # A law with an `mgf` takes the closed form; any other is discretised,
     # which checks for the methods that needs.
     !(gt isa Number) && hasmethod(mgf, Tuple{typeof(gt), Float64}) &&
         return gt
     return _gt_recurrence(gt; max_delay = nothing, cutoff = cutoff)
 end
+# A recurrence whose kernel or coupling changes over time grows at a
+# different rate at each step, so it has no single rate to report.
+_check_constant_gt(gt) = gt
+function _check_constant_gt(r::Recurrence)
+    r.kernel isa CR.TimeVarying || r.coupling isa CR.TimeVarying ||
+        return r
+    throw(
+        ArgumentError(
+            "a time-varying recurrence has no single growth rate; use " *
+                "`ComposableRecurrences.growth(r, R; at = t)` for the rate " *
+                "at step `t`"
+        )
+    )
+end
+
 function _growth_engine(gt, max_delay, cutoff)
     return _gt_recurrence(gt; max_delay = max_delay, cutoff = cutoff)
 end
@@ -71,13 +89,58 @@ end
 @doc raw"""
 R from the growth rate `r`, as ``1 / M(-r)`` or through the discretised GT.
 
+The closed form needs ``M`` finite at ``-r``.
+For a decline (``r < 0``) this bounds how fast the epidemic can shrink:
+for `Exponential(5.0)`, ``M(-r)`` is infinite from ``r = -0.2``.
+A `DomainError` reports an `r` past that bound.
+
 # Arguments
 
   - `method`: a [`GrowthRate`](@ref) method.
   - `r`: the growth rate per day.
 """
 function reproduction_number(method::GrowthRate, r::Real)
-    return inv(mgf(method.gt, -r))
+    gt = method.gt
+    nondifferentiable(r -> _check_mgf_domain(_plain_gt(gt), r))(r)
+    return inv(mgf(gt, -r))
+end
+
+# For r < 0 the closed form needs M(t) at t = -r > 0, which is finite only up
+# to the pole of the mgf. Past the pole the formula still evaluates, to a
+# wrong value. From t = 0, M rises from 1 and stays finite and positive up to
+# the pole, so a grid of values that falls or is not finite marks t past it.
+function _check_mgf_domain(gt, r)
+    _within_mgf_domain(gt, -float(r)) || throw(
+        DomainError(
+            r,
+            "the moment generating function of the generation time is " *
+                "infinite at -r, so the epidemic cannot decline this fast; " *
+                "R is 0 here"
+        )
+    )
+    return nothing
+end
+
+function _within_mgf_domain(gt, t)
+    t <= 0 && return true
+    last = one(t)
+    for s in range(zero(t), t; length = 65)[2:end]
+        m = _mgf_or_nan(gt, s)
+        isfinite(m) && m >= last || return false
+        last = m
+    end
+    return true
+end
+
+# Some laws throw past the pole, such as a Gamma with a shape that is not a
+# whole number, whose mgf there is a negative number to a fractional power.
+function _mgf_or_nan(gt, t)
+    return try
+        float(mgf(gt, t))
+    catch err
+        err isa DomainError || rethrow()
+        oftype(float(t), NaN)
+    end
 end
 
 function reproduction_number(method::GrowthRate{<:Recurrence}, r::Real)
@@ -89,6 +152,11 @@ The growth rate at which a renewal process with reproduction number `R`
 grows, the inverse of `reproduction_number(method, r)`.
 
 The closed form solves ``M(-r) = 1 / R`` for ``r``.
+The root is bracketed within the domain of ``M`` and found on plain values;
+one Newton step then carries the derivative for automatic differentiation.
+`R` must be positive, and `R = 1` gives 0.
+A GT with mass ``p_0`` at zero gives ``R < 1 / p_0`` for every ``r``, so a
+larger `R` is a `DomainError`.
 The discretised route uses ComposableRecurrences' `growth`.
 A scalar maps to a scalar, and an array keeps its shape.
 
@@ -112,9 +180,84 @@ true
 """
 function growth_rate(method::GrowthRate, R::Real)
     gt = method.gt
-    # Start from the exponential GT with the same mean.
-    r0 = (R - 1) / mean(gt)
-    return find_zero(r -> log(mgf(gt, -r)) + log(R), r0)
+    R > 0 || throw(DomainError(R, "R must be positive"))
+    # The root on plain values, then one Newton step on the differentiated
+    # ones: the step leaves the value unchanged, and by the implicit function
+    # theorem its derivative is that of the root.
+    r0, slope = nondifferentiable(
+        R -> _euler_lotka_root(_plain_gt(gt), R)
+    )(R)
+    return r0 - (log(mgf(gt, -r0)) + log(R)) / slope
+end
+
+# The root of g(r) = log M(-r) + log R, which falls with r, bracketed inside
+# the domain of the mgf, and the slope g'(r) there.
+function _euler_lotka_root(gt, R)
+    g(r) = log(mgf(gt, -r)) + log(R)
+    R == 1 && return zero(float(R)), _euler_lotka_slope(g, zero(float(R)))
+    step = max(abs(R - 1) / mean(gt), eps(typeof(float(R))))
+    lo, hi = R > 1 ? _bracket_above(g, step) : _bracket_below(gt, g, step)
+    r = find_zero(g, (lo, hi), Bisection())
+    return r, _euler_lotka_slope(g, r)
+end
+
+# R > 1: g(0) > 0, and g falls as r grows, so double r until g < 0.
+# Some mgfs give NaN far out, such as that of a Uniform; step back from there.
+function _bracket_above(g, step)
+    lo, hi = zero(step), step
+    for _ in 1:200
+        ghi = g(hi)
+        if isnan(ghi)
+            hi - lo > 4 * eps(hi) || break
+            hi = (lo + hi) / 2
+        elseif ghi < 0
+            return lo, hi
+        else
+            lo, hi = hi, 2hi
+        end
+    end
+    throw(
+        DomainError(
+            hi,
+            "no growth rate gives this R: the generation time has too much " *
+                "mass at zero"
+        )
+    )
+end
+
+# R < 1: g(0) < 0, and g rises as r falls, until the pole of the mgf; search
+# down within the domain.
+function _bracket_below(gt, g, step)
+    # `inside` is the largest t = -r known to be in the domain.
+    inside, t = zero(step), step
+    for _ in 1:200
+        if _within_mgf_domain(gt, t)
+            g(-t) > 0 && return -t, -inside
+            inside, t = t, 2t
+        elseif t - inside > eps(t) * 4
+            # Past the pole: step back towards the last value inside it.
+            t = (inside + t) / 2
+        else
+            break
+        end
+    end
+    throw(
+        DomainError(
+            -inside,
+            "no growth rate gives this R: it is below what the moment " *
+                "generating function of the generation time reaches"
+        )
+    )
+end
+
+# A central difference, or a forward one, away from the pole, when r - h is
+# past the pole.
+function _euler_lotka_slope(g, r)
+    h = cbrt(eps(typeof(float(r)))) * max(one(r), abs(r))
+    slope = (g(r + h) - g(r - h)) / (2h)
+    isfinite(slope) && return slope
+    h = sqrt(eps(typeof(float(r)))) * max(one(r), abs(r))
+    return (g(r + h) - g(r)) / h
 end
 
 function growth_rate(method::GrowthRate{<:Recurrence}, R::Real)

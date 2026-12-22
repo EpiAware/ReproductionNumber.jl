@@ -106,10 +106,30 @@ function _growth_rate_scenarios(with_reference)
         m = GrowthRate(w ./ sum(w))
         return sum(reproduction_number(m, [θ[1], 2θ[1]]))
     end
+    # The growth rate from (log R, log shape, log scale), as offsets from
+    # R = 1.5 and the Gamma GT above. The root is found on plain values and
+    # one Newton step carries the derivative.
+    inverse = function (θ)
+        x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
+        return growth_rate(GrowthRate(Gamma(exp(x[2]), exp(x[3]))), exp(x[1]))
+    end
+    inverse_discretised = function (θ)
+        x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
+        m = GrowthRate(Gamma(exp(x[2]), exp(x[3])); max_delay = 30)
+        return growth_rate(m, exp(x[1]))
+    end
     return [
         _scenario(
             closed, [0.1, log(2.5), log(2.0)], "GrowthRate: closed form",
             with_reference
+        ),
+        _scenario(
+            inverse, zeros(3), "GrowthRate: growth_rate closed form",
+            with_reference
+        ),
+        _scenario(
+            inverse_discretised, zeros(3),
+            "GrowthRate: growth_rate discretised GT", with_reference
         ),
         _scenario(
             discretised, zeros(3),
@@ -242,6 +262,8 @@ end
 # scale of its Gamma GT.
 const CASE_INCIDENCE = [1.0, 0, 1, 2, 0, 1, 2, 1, 1, 1]
 const CASE0 = [log(2.5), log(2.0)]
+const CASE_COUPLED_INCIDENCE = [10.0 12 9 7 5 3; 4 6 8 9 6 2]
+const CASE_COUPLING = [0.9 0.1; 0.5 0.5]
 
 # Case R in the GT parameters, as offsets from `CASE0` so the scenario is
 # evaluated at zero, where compiled ReverseDiff tapes are recorded. The
@@ -268,8 +290,19 @@ function _case_scenarios(with_reference)
         R = reproduction_number(m, incidence; history = fill(8.0, 3))
         return sum((1:12) .* R)
     end
+    # Case R for two strata with a non-symmetric coupling, through the
+    # transposed backward pass, in log-scale multipliers of the incidence
+    # and of the coupling entries.
+    coupled = function (θ)
+        incidence = CASE_COUPLED_INCIDENCE .* exp.(reshape(θ[1:12], 2, 6))
+        K = CASE_COUPLING .* exp.(reshape(θ[13:16], 2, 2))
+        m = Case([0.6, 0.4]; coupling = K)
+        R = reproduction_number(m, incidence; history = fill(5.0, 2, 2))
+        return sum((1:12) .* vec(R))
+    end
     return [
         _scenario(case, zeros(2), "Case: GT", with_reference),
+        _scenario(coupled, zeros(16), "Case: coupling", with_reference),
         _scenario(
             default_length, zeros(2), "Case: default max_delay", with_reference
         ),
