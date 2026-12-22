@@ -4,7 +4,7 @@ on:
   pull_request:
 jobs:
   ad:
-    uses: EpiAware/.github/.github/workflows/ad.yml@8a22486bb514e307404eb2d9112dde955c8b4db2
+    uses: EpiAware/.github/.github/workflows/ad.yml@fd3b9b48b22806fe59e85d290bf9d486b56aa506
     with:
       backends: '[{"name":"ForwardDiff","tag":"forwarddiff","flag":"ad-forwarddiff"}]'
       shards: '{"forwarddiff":2}'

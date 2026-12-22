@@ -1,0 +1,22 @@
+name = "TrimApp"
+uuid = "7d411678-5a44-4674-8957-3232033a8007"
+version = "0.1.0"
+
+[deps]
+Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
+
+[sources]
+ComposableRecurrences = {url = "https://github.com/EpiAware/ComposableRecurrences.jl", rev = "6a092715485a849bdb54ece5b7ceae665a5572dc"}
+ConvolvedDistributions = {url = "https://github.com/EpiAware/ConvolvedDistributions.jl", rev = "4c9d407dd5c95897d2c3a507f6cb86488a5116f4"}
+EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "674d90f08f16b30087e61aa593857871e905aa86"}
+ReproductionNumber = {path = "../.."}
+
+[extras]
+ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
+ConvolvedDistributions = "f5b942c9-bc5b-4664-8486-7f531bb06742"
+EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
+
+[compat]
+Distributions = "0.25"
+julia = "1.12"

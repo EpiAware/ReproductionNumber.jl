@@ -1,0 +1,9 @@
+# Temporary, for a do-not-merge test of the shared workflows.
+name: Trim test
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  trim:
+    uses: EpiAware/.github/.github/workflows/trim.yml@fd3b9b48b22806fe59e85d290bf9d486b56aa506

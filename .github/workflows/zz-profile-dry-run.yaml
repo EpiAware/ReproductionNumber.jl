@@ -1,0 +1,30 @@
+# Temporary, for a do-not-merge test. Reads only: prints what the weekly
+# profile update would change, and pushes nothing.
+name: Profile dry run
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: EpiAware/.github
+          ref: fd3b9b48b22806fe59e85d290bf9d486b56aa506
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno test .github/scripts/
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          deno run \
+            --allow-net=api.github.com,raw.githubusercontent.com,epiaware.org \
+            --allow-env=GITHUB_TOKEN --allow-read=profile --allow-write=profile \
+            .github/scripts/profile-packages.ts
+          git diff --stat
+          git diff
