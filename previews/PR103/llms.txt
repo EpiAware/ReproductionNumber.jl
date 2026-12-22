@@ -1,0 +1,76 @@
+# ReproductionNumber.jl
+
+> Reproduction numbers from growth rates, incidence, compartmental models and offspring data.
+
+Base URL: https://reproductionnumber.epiaware.org/previews/PR103/
+
+Repository: https://github.com/EpiAware/ReproductionNumber.jl. Load only the individual `.md` pages needed for your task, or query live installed docstrings with `@doc ReproductionNumber.<symbol>`.
+
+### Public API
+
+Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc ReproductionNumber.<symbol>`.
+
+- `Case`: The case reproduction number, from daily incidence and a generation time (GT).
+- `Generations`: R by generation, from a transmission tree.
+- `GrowthRate`: R from an exponential growth rate and a generation time (GT).
+- `Incidence`: The renewal forward map from Rt to expected incidence.
+- `Instantaneous`: The instantaneous reproduction number Rt, with its conjugate Gamma posterior.
+- `NextGeneration`: R0 from the next-generation matrix of a compartmental model.
+- `Offspring`: R from an offspring law.
+- `ReproductionMethod`: Supertype of every reproduction number method.
+- `case_share`: The smallest share of cases that causes the `top` share of transmission.
+- `chain_summary`: The size, number of generations, duration and extinction of one transmission chain.
+- `cluster_share`: The share of clusters whose size exceeds `size`.
+- `controlled`: The offspring law under control, where each transmission survives an intervention with probability `p`.
+- `end_of_outbreak`: The probability that an outbreak is over at time `at`: that no case after `at` is infected by the cases so far.
+- `extinction_probability`: The probability that a branching process with offspring law `law` has died out by generation `generations`, from one initial case.
+- `extinction_share`: The share of outbreaks that went extinct: that ended with no open case.
+- `growth_rate`: The growth rate at which a renewal process with reproduction number `R` grows, the inverse of `reproduction_number(method, r)`.
+- `next_generation_eigen`: The dominant eigenvalue and eigenvectors of a next-generation matrix.
+- `reproduction_number`: Reproduction number from `x` by `method`.
+- `transmission_share`: The share of transmission caused by the most infectious `top` share of cases.
+
+## Overview
+
+- [Home](index.md): Reproduction numbers from growth rates, incidence, compartmental models and offspring data.
+- [Release notes](release-notes.md): Every release of this package is published as a GitHub release.
+
+## Tutorials
+
+- [Overview](tutorials/index.md): ReproductionNumber turns the quantities an analysis already has into reproduction numbers.
+- [R from a growth rate](tutorials/growth-rate.md): An epidemic that grows at rate $r$ per day has a reproduction number set by the generation time (GT).
+- [From a fitted generation time to R](tutorials/fitting-a-generation-time.md): ReproductionNumber does no fitting.
+- [Renewal incidence](tutorials/incidence.md): The renewal equation gives the expected incidence from a reproduction number over time and a generation time (GT).
+- [Rt from an outbreak](tutorials/rt-from-an-outbreak.md): This page estimates the reproduction number from the incidence of one outbreak in two ways.
+- [R0 from a compartmental model](tutorials/next-generation.md): For a compartmental model, R0 is the spectral radius of the next-generation matrix $F V^{-1}$ [@placeholder].
+- [Rt along a compartmental model](tutorials/rt-along-an-ode.md): R0 holds at the start of an epidemic, when everyone is susceptible.
+- [Offspring, control and extinction](tutorials/offspring.md): An offspring law gives the number of secondary cases of one case.
+- [Fitting an offspring law](tutorials/fitting-an-offspring-law.md): ReproductionNumber does no fitting.
+- [End of an outbreak](tutorials/end-of-outbreak.md): After the last case, an outbreak can be declared over once further cases are unlikely.
+- [Superspreading and transmission trees](tutorials/superspreading.md): Overdispersed offspring laws concentrate transmission in a few cases.
+
+## How-to guides
+
+- [Rt with observation error](how-to/observation-error.md): Reported cases are a noisy, delayed and incomplete record of infections.
+
+## Explanation
+
+- [Methods and dimensions](explanation/methods-and-dimensions.md): [`reproduction_number`](/lib/public#ReproductionNumber.reproduction_number) computes every reproduction number in this package.
+
+## Reference
+
+- [Public API](lib/public.md): Full public API reference for ReproductionNumber.jl.
+- [Internal API](lib/internals.md): Internal implementation documentation for ReproductionNumber.jl.
+- [LoweredDistributions](extensions/lowered-distributions.md): Loading LoweredDistributions lets [`NextGeneration`](/lib/public#ReproductionNumber.NextGeneration) take a lowering of the infectious period in place of the transition matrix $V$.
+- [SciMLBase](extensions/sci-mlbase.md): Loading SciMLBase, for example through OrdinaryDiffEq, lets [`NextGeneration`](/lib/public#ReproductionNumber.NextGeneration) give Rt along a solved compartmental model.
+
+## Benchmarks
+
+- [AD comparison](benchmarks/ad-comparison.md): What each AD backend costs on ReproductionNumber.jl's shared AD scenario set.
+
+## Development
+
+- [Overview](developer/index.md): This page is for anyone working on `ReproductionNumber` itself.
+- [Contributing](developer/contributing.md): This page is for anyone opening an issue or pull request on `ReproductionNumber`.
+- [Release process](developer/release-process.md): This page is for maintainers releasing a new version of `ReproductionNumber`.
+
