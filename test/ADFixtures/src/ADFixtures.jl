@@ -18,7 +18,7 @@ using DifferentiationInterface: DifferentiationInterface, Constant
 import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
-using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
+using ReproductionNumber: Case, Generations, GrowthRate, Implied, Incidence,
     Instantaneous, NextGeneration, Offspring, ReproductionMethod,
     next_generation_eigen
 using CensoredDistributions: CensoredDistributions
@@ -277,6 +277,39 @@ function _case_scenarios(with_reference)
     ]
 end
 
+# Infections of three places over 12 days, from a model.
+const IMPLIED_INFECTIONS = [
+    10.0 .* exp.(0.05 .* (1:12))'
+    4.0 .* exp.(0.1 .* (1:12))'
+    20.0 .* exp.(-0.03 .* (1:12))'
+]
+
+# R worked out from a model's infections, in log-scale multipliers of the
+# infections and offsets of the log shape and log scale of a Gamma GT, so
+# the scenarios are evaluated at zero, where compiled ReverseDiff tapes are
+# recorded. The weights make the summary depend on every time.
+function _implied_scenarios(with_reference)
+    place = function (θ)
+        x = CASE0 .+ θ[1:2]
+        I = IMPLIED_INFECTIONS .* exp.(reshape(θ[3:38], 3, 12))
+        m = Implied(Gamma(exp(x[1]), exp(x[2])); window = 3, max_delay = 15)
+        R = reproduction_number(m, I; history = fill(5.0, 3, 15))
+        return sum((1:36) .* vec(R))
+    end
+    grouped = function (θ)
+        I = IMPLIED_INFECTIONS .* exp.(reshape(θ, 3, 12))
+        m = Implied([0.2, 0.5, 0.3]; coupling = [0.9 0.1 0.0; 0 1 0; 0 0 1])
+        R = reproduction_number(
+            m, I; history = fill(5.0, 3, 3), groups = [1, 1, 2]
+        )
+        return sum((1:24) .* vec(R))
+    end
+    return [
+        _scenario(place, zeros(38), "Implied: places", with_reference),
+        _scenario(grouped, zeros(36), "Implied: groups", with_reference),
+    ]
+end
+
 # Log rates of the SEIR and two-group next-generation scenarios.
 const SEIR0 = log.([0.5, 0.2, 0.25])
 const GROUPS0 = log.([0.4, 0.1, 0.2, 0.3, 0.25])
@@ -456,6 +489,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _incidence_scenarios(with_reference),
         _instantaneous_scenarios(with_reference),
         _case_scenarios(with_reference),
+        _implied_scenarios(with_reference),
         _next_generation_scenarios(with_reference),
         _offspring_scenarios(with_reference),
         _extinction_scenarios(with_reference),
