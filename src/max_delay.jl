@@ -131,6 +131,20 @@ function _check_law(law, what; unary = (), binary = ())
     return nothing
 end
 
+# An offspring law also counts cases: it has a `minimum` of at least zero and
+# integer values, as ConvolvedDistributions' `compound` needs.
+function _check_offspring_law(law; unary = (), binary = ())
+    _check_law(law, "offspring law"; unary = (unary..., minimum), binary)
+    eltype(law) <: Integer && minimum(law) >= 0 || throw(
+        ArgumentError(
+            "an offspring law counts secondary cases, so it needs integer " *
+                "values from zero; got one with eltype $(eltype(law)) and " *
+                "minimum $(minimum(law))"
+        )
+    )
+    return nothing
+end
+
 @noinline function _law_error(law, what, unary, binary)
     names = join(("`$(f)`" for f in (unary..., binary...)), ", ", " and ")
     throw(

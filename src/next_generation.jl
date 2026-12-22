@@ -176,7 +176,11 @@ function _eigen_pair(F, B)
     w = w ./ sum(w)
     eL = eigen(permutedims(K))
     y = real.(eL.vectors[:, argmax(real.(eL.values))])
-    y = y ./ dot(y, w)
+    # A defective dominant eigenvalue has a left vector orthogonal to w; any
+    # y with y'w = 1 then gives λ = y'Fx / y'Bx, since F x = λ B x.
+    yw = dot(y, w)
+    y = abs(yw) > sqrt(eps(float(λ + 1))) * norm(y) * norm(w) ? y ./ yw :
+        w ./ dot(w, w)
     return B \ w, λ, y, gap
 end
 
