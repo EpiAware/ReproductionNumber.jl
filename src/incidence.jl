@@ -20,8 +20,8 @@ runs to that bound, and any other GT to its `1 - cutoff` quantile, with
 leaves out more than `cutoff` of the GT mass raises an error.
 `cutoff` bounds the GT mass past `max_delay`; the renewal kernel also drops
 lag 0, so it keeps the GT mass from lag 1 to `max_delay`.
-`history` needs at least as many days as the longest kernel: a shorter one is
-padded with zeros.
+`history` may have any number of days: a shorter one than the kernel is
+padded with zeros before its first day, and a longer one uses its last days.
 A default length that follows the GT parameters is fixed when a compiled
 ReverseDiff tape is recorded.
 Inside a fit, leave `max_delay` unset, or set it generously, since a
@@ -31,7 +31,9 @@ discretisation, so load `using CensoredDistributions` first.
 A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
 method, and under AD a law that is not a Distributions type also needs an
 `EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
-`Incidence(masses)` takes the daily GT masses directly.
+`Incidence(masses)` takes the daily GT masses on lags 1, 2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
 `Incidence(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is,
 such as a model's own renewal with its coupling and modifiers.
 
@@ -125,8 +127,8 @@ The output has the shape of `Rt`.
 
 # Keyword Arguments
 
-  - `history`: the seeding incidence, at least as long as the GT lags, with
-    one row per stratum for a matrix `Rt`.
+  - `history`: the seeding incidence, padded with zeros or cut to the GT lags,
+    with one row per stratum for a matrix `Rt`.
   - `seed`: in place of `history`, the incidence on the last seeding day, a
     number or one per stratum. The history before it grows at the rate the
     first `Rt` implies for the recurrence, as an epidemic already growing
