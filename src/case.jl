@@ -97,14 +97,15 @@ function reproduction_number(
         method::Case, incidence::AbstractVecOrMat; history
     )
     Λ = CR.pressure(method.recurrence, incidence; history = history)
-    # Cases with no possible infector add nothing. The mask is held out of
-    # differentiation, so no zero is divided by zero.
-    none = _no_pressure(Λ)
-    infected = incidence .* (1 .- none) ./ (Λ .+ none)
+    # Cases with no possible infector add nothing. A broadcast of one scalar
+    # function, so a compiled ReverseDiff tape makes the test on each replay.
+    infected = _ratio_or_zero.(incidence, Λ)
     dims = ndims(incidence)
     backward = CR.pressure(
         _backward(method.recurrence), reverse(infected; dims = dims);
-        history = zero(history)
+        # Plain zeros: `zero` of a ReverseDiff tracked array freezes this
+        # pressure at the point a compiled tape was recorded.
+        history = zeros(size(history))
     )
     return reverse(backward; dims = dims)
 end
@@ -138,5 +139,3 @@ function _transposed(c)
         )
     )
 end
-
-const _no_pressure = nondifferentiable(Λ -> float.(iszero.(Λ)))
