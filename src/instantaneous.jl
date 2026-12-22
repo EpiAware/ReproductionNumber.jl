@@ -32,6 +32,8 @@ same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
 `Instantaneous(masses; window, prior)` takes the daily GT masses directly.
+`Instantaneous(r; window, prior)` uses a built ComposableRecurrences
+`Recurrence` `r` as it is.
 The `recurrence`, `window` and `prior` fields hold these choices.
 The conjugate reproduction number tutorial in the ComposableRecurrences
 docs builds the same posterior and checks its coverage.
