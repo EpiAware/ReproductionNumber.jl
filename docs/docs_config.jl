@@ -219,6 +219,7 @@ const TUTORIALS = Pair{String, Any}[
     "From a fitted generation time to R" => "fitting-a-generation-time.md",
     "Renewal incidence" => "incidence.md",
     "Rt from an outbreak" => "rt-from-an-outbreak.md",
+    "R after fitting a model" => "r-after-fitting.md",
     "R0 from a compartmental model" => "next-generation.md",
     "Rt along a compartmental model" => "rt-along-an-ode.md",
     "Offspring, control and extinction" => "offspring.md",
