@@ -88,7 +88,9 @@ function _growth_rate_scenarios(with_reference)
         )
     end
     # A LogNormal GT has no `mgf`, so it is discretised on its default
-    # length, the 0.999 quantile, held out of AD.
+    # length, the 0.999 quantile, held out of AD. The one scenario left on
+    # the default: a compiled tape keeps the recorded length, and a replay
+    # that needs more days raises an error that asks for `max_delay`.
     default_length = function (θ)
         x = GROWTH0 .+ θ
         gt = LogNormal(x[2], exp(x[3] - 1))
@@ -159,14 +161,15 @@ const INCIDENCE0 = [fill(1.2, 5); fill(0.9, 5); log(2.5); log(2.0)]
 function _incidence_scenarios(with_reference)
     incidence = function (θ)
         x = INCIDENCE0 .+ θ
-        # The default max_delay, the 0.999 GT quantile, is held out of AD.
-        m = Incidence(Gamma(exp(x[11]), exp(x[12])))
+        # A given max_delay sets the number of days, so a compiled tape
+        # replays at moved GT parameters.
+        m = Incidence(Gamma(exp(x[11]), exp(x[12])); max_delay = 30)
         return sum(reproduction_number(m, x[1:10]; history = fill(10.0, 21)))
     end
     # The same through a GT law that is not a Distributions type.
     duck = function (θ)
         x = INCIDENCE0 .+ θ
-        m = Incidence(DuckGT(Gamma(exp(x[11]), exp(x[12]))))
+        m = Incidence(DuckGT(Gamma(exp(x[11]), exp(x[12]))); max_delay = 30)
         return sum(reproduction_number(m, x[1:10]; history = fill(10.0, 21)))
     end
     # Susceptible depletion, in Rt and the log population.
@@ -228,10 +231,13 @@ function _instantaneous_scenarios(with_reference)
         )
         return sum(mean.(post))
     end
-    # The default max_delay, the 0.999 GT quantile, held out of AD.
+    # A max_delay past the default length, the 0.999 GT quantile, sets the
+    # number of days, so a compiled tape replays at moved GT parameters.
     default_length = function (θ)
         x = INSTANTANEOUS0 .+ θ
-        m = Instantaneous(Gamma(exp(x[1]), exp(x[2])); window = 4)
+        m = Instantaneous(
+            Gamma(exp(x[1]), exp(x[2])); window = 4, max_delay = 30
+        )
         post = reproduction_number(
             m, INSTANTANEOUS_INCIDENCE; history = fill(8.0, 21)
         )
@@ -248,8 +254,8 @@ function _instantaneous_scenarios(with_reference)
     return [
         _scenario(instantaneous, zeros(2), "Instantaneous: GT", with_reference),
         _scenario(
-            default_length, zeros(2), "Instantaneous: default max_delay",
-            with_reference
+            default_length, zeros(2),
+            "Instantaneous: max_delay past the default", with_reference
         ),
         _scenario(
             from_incidence, zeros(12), "Instantaneous: incidence",
@@ -275,10 +281,11 @@ function _case_scenarios(with_reference)
         R = reproduction_number(m, CASE_INCIDENCE; history = zeros(14))
         return sum((1:10) .* R)
     end
-    # The default max_delay, the 0.999 GT quantile, held out of AD.
+    # A max_delay past the default length, the 0.999 GT quantile, sets the
+    # number of days, so a compiled tape replays at moved GT parameters.
     default_length = function (θ)
         x = CASE0 .+ θ
-        m = Case(Gamma(exp(x[1]), exp(x[2])))
+        m = Case(Gamma(exp(x[1]), exp(x[2])); max_delay = 30)
         R = reproduction_number(m, CASE_INCIDENCE; history = zeros(21))
         return sum((1:10) .* R)
     end
@@ -304,7 +311,8 @@ function _case_scenarios(with_reference)
         _scenario(case, zeros(2), "Case: GT", with_reference),
         _scenario(coupled, zeros(16), "Case: coupling", with_reference),
         _scenario(
-            default_length, zeros(2), "Case: default max_delay", with_reference
+            default_length, zeros(2), "Case: max_delay past the default",
+            with_reference
         ),
         _scenario(from_incidence, zeros(12), "Case: incidence", with_reference),
     ]
