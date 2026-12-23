@@ -57,7 +57,7 @@ end
     using CensoredDistributions
     d = Gamma(2.0, 1.0)
     pairs = Recurrence(CR.Pairwise([d d; d d]); lags = 3)
-    @test_throws "not one for each pair of strata" reproduction_number(
+    @test_throws "each pair of strata" reproduction_number(
         Case(pairs), inc; history = zeros(2, 3)
     )
     # One per stratum is constant over time, so it runs.
