@@ -196,6 +196,7 @@ _eigenvalue(F, B, x, y) = dot(y, F * x) / dot(y, B * x)
 # B x = w, the eigenvector of K = F B⁻¹ with entries summing to one, and the
 # left vector y of K with y'w = 1. The largest real part picks the spectral
 # radius of a non-negative K, also when others tie with it in modulus.
+# One eigendecomposition gives λ and w, and one linear solve the left vector.
 function _eigen_pair(F, B)
     K = F / B
     _check_signs(K, B)
@@ -208,17 +209,22 @@ function _eigen_pair(F, B)
     gap = isempty(others) ? λ : λ - maximum(others)
     w = real.(eK.vectors[:, i])
     w = w ./ sum(w)
-    eL = eigen(permutedims(K))
-    y = real.(eL.vectors[:, argmax(real.(eL.values))])
-    # A defective dominant eigenvalue has a left vector orthogonal to w; any
-    # y with y'w = 1 then gives λ = y'Fx / y'Bx, since F x = λ B x.
-    yw = dot(y, w)
-    y = abs(yw) > sqrt(eps(float(λ + 1))) * norm(y) * norm(w) ? y ./ yw :
-        w ./ dot(w, w)
+    # For a simple λ the left vector with y'w = 1 solves
+    # (K' - λI + w w') y = w, whatever the other eigenvalues. A repeated
+    # dominant eigenvalue may have a left vector orthogonal to w; any y with
+    # y'w = 1 then gives λ = y'Fx / y'Bx, since F x = λ B x.
+    simple = _is_simple(λ, gap)
+    y = simple ? (permutedims(K) - λ * I + w * permutedims(w)) \ w : w
+    y = y ./ dot(y, w)
     return B \ w, λ, y, gap
 end
 
 const _plain_eigen = nondifferentiable(_eigen_pair)
+
+# Whether the dominant eigenvalue λ is simple: its gap to the next is more
+# than round-off relative to λ, so it does not change when K is scaled.
+# `_eigen_pair` and `_check_simple` share it, so they agree on every K.
+_is_simple(λ, gap) = gap > sqrt(eps(one(float(λ)))) * λ
 
 # The eigenvectors are determined only for a positive, simple dominant
 # eigenvalue; otherwise the Newton Jacobians are singular. λ and the gap to
@@ -230,7 +236,7 @@ function _check_simple(λ, gap)
                 "determined"
         )
     )
-    gap > sqrt(eps(float(λ))) * λ || throw(
+    _is_simple(λ, gap) || throw(
         ArgumentError(
             "the dominant eigenvalue of F (rI + V)⁻¹ is repeated, so the mix " *
                 "of new infections is not determined; the infected groups " *
