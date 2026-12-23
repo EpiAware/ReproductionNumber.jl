@@ -341,7 +341,8 @@ function _upper_quantile(law, top)
     z, above = 0, 1 - pdf(law, 0)
     # Stop where the mass left is round-off, whose size does not shrink
     # with `top`, or where the tail has run out.
-    while above > top && above > 4 * eps(one(above)) && !_tail_done(law, z)
+    while above > top && above > 4 * eps(one(above)) &&
+            !_tail_done(law, z, above, one(above))
         z += 1
         above -= pdf(law, z)
     end
@@ -354,7 +355,7 @@ function _transmission_quantile(law, top)
     R = float(mean(law))
     remaining, z = R, 0
     while remaining - z * pdf(law, z) >= top * R && remaining > 4 * eps(R) &&
-            !_tail_done(law, z)
+            !_tail_done(law, z, remaining, R)
         remaining -= z * pdf(law, z)
         z += 1
     end
@@ -362,12 +363,22 @@ function _transmission_quantile(law, top)
 end
 
 # A law with a largest value ends there, whatever gaps its support has. For
-# one without, a zero probability past the mean means the rest of the tail
-# is below the smallest float, so no loop over it can change its sum.
-function _tail_done(law, z)
+# one without, a zero probability past the mean ends the tail only once the
+# share left, `left` of `whole`, is small: a mixture can have a gap whose
+# probabilities are below the smallest float with more mass beyond it. Past
+# `_far(law)` the mass left is below that size, whatever the sums say.
+function _tail_done(law, z, left, whole)
     top = _largest(law)
     isfinite(top) && return z >= top
-    return z > mean(law) && iszero(pdf(law, z))
+    (z > mean(law) && iszero(pdf(law, z))) || return false
+    return left <= _TAIL_LEFT * whole || z > _far(law)
 end
+
+# The share of the total left past a gap that the sums may drop.
+const _TAIL_LEFT = sqrt(eps())
+
+# A value past which less than `_TAIL_LEFT` of the mass lies, from Markov's
+# bound.
+_far(law) = float(mean(law)) / _TAIL_LEFT
 
 _largest(law) = applicable(maximum, law) ? maximum(law) : Inf

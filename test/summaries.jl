@@ -157,6 +157,27 @@ end
     @test transmission_share(law; top = 0.05) ≈ 20 * 0.05 / mean(law)
 end
 
+@testitem "Shares of an unbounded law with a gap below the smallest float" begin
+    using Distributions
+    # Between the two components every probability is zero as a float, with
+    # a twentieth of the mass beyond the gap.
+    law = MixtureModel([Poisson(0.1), Poisson(2000)], [0.95, 0.05])
+    @test iszero(pdf(law, 500))
+    # The top 2% of cases all come from the second component, so the share
+    # is a sum over its upper tail.
+    zs = 1000:3000
+    p = pdf.(law, zs)
+    above = cumsum(reverse(p))
+    i = findfirst(>=(0.02), above)
+    upper = reverse(zs)
+    tail = sum(upper[1:(i - 1)] .* reverse(p)[1:(i - 1)])
+    edge = upper[i] * (0.02 - above[i - 1])
+    expected = (tail + edge) / mean(law)
+    @test transmission_share(law; top = 0.02) ≈ expected rtol = 1.0e-8
+    @test transmission_share(law; top = 0.02) > 0.4
+    @test case_share(law; top = expected) ≈ 0.02 rtol = 1.0e-8
+end
+
 @testitem "Shares of a law with a whole-number mean" begin
     using Distributions
     @test case_share(Dirac(3); top = 0.5) ≈ 0.5
