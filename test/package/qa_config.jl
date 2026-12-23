@@ -26,7 +26,9 @@ const QA_CONFIG = (
     # non-publicly. Tuple of Symbols, e.g. (:_internal_helper,). Package
     # extensions are handled automatically, so their import lists do not
     # need listing here.
-    ei_ignore = (),
+    # `derivative` is ForwardDiff's documented API, though not declared
+    # `public`.
+    ei_ignore = (:derivative,),
 
     # Docstring `crossref_ignore`: upstream names docstrings link to via
     # `[`name`](@ref)`, e.g. (:pdf, :cdf, :logpdf).

@@ -24,7 +24,7 @@ using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences, EpiAwareADTools
 using Distributions: Distributions, Beta, Gamma, LogNormal, NegativeBinomial,
-    logpdf, mean, truncated
+    Uniform, logpdf, mean, truncated
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -113,18 +113,48 @@ function _growth_rate_scenarios(with_reference)
         x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
         return growth_rate(GrowthRate(Gamma(exp(x[2]), exp(x[3]))), exp(x[1]))
     end
+    # The same below R = 1, where the root is bracketed within the domain of
+    # the mgf.
+    inverse_below = function (θ)
+        x = [log(0.8), GROWTH0[2], GROWTH0[3]] .+ θ
+        return growth_rate(GrowthRate(Gamma(exp(x[2]), exp(x[3]))), exp(x[1]))
+    end
     inverse_discretised = function (θ)
         x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
         m = GrowthRate(Gamma(exp(x[2]), exp(x[3])); max_delay = 30)
         return growth_rate(m, exp(x[1]))
     end
+    # The same Gamma GT in seconds, converted back to a rate per day: the
+    # derivative may not depend on the time unit.
+    inverse_seconds = function (θ)
+        x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
+        gt = Gamma(exp(x[2]), 86400.0 * exp(x[3]))
+        return 86400.0 * growth_rate(GrowthRate(gt), exp(x[1]))
+    end
+    # R at a growth rate of zero, where a Uniform's mgf formula is 0 / 0.
+    uniform_at_zero = function (θ)
+        gt = Uniform(exp(θ[2]), exp(θ[2]) + exp(θ[3]))
+        return reproduction_number(GrowthRate(gt), θ[1])
+    end
     return [
+        _scenario(
+            inverse_seconds, zeros(3), "GrowthRate: growth_rate in seconds",
+            with_reference
+        ),
+        _scenario(
+            uniform_at_zero, [0.0, 0.0, log(2.0)],
+            "GrowthRate: Uniform GT at r = 0", with_reference
+        ),
         _scenario(
             closed, [0.1, log(2.5), log(2.0)], "GrowthRate: closed form",
             with_reference
         ),
         _scenario(
             inverse, zeros(3), "GrowthRate: growth_rate closed form",
+            with_reference
+        ),
+        _scenario(
+            inverse_below, zeros(3), "GrowthRate: growth_rate below R = 1",
             with_reference
         ),
         _scenario(
