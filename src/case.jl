@@ -120,7 +120,7 @@ function _backward(r::Recurrence)
     return Recurrence(_backward_kernel(r.kernel), _transposed(r.coupling), ())
 end
 
-_backward_kernel(k::AbstractVector{<:Real}) = k
+_backward_kernel(k::AbstractVector{<:Number}) = k
 function _backward_kernel(k::CR._SameDay)
     return CR._SameDay(_backward_kernel(k.kernel), k.weight)
 end

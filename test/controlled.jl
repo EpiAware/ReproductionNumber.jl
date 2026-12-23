@@ -1,4 +1,4 @@
-@testitem "controlled thins the offspring law" begin
+@testitem "controlled with a fixed p" begin
     using ReproductionNumber: Offspring
     using Distributions
     law = NegativeBinomial(0.5, 0.2)
@@ -7,19 +7,15 @@
         @test mean(c) ≈ p * mean(law)
         @test reproduction_number(Offspring(), c) ≈ p * mean(law)
     end
-end
-
-@testitem "controlled keeps the negative binomial dispersion" begin
-    using Distributions
-    R, k, p = 2.0, 0.5, 0.3
-    c = controlled(NegativeBinomial(k, k / (k + R)), p)
-    thinned = NegativeBinomial(k, k / (k + R * p))
-    @test [pdf(c, x) for x in 0:10] ≈ [pdf(thinned, x) for x in 0:10]
-end
-
-@testitem "controlled at full and no survival" begin
-    using Distributions
-    law = NegativeBinomial(0.5, 0.2)
+    # A negative binomial keeps its dispersion, and so its extinction.
+    k = 0.5
+    thin(R, p) = NegativeBinomial(k, k / (k + R * p))
+    c = controlled(thin(2.0, 1), 0.3)
+    @test [pdf(c, x) for x in 0:10] ≈ [pdf(thin(2.0, 0.3), x) for x in 0:10]
+    @test extinction_probability(
+        controlled(thin(4.0, 1), 0.5); generations = 200
+    ) ≈ extinction_probability(thin(4.0, 0.5); generations = 200)
+    # Full and no survival.
     @test [pdf(controlled(law, 1.0), x) for x in 0:10] ≈
         [pdf(law, x) for x in 0:10]
     @test pdf(controlled(Poisson(2.0), 0.0), 0) ≈ 1
@@ -40,6 +36,9 @@ end
     # A point mass for p is the fixed-p law.
     @test [pdf(controlled(law, Dirac(0.3)), x) for x in 0:10] ≈
         [pdf(controlled(law, 0.3), x) for x in 0:10]
+    @test_throws "needs to lie on [0, 1]" controlled(
+        Poisson(2.0), Uniform(0.5, 1.5)
+    )
 end
 
 @testitem "controlled Poisson with a Beta law for p" begin
@@ -65,17 +64,6 @@ end
     end
 end
 
-@testitem "extinction_probability takes controlled laws" begin
-    using Distributions
-    R, k, p = 4.0, 0.5, 0.5
-    law = NegativeBinomial(k, k / (k + R))
-    # A negative binomial keeps its dispersion under a fixed p.
-    @test extinction_probability(controlled(law, p); generations = 200) ≈
-        extinction_probability(
-        NegativeBinomial(k, k / (k + R * p)); generations = 200
-    )
-end
-
 @testitem "controlled keeps all its probability" begin
     using Distributions, ConvolvedDistributions
     law = Poisson(2.0)
@@ -91,11 +79,4 @@ end
     for p in (Beta(0.1, 0.1), Beta(0.3, 0.3), Beta(4.0, 0.45))
         @test mean(controlled(law, p)) ≈ 2 * mean(p) rtol = 1.0e-6
     end
-end
-
-@testitem "controlled refuses a law for p beyond [0, 1]" begin
-    using Distributions
-    @test_throws "needs to lie on [0, 1]" controlled(
-        Poisson(2.0), Uniform(0.5, 1.5)
-    )
 end
