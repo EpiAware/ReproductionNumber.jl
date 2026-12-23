@@ -60,7 +60,6 @@ struct Implied{R <: Recurrence, B <: Attribution} <: ReproductionMethod
     window::Int
     "How infections are attributed to strata, an [`Attribution`](@ref)."
     by::B
-    # Inlined for Enzyme's default mode: it builds a recurrence.
     @inline function Implied(
             gt; window::Integer = 1, by::Attribution = ByCause(),
             max_delay = nothing, cutoff = 1.0e-3, kwargs...
@@ -100,7 +99,6 @@ It is [`transmission`](@ref), then [`combine`](@ref), then the ratio.
         method::Implied, infections::AbstractVecOrMat; history,
         groups = nothing, min_pressure::Real = 0, add = nothing
     )
-    # Inlined for Enzyme's default mode: it passes on a recurrence.
     t = transmission(
         method.recurrence, infections; history = history, by = method.by,
         add = add

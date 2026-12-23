@@ -98,18 +98,9 @@ R combined over strata is an average over who is infectious now, not the
 dominant eigenvalue of the next-generation matrix; for that, see
 [`NextGeneration`](@ref ReproductionNumber.NextGeneration).
 
-Depletion stays in, so this is the effective R: each infection a stratum
-causes counts as drawn from the pool of the stratum it lands in.
-This needs no modifier undone while each modifier acts on each stratum
-alone.
-`ByCause()` does not support a modifier that moves infections between
-strata, such as a `Redistribute`; use `ByPlace()` there.
-Infections added from outside are not supported together with a modifier,
-since they pass through it; pass a recurrence without modifiers, or
-infections that do not include the imports.
-With `ByCause()`, infections in a stratum with no pressure on it cannot be
-credited to any stratum, so they drop out of every stratum's count; pass
-imports as `add` so they are not mistaken for local transmission.
+Depletion stays in, so this is the effective R.
+The [tutorial](@ref r-after-fitting) covers modifiers, imports and strata
+with no pressure.
 
 # Arguments
 
@@ -147,18 +138,15 @@ julia> t.pressure
         r::Recurrence, y::AbstractVecOrMat; history,
         by::Attribution = ByCause(), add = nothing
     )
-    # Inlined for Enzyme's default mode: it passes on a recurrence.
     _check_add(r, add)
     return transmission(by, r, y, _without(y, add); history = history)
 end
 
 # `x` is `y` less the infections added from outside; the pressure comes
 # from all of `y`.
-# Inlined for Enzyme's default mode: it builds or passes on a recurrence.
 @inline function transmission(::ByPlace, r::Recurrence, y, x; history)
     return Transmission(x, CR.pressure(r, y; history = history))
 end
-# Inlined for Enzyme's default mode: it builds or passes on a recurrence.
 @inline function transmission(::ByCause, r::Recurrence, y, x; history)
     _check_undone(r)
     p = CR.pressure(Recurrence(r.kernel), y; history = history)
@@ -383,26 +371,27 @@ function reproduction_number(t::Transmission; min_pressure::Real = 0)
     return _ratio_or_nan.(t.infections, t.pressure, min_pressure)
 end
 
-# `NaN` at or below the floor. The divisor is kept away from zero, so no
-# derivative there is infinite, and the result is a branch, not `ifelse`,
-# whose reverse pass would multiply the `NaN` by a zero adjoint; either
-# would give `NaN` gradients for the entries that are kept.
+# `NaN` at or below the floor. The result is a branch, not `ifelse`, whose
+# reverse pass would multiply the `NaN` by a zero adjoint and give `NaN`
+# gradients for the entries that are kept.
 function _ratio_or_nan(num, den, floor)
-    none = _at_most(den, floor)
-    # One in place of the pressure where there is none, by arithmetic: a
-    # select here is folded into the division, which then runs at zero.
-    safe = den + none * (one(den) - den)
-    ratio = num / safe
+    none, ratio = _guarded_ratio(num, den, floor)
     T = float(promote_type(typeof(num), typeof(den)))
     return none ? T(NaN) : ratio
 end
 
-# Zero where there is no pressure, as nothing there can be attributed. The
-# divisor is one there, by arithmetic, as in `_ratio_or_nan`.
+# Zero where there is no pressure, as nothing there can be attributed.
 function _ratio_or_zero(num, den)
-    none = _at_most(den, 0)
-    ratio = num / (den + none * (one(den) - den))
+    none, ratio = _guarded_ratio(num, den, 0)
     return ifelse(none, zero(ratio), ratio)
+end
+
+# Whether `den` is at or below the floor, and `num / den` with one in place of
+# `den` there, so no derivative is infinite. The one is put in by arithmetic:
+# a select here is folded into the division, which then runs at zero.
+@inline function _guarded_ratio(num, den, floor)
+    none = _at_most(den, floor)
+    return none, num / (den + none * (one(den) - den))
 end
 
 # `den <= floor` on the value alone. ForwardDiff orders a dual by its

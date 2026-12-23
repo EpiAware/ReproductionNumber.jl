@@ -92,7 +92,9 @@ function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
     return Recurrence(gt; lags = _gt_lags(gt, max_delay, cutoff), kwargs...)
 end
 
-# Inlined for Enzyme's default mode: it builds a recurrence.
+# Inlined for Enzyme's default mode, which cannot otherwise differentiate a
+# call that returns a recurrence. The functions that build or pass on a
+# recurrence (`Implied`, `transmission`) are inlined for the same reason.
 @inline function _gt_recurrence(
         masses::AbstractVector{<:Number}; max_delay, cutoff, kwargs...
     )

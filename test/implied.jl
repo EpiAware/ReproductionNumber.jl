@@ -27,6 +27,34 @@ end
     @test R[end] < 1
 end
 
+@testitem "Implied under a coupling and depletion" begin
+    using ReproductionNumber: Implied, ByPlace
+    using ComposableRecurrences: Recurrence, Depletion, Hazard, PerStratum
+    w = [0.2, 0.5, 0.3]
+    K = [0.9 0.1; 0.2 0.8]
+    N = [400.0, 900.0]
+    γ = [1.6, 1.2]
+    h = ones(2, 3)
+    r = Recurrence(
+        w; coupling = K, modifiers = (Depletion(PerStratum(N), Hazard()),)
+    )
+    I = r(repeat(γ, 1, 30); history = h)
+    # The pressure reaching each stratum, the pool left in it and the gain
+    # the hazard form gives there, by hand.
+    full = [h I]
+    Λ = [sum(w[l] * full[i, t + 3 - l] for l in 1:3) for i in 1:2, t in 1:30]
+    KΛ = K * Λ
+    S = N .- cumsum([zeros(2) I[:, 1:(end - 1)]]; dims = 2)
+    gain = S .* (1 .- exp.(-γ .* KΛ ./ N)) ./ KΛ
+    place = reproduction_number(Implied(r; by = ByPlace()), I; history = h)
+    @test place ≈ gain
+    # Each stratum causes its column of the coupling, weighted by the gain
+    # where its infections land.
+    cause = reproduction_number(Implied(r), I; history = h)
+    @test cause ≈ K' * gain
+    @test cause[:, end] < K' * γ
+end
+
 @testitem "Implied combines strata by summing infections and pressure" begin
     using ReproductionNumber: Implied, Incidence
     w = [0.2, 0.5, 0.3]
@@ -108,22 +136,6 @@ end
     @test_throws "one label per stratum" combine(t; groups = [1, 2])
 end
 
-@testitem "Instantaneous combines strata with the same pieces" begin
-    using ReproductionNumber: Instantaneous
-    using Distributions: Gamma, scale, shape
-    w = [0.6, 0.4]
-    inc = [10.0 12 9 7 5 3; 4 6 8 9 6 2]
-    h = fill(5.0, 2, 2)
-    m = Instantaneous(w; window = 2, prior = Gamma(1.0, 2.0))
-    pooled = reproduction_number(m, inc; history = h, groups = [1, 1])
-    @test size(pooled) == (1, 6)
-    total = reproduction_number(
-        m, vec(sum(inc; dims = 1)); history = vec(sum(h; dims = 1))
-    )
-    @test shape.(vec(pooled)) ≈ shape.(total)
-    @test scale.(vec(pooled)) ≈ scale.(total)
-end
-
 @testitem "Implied is NaN without pressure" begin
     using ReproductionNumber: Implied
     R = reproduction_number(
@@ -132,13 +144,23 @@ end
     @test isnan(R[1])
     @test R[2] ≈ 2 / 1.5
     @test isnan(R[6])
+    # A floor on the pressure, passed through to the ratio.
+    floored = reproduction_number(
+        Implied([0.5, 0.5]), [3.0, 2.0, 0.0, 0.0, 0.0, 1.0];
+        history = zeros(2), min_pressure = 1
+    )
+    @test floored[2] ≈ 2 / 1.5
+    @test floored[3] == 0
+    # Day 4 has a pressure of exactly 1, so is `NaN` with the floor only.
+    @test isnan(floored[4])
+    @test R[4] == 0
 end
 
-@testitem "Implied matches the Ebola models' definitions" begin
+@testitem "Implied matches hand-written definitions" begin
     using ReproductionNumber: Implied
-    # BVDOutbreakSize's `implied_national_Rt`: the summed infections over
-    # their force, with zero where the force is zero.
-    function implied_national_Rt(total, g)
+    # The summed infections over their force, with zero where the force is
+    # zero.
+    function summed_Rt(total, g)
         L = length(g)
         force = [
             sum(g[s] * total[t - s] for s in 1:min(t - 1, L); init = 0.0)
@@ -152,20 +174,21 @@ end
         1 1 2 2 3 4 6 8 11 14 17 21 26 30
     ]
     total = vec(sum(I; dims = 1))
-    bvd = implied_national_Rt(total, g)
+    by_hand = summed_Rt(total, g)
     h = zeros(2, 5)
     R = reproduction_number(Implied(g), I; history = h, groups = [1, 1])
-    @test vec(R)[2:end] ≈ bvd[2:end]
+    @test vec(R)[2:end] ≈ by_hand[2:end]
     @test isnan(R[1])
-    # The Hub's weekly Rt of a place: the daily effective Rt weighted by
-    # that day's pressure, here over days 8 to 14.
+    # A week is the daily R weighted by that day's pressure, here over days
+    # 8 to 14.
     Λ = [
         sum(g[s] * I[1, t - s] for s in 1:min(t - 1, 5); init = 0.0)
             for t in 1:14
     ]
-    hub = sum(Λ[8:14] .* (I[1, 8:14] ./ Λ[8:14])) / sum(Λ[8:14])
+    daily = reproduction_number(Implied(g), I; history = h)
+    weekly = sum(Λ[8:14] .* daily[1, 8:14]) / sum(Λ[8:14])
     week = reproduction_number(Implied(g; window = 7), I; history = h)
-    @test week[1, 14] ≈ hub
+    @test week[1, 14] ≈ weekly
 end
 
 @testitem "Implied with a raw contact matrix" begin

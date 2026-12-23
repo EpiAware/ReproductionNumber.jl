@@ -130,3 +130,12 @@ draw(
         visual(Lines, linewidth = 2)
 )
 ```
+
+## Modifiers, imports and strata with no pressure
+
+Each infection a stratum causes counts as drawn from the pool of the stratum it lands in, so depletion needs no undoing while each modifier acts on each stratum alone.
+`by = ByCause()` does not support a modifier that moves infections between strata, such as a `Redistribute`; use `by = ByPlace()` there.
+Infections added from outside, passed as `add`, cannot be used together with a modifier, since they pass through it.
+Pass a recurrence without modifiers, or infections that do not include the imports.
+With `ByCause()`, infections in a stratum with no pressure on it cannot be credited to any stratum, so they drop out of every stratum's count.
+Pass imports as `add` so they are not mistaken for local transmission.
