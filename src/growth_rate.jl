@@ -11,6 +11,9 @@ R = \frac{1}{M(-r)}.
 `GrowthRate(gt)` uses this closed form, so `gt` must have an `mgf`, as the
 standard Distributions families and ConvolvedDistributions' composite laws
 do.
+`growth_rate` takes the slope of ``\log M`` with ForwardDiff, so the `mgf`
+of a law of your own must accept a ForwardDiff `Dual` as its argument, not
+only a `Float64`.
 
 `GrowthRate(gt; max_delay)` uses the GT discretised on daily lags up to
 `max_delay` through ComposableRecurrences instead, so it matches a discrete
