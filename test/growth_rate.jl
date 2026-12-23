@@ -84,14 +84,14 @@ end
     CR = ComposableRecurrences
     gt = Gamma(2.5, 2.0)
     d = double_interval_censored(gt, Uniform(0.0, 1.0); interval = 1)
-    # A max_delay of 40 caps the default, which runs to lag 21.
+    # A max_delay of 40 sets the kernel to lags 1 to 40.
     m = GrowthRate(d; max_delay = 40)
     @test reproduction_number(m, 0.1) ==
-        CR.growth_gain(Recurrence(d; lags = 22), 0.1)
+        CR.growth_gain(Recurrence(d; lags = 41), 0.1)
     # A continuous GT discretised on the same lags gives the same result.
     @test reproduction_number(GrowthRate(gt; max_delay = 40), 0.1) ≈
         reproduction_number(m, 0.1)
-    @test round(reproduction_number(m, 0.1); digits = 3) ≈ 1.606
+    @test round(reproduction_number(m, 0.1); digits = 3) ≈ 1.605
     for r in (-0.05, 0.0, 0.1)
         @test growth_rate(m, reproduction_number(m, r)) ≈ r atol = 1.0e-8
     end
