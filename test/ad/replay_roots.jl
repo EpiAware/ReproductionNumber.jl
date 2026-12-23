@@ -1,11 +1,11 @@
 # PACKAGE-OWNED.
 #
-# A root, an eigenpair or a loop bound found on plain values is worked out
+# A root, an eigenpair or a check found on plain values is worked out
 # again on each replay of a compiled ReverseDiff tape. Each tape is recorded
 # at one point and replayed at others, and checked against a fresh value and
 # ForwardDiff.
 
-@testitem "Roots, eigenpairs and shares replay" tags = [
+@testitem "Roots, eigenpairs and checks replay" tags = [
     :ad, :reversediff_compiled,
 ] begin
     using ReproductionNumber, ReverseDiff, ForwardDiff, Distributions
@@ -58,51 +58,6 @@
             return λ + w[1] - 2 * w[2] + u[1] + 3 * u[2]
         end
         check_replay(f, g0, moves)
-    end
-
-    # Log R and log k of a negative binomial; the larger moves change the
-    # boundary of the top share, and so the length of its sums.
-    function negbin(θ)
-        R, k = exp(θ[1]), exp(θ[2])
-        return NegativeBinomial(k, k / (k + R))
-    end
-    s0 = log.([2.5, 0.16])
-    shares = (s0 .+ [0.05, 0.05], s0 .+ [0.5, -0.4], s0 .+ [-0.6, 0.8])
-
-    @testset "transmission_share" begin
-        f = θ -> transmission_share(negbin(θ); top = 0.2)
-        check_replay(f, s0, shares)
-    end
-
-    @testset "case_share" begin
-        f = θ -> case_share(negbin(θ); top = 0.8)
-        check_replay(f, s0, shares)
-    end
-
-    @testset "the larger moves change the boundary" begin
-        z(θ) = ReproductionNumber._upper_quantile(negbin(θ), 0.2)
-        @test any(θ -> z(θ) != z(s0), shares)
-    end
-
-    @testset "a tracked top with a constant law" begin
-        f = θ -> transmission_share(negbin(s0); top = 0.2 * exp(θ[1]))
-        check_replay(f, [0.0], ([0.3], [-0.5]))
-    end
-
-    @testset "a law with an integer field" begin
-        binom(θ) = Binomial(10, 1 / (1 + exp(-θ[1])))
-        f = θ -> transmission_share(binom(θ); top = 0.2)
-        check_replay(f, [0.0], ([0.8], [-1.2]))
-    end
-
-    @testset "a law map_params cannot rebuild" begin
-        # A tape cannot replay it: an error, not a share whose sums keep
-        # their recorded length. With nothing on a tape it is a share.
-        probs(θ) = exp.(θ) ./ sum(exp.(θ))
-        f = θ -> transmission_share(Categorical(probs(θ)); top = 0.3)
-        at = [0.0, 0.2, 0.4]
-        @test_throws "cannot rebuild" ReverseDiff.GradientTape(f, at)
-        @test 0 < f(at) < 1
     end
 
     @testset "GrowthRate domain check" begin

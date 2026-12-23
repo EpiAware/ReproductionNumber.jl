@@ -206,7 +206,9 @@ function growth_rate(method::GrowthRate, R::Real)
     # The root on plain values, then one Newton step on the differentiated
     # ones: the step leaves the value unchanged, and by the implicit function
     # theorem its derivative is that of the root.
-    r0, slope = nondifferentiable(R -> _euler_lotka_root(_plain_gt(gt), R))(R)
+    r0, slope = nondifferentiable(
+        R -> _euler_lotka_root(_plain_gt(gt), R)
+    )(R)
     return r0 - (log(mgf(gt, -r0)) + log(R)) / slope
 end
 

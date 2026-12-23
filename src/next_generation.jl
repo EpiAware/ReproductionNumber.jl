@@ -158,7 +158,7 @@ function _check_growth_rate(V, r)
     return nothing
 end
 
-_slowest_exit_rate(V) = nondifferentiable(V -> minimum(real, eigvals(V)))(V)
+const _slowest_exit_rate = nondifferentiable(V -> minimum(real, eigvals(V)))
 
 # V holds the rates out of the infected stages on its diagonal, the
 # negative of the generator.
@@ -219,7 +219,7 @@ function _eigen_pair(F, B)
     return B \ w, λ, y, gap
 end
 
-_plain_eigen(F, B) = nondifferentiable(_eigen_pair)(F, B)
+const _plain_eigen = nondifferentiable(_eigen_pair)
 
 # Whether the dominant eigenvalue λ is simple: its gap to the next is more
 # than round-off relative to λ, so it does not change when K is scaled.
@@ -256,6 +256,4 @@ function _jacobians(F, B, x, λ, y)
     return Jx, Jy
 end
 
-function _newton_jacobians(F, B, x, λ, y)
-    return nondifferentiable(_jacobians)(F, B, x, λ, y)
-end
+const _newton_jacobians = nondifferentiable(_jacobians)

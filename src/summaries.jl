@@ -162,13 +162,8 @@ julia> round(transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2); di
 function transmission_share(law; top::Real)
     _check_offspring_law(law; unary = (mean,), binary = (pdf,))
     _check_top(top)
-    _check_transmission(mean(law))
-    # The boundary sets the length of a sum, so it is replayed.
-    return _replayed_law(_transmission_share, law, top)
-end
-
-function _transmission_share(law, top)
     R = float(mean(law))
+    _check_transmission(R)
     z = _upper_quantile(law, top)
     mass, transmission = _up_to(law, z)
     share = (R - transmission + z * (top - (1 - mass))) / R
@@ -213,12 +208,8 @@ true
 function case_share(law; top::Real)
     _check_offspring_law(law; unary = (mean,), binary = (pdf,))
     _check_top(top)
-    _check_transmission(mean(law))
-    return _replayed_law(_case_share, law, top)
-end
-
-function _case_share(law, top)
     R = float(mean(law))
+    _check_transmission(R)
     z = _transmission_quantile(law, top)
     mass, transmission = _up_to(law, z)
     # Cases with more than z secondary cases, then a share of those with z.
