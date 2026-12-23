@@ -155,8 +155,23 @@ function _incidence_history(r, Rt, history, seed)
     history === nothing || throw(
         ArgumentError("give the incidence `history` or a `seed`, not both")
     )
+    nondifferentiable(_check_first_gain)(Rt)
     (; rate) = CR.growth(r, _first_gain(Rt))
     return CR.exponential_history(seed, rate, CR._nlags(r.kernel))
+end
+
+# The seeded history grows at the rate of the first Rt, which needs to be
+# positive in every stratum.
+function _check_first_gain(Rt)
+    first_Rt = Rt isa AbstractVector ? first(Rt) : minimum(view(Rt, :, 1))
+    first_Rt > 0 || throw(
+        ArgumentError(
+            "a `seed` grows the history at the rate of the first Rt, so " *
+                "it needs a positive first Rt in every stratum, got " *
+                "$(first_Rt); give the incidence `history` instead"
+        )
+    )
+    return nothing
 end
 
 _first_gain(Rt::AbstractVector) = first(Rt)
