@@ -22,13 +22,15 @@
         )
     end
 
-    # I_t = R_t ⊙ C (Λ_t + w₀ I_t), solved for I_t each day.
-    function mixing(R, C, H)
+    # I_t = R_t ⊙ C (Λ_t + w₀ I_t) + a_t, solved for I_t each day, with
+    # `A` the cases added from outside (strata × days).
+    function mixing(R, C, H, A = zero(R))
         S, T = size(R)
         Y = zeros(S, T)
         for t in 1:T
             gain = Diagonal(R[:, t])
-            Y[:, t] = (I - w[1] .* gain * C) \ (gain * C * earlier(H, Y, t))
+            rhs = gain * C * earlier(H, Y, t) .+ A[:, t]
+            Y[:, t] = (I - w[1] .* gain * C) \ rhs
         end
         return Y
     end
@@ -81,6 +83,30 @@ end
     ratios = y[:, 2:end] ./ y[:, 1:(end - 1)]
     @test all(≈(ratios[1, 1]; rtol = 1.0e-6), ratios)
     @test ratios[1, 1] > 1
+end
+
+@testitem "Same day with imports: Incidence" setup = [SameDayHand] begin
+    using ReproductionNumber: Incidence
+    R = [1.4 1.2 1.1 0.9 0.8; 0.7 0.9 1.3 1.5 1.0]
+    H = fill(10.0, 2, 11)
+    A = [5.0 0 0 2 0; 0 0 3 0 0]
+    # One series: imports on a day infect others that day too.
+    one = Incidence(gt; lagged...)
+    y = reproduction_number(one, R[1, :]; history = H[1, :], add = A[1, :])
+    @test y ≈ vec(mixing(R[1:1, :], ones(1, 1), H[1:1, :], A[1:1, :])) rtol =
+        1.0e-6
+    # Day 1 by hand: (R Λ + a) / (1 - R w₀).
+    Λ = earlier(H[1:1, :], zeros(1, 5), 1)[1]
+    @test y[1] ≈ (R[1, 1] * Λ + A[1, 1]) / (1 - R[1, 1] * w[1]) rtol = 1.0e-6
+    # Strata that mix, imports as a strata × time matrix.
+    C = [0.8 0.2; 0.3 0.7]
+    mixed = Incidence(gt; lagged..., coupling = C)
+    @test reproduction_number(mixed, R; history = H, add = A) ≈
+        mixing(R, C, H, A) rtol = 1.0e-6
+    # More imports, more cases on every day after.
+    more = reproduction_number(mixed, R; history = H, add = 2 .* A)
+    base = reproduction_number(mixed, R; history = H, add = A)
+    @test all(more[:, 3:end] .> base[:, 3:end])
 end
 
 @testitem "Same day with depletion: Incidence" setup = [SameDayHand] begin
