@@ -73,7 +73,9 @@ end
     using SnoopCompile
     print(length(invalidation_trees(invalidations)))
     """
-    cmd = `$(Base.julia_cmd()) --startup-file=no
+    # Without coverage: a test run with coverage passes it on, and the
+    # instrumented code reports methods superseded that nothing invalidated.
+    cmd = `$(Base.julia_cmd()) --code-coverage=none --startup-file=no
         --project=$(Base.active_project()) -e $code`
     @test parse(Int, readchomp(cmd)) == 0
 end
