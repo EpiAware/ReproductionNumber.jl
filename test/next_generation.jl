@@ -68,6 +68,41 @@ end
     @test reproduction_number(m, F) ≈ β * mean_period
 end
 
+@testitem "NextGeneration from a piecewise chain" begin
+    using ReproductionNumber: NextGeneration
+    using LoweredDistributions, QuadGK, ForwardDiff
+    using LoweredDistributions: ctmc, transition_probability
+    chain = ctmc(:e => (:i => 0.5,), :i => (:r => 0.5,))
+    F = [0.0 1.0; 0.0 0.0]
+    # R0 is the expected time in i from a start in e.
+    infectious(m, breaks) = quadgk(
+        t -> transition_probability(m, t)[1, 2], 0, breaks..., Inf
+    )[1]
+    faster = PiecewiseCTMC(chain, [4.0], [1.0, 3.0])
+    @test reproduction_number(NextGeneration(faster), F) ≈ 1.4586588670535
+    @test reproduction_number(NextGeneration(faster), F) ≈
+        infectious(faster, [4.0])
+    # A zero multiplier freezes the chain on its interval.
+    frozen = PiecewiseCTMC(chain, [1.0, 2.0, 5.0], [2.0, 0.0, 0.5, 3.0])
+    @test reproduction_number(NextGeneration(frozen), F) ≈
+        infectious(frozen, [1.0, 2.0, 5.0])
+    # Multipliers of one give the chain's own R0.
+    same = PiecewiseCTMC(chain, [1.0, 2.5], [1.0, 1.0, 1.0])
+    @test reproduction_number(NextGeneration(same), F) ≈
+        reproduction_number(NextGeneration(chain), F)
+    # A multiplier at or near zero keeps its digits and its derivative.
+    paused(c) = PiecewiseCTMC(chain, [1.0, 2.0], [1.0, c, 1.0])
+    R(c) = reproduction_number(NextGeneration(paused(c)), F)
+    exact(c) = infectious(paused(c), [1.0, 2.0])
+    @test R(0.0) ≈ exact(0.0) rtol = 1.0e-12
+    @test R(1.0e-12) ≈ exact(1.0e-12) rtol = 1.0e-12
+    @test R(1.0e-12) < R(0.0)
+    slope = ForwardDiff.derivative(exact, 0.0)
+    @test ForwardDiff.derivative(R, 0.0) ≈ slope rtol = 1.0e-6
+    stuck = PiecewiseCTMC(chain, [1.0], [1.0, 0.0])
+    @test_throws "stay infected for ever" NextGeneration(stuck)
+end
+
 @testitem "NextGeneration agrees with the SEIR generation time" begin
     using ReproductionNumber: GrowthRate, NextGeneration
     using ConvolvedDistributions, Distributions, LinearAlgebra, QuadGK
@@ -165,6 +200,65 @@ end
         [0.0]
     )
     @test g0 ≈ [1 / 0.25]
+end
+
+@testitem "NextGeneration when a smaller eigenvalue is repeated" begin
+    using ReproductionNumber: NextGeneration
+    using ForwardDiff, LinearAlgebra
+    # Next-generation matrices often have several zero eigenvalues, some
+    # without a full set of eigenvectors. The left vector of the dominant
+    # one must not depend on them.
+    Ks = (
+        [2.0 1 0; 0 0.5 1; 0 0 0.5],
+        [2.0 1 1; 0 0 1; 0 0 0],
+        [1.5 1 1 1; 0 0 1 0; 0 0 0 1; 0 0 0 0],
+    )
+    # The slopes of the dominant eigenvalue in the bottom-left entry at 0.
+    expected = (4 / 9, 3 / 4, 38 / 27)
+    for (K, slope) in zip(Ks, expected)
+        n = size(K, 1)
+        V = Matrix(1.0I, n, n)
+        along(t) = K + t * [i == n && j == 1 for i in 1:n, j in 1:n]
+        R(t) = reproduction_number(NextGeneration(V), along(t))
+        dominant(t) = maximum(real, eigvals(along(t)))
+        @test ForwardDiff.derivative(R, 0.0) ≈ slope rtol = 1.0e-8
+        for t in (0.0, 0.1)
+            @test R(t) ≈ dominant(t)
+            h = 1.0e-6
+            fd = (dominant(t + h) - dominant(t - h)) / 2h
+            @test ForwardDiff.derivative(R, t) ≈ fd rtol = 1.0e-5
+        end
+    end
+end
+
+@testitem "NextGeneration gradient with a small gap at any scale" begin
+    using ReproductionNumber: NextGeneration
+    using ForwardDiff, LinearAlgebra
+    # The two largest eigenvalues are about 1.3% apart. Whether λ is simple
+    # must not depend on the scale of K.
+    K0 = [
+        1.0 0.02 0.0 0.1 0.0 0.0
+        0.0 0.99 0.02 0.0 0.1 0.0
+        0.0 0.0 0.5 0.1 0.0 0.2
+        0.1 0.0 0.0 0.3 0.1 0.0
+        0.0 0.1 0.0 0.0 0.2 0.1
+        0.0 0.0 0.1 0.0 0.0 0.1
+    ]
+    V = Matrix(1.0I, 6, 6)
+    for scale in (1.0e-6, 1.0, 1.0e6)
+        K = scale .* K0
+        g = ForwardDiff.gradient(
+            k -> reproduction_number(NextGeneration(V), reshape(k, 6, 6)),
+            vec(K)
+        )
+        # dλ/dK = y w' / y'w, from the right and left eigenvectors.
+        e = eigen(K)
+        w = real.(e.vectors[:, argmax(real.(e.values))])
+        el = eigen(permutedims(K))
+        y = real.(el.vectors[:, argmax(real.(el.values))])
+        exact = vec(y * permutedims(w)) ./ dot(y, w)
+        @test g ≈ exact rtol = 1.0e-8
+    end
 end
 
 @testitem "next_generation_eigen explains an undetermined mix" begin

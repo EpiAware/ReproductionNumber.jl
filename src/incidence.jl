@@ -32,6 +32,7 @@ A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
 method, and under AD a law that is not a Distributions type also needs an
 `EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
 `Incidence(masses)` takes the daily GT masses on lags 1, 2, … directly.
+Their elements may be any `Number`, such as masses Reactant has traced.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `Incidence(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is,
@@ -156,8 +157,13 @@ function _incidence_history(r, Rt, history, seed)
     )
     nondifferentiable(_check_first_gain)(Rt)
     (; rate) = CR.growth(r, _first_gain(Rt))
-    return CR.exponential_history(seed, rate, CR._nlags(r.kernel))
+    I0 = _per_stratum(seed, Rt)
+    return CR.exponential_history(I0, rate, CR._nlags(r.kernel))
 end
+
+# One seed for several strata seeds each of them.
+_per_stratum(seed::Real, Rt::AbstractMatrix) = fill(seed, size(Rt, 1))
+_per_stratum(seed, Rt) = seed
 
 # The seeded history grows at the rate of the first Rt, which needs to be
 # positive in every stratum.

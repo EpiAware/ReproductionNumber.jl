@@ -119,7 +119,7 @@ function _backward(r::Recurrence)
     return Recurrence(_backward_kernel(r.kernel), _transposed(r.coupling), ())
 end
 
-_backward_kernel(k::AbstractVector{<:Real}) = k
+_backward_kernel(k::AbstractVector{<:Number}) = k
 function _backward_kernel(k)
     throw(
         ArgumentError(

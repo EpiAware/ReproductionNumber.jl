@@ -94,7 +94,7 @@ end
 
 # Inlined for Enzyme's default mode: it builds a recurrence.
 @inline function _gt_recurrence(
-        masses::AbstractVector{<:Real}; max_delay, cutoff, kwargs...
+        masses::AbstractVector{<:Number}; max_delay, cutoff, kwargs...
     )
     max_delay === nothing || throw(
         ArgumentError(

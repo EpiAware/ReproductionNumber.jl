@@ -18,12 +18,12 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using ComposableRecurrences: ComposableRecurrences, Recurrence
 using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
-using Distributions: Distributions, Bernoulli, Gamma, cdf, mean, mgf, params,
-    pdf
+using Distributions: Distributions, Bernoulli, DiscreteUnivariateDistribution,
+    Gamma, MixtureModel, cdf, mean, mgf, params, pdf, probs, support
 using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution,
     safe_partype
 using ForwardDiff: derivative
-using LinearAlgebra: I, UniformScaling, dot, eigen, eigvals, norm
+using LinearAlgebra: I, UniformScaling, dot, eigen, eigvals
 using PrecompileTools: @compile_workload, @setup_workload
 using Roots: A42, find_zero
 
