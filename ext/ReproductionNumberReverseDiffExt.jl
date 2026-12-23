@@ -7,7 +7,11 @@ using EpiAwareADTools: nondifferentiable, track_rrule
 using ChainRulesCore: ChainRulesCore, NoTangent, ZeroTangent
 using ReverseDiff: ReverseDiff, TrackedArray, TrackedReal
 
-ReproductionNumber._tracked_leaf(x::Union{TrackedReal, TrackedArray}) = x
+# A constant held as a tracked number, such as a law's fixed parameter
+# promoted to the type of the others, is on no tape, so it is no leaf.
+function ReproductionNumber._tracked_leaf(x::Union{TrackedReal, TrackedArray})
+    return ReverseDiff.tape(x) === ReverseDiff.NULL_TAPE ? nothing : x
+end
 
 # The plain value as the tape holds it: a number, or a vector for a tuple;
 # a check that returns `nothing` holds a zero.

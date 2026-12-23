@@ -86,6 +86,20 @@
         )
     end
 
+    @testset "GT with a fixed shape, more days" begin
+        # The fixed shape is promoted to a tracked number on no tape.
+        f = function (θ)
+            m = Instantaneous(Gamma(2.5, exp(θ[1])); window = 4)
+            R = reproduction_number(m, incidence; history = fill(8.0, 30))
+            return sum(mean.(R))
+        end
+        tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, [log(2.0)]))
+        run = [log(4.0)]
+        @test_throws "pass `max_delay`" ReverseDiff.gradient!(
+            similar(run), tape, run
+        )
+    end
+
     @testset "GT from indexed parameters, more days" begin
         # Numbers indexed from a tracked array take their values lazily; the
         # check brings them up to date before it reads them.
