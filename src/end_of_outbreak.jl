@@ -50,7 +50,10 @@ function _end_of_outbreak(law, gt, onsets, at::Real)
 end
 
 function _end_of_outbreak(law, gt, onsets, at::AbstractVector{<:Real})
-    return map(T -> _end_of_outbreak(law, gt, onsets, T), at)
+    # A copy, as Enzyme's default mode refuses a closure that holds a
+    # caller's constant onsets beside a law being differentiated.
+    own = copy(onsets)
+    return map(T -> _end_of_outbreak(law, gt, own, T), at)
 end
 
 # The generation time has no mass before zero, and a discrete one may have
