@@ -1,28 +1,16 @@
-@testsnippet DoubleMethod begin
+@testitem "reproduction_number lifts a scalar method" begin
     using ReproductionNumber
     using ReproductionNumber: ReproductionMethod
     struct Double <: ReproductionMethod end
     ReproductionNumber.reproduction_number(::Double, x::Real) = 2x
     struct Unknown <: ReproductionMethod end
-end
-
-@testitem "reproduction_number lifts a scalar method" setup = [DoubleMethod] begin
-    @test reproduction_number(Double(), 1.0) == 2.0
-    @test reproduction_number(Double(), [1.0, 2.0]) == [2.0, 4.0]
-    x = [1.0 2.0 3.0; 4.0 5.0 6.0]
-    y = reproduction_number(Double(), x)
-    @test size(y) == size(x)
-    @test y == 2 .* x
-end
-
-@testitem "reproduction_number is type stable" setup = [DoubleMethod] begin
-    @inferred reproduction_number(Double(), 1.0)
-    @inferred reproduction_number(Double(), [1.0, 2.0])
-    @inferred reproduction_number(Double(), [1.0 2.0; 3.0 4.0])
+    M = [1.0 2.0 3.0; 4.0 5.0 6.0]
+    for (x, y) in ((1.0, 2.0), ([1.0, 2.0], [2.0, 4.0]), (M, 2 .* M))
+        @test (@inferred reproduction_number(Double(), x)) == y
+        @test size(reproduction_number(Double(), x)) == size(x)
+    end
     @test eltype(reproduction_number(Double(), [1.0f0, 2.0f0])) === Float32
-end
-
-@testitem "An unknown method raises a MethodError" setup = [DoubleMethod] begin
+    # An unknown method raises a MethodError.
     for x in (1.0, [1.0, 2.0], [1.0 2.0; 3.0 4.0])
         err = try
             reproduction_number(Unknown(), x)
