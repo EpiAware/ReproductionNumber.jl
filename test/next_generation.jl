@@ -203,3 +203,18 @@ end
     end
     @test first(next_generation_eigen(F4, V4; r = -0.1)) > 0
 end
+
+@testitem "NextGeneration refuses matrices of the wrong sign" begin
+    using ReproductionNumber: NextGeneration, next_generation_eigen
+    F = [0.0 0.5; 0.0 0.0]
+    # The generator, the negative of V.
+    @test_throws "rates out of each infected stage" reproduction_number(
+        NextGeneration([-0.2 0.0; 0.2 -0.25]), F
+    )
+    @test_throws "F needs non-negative rates" reproduction_number(
+        NextGeneration([1.0 0.0; 0.0 1.0]), [-2.0 0.0; 0.0 -3.0]
+    )
+    @test_throws "rates out of each infected stage" next_generation_eigen(
+        F, [-0.2 0.0; 0.2 -0.25]
+    )
+end
