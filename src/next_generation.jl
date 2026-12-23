@@ -210,13 +210,18 @@ function _eigen_pair(F, B)
     # (K' - λI + w w') y = w, whatever the other eigenvalues. A repeated
     # dominant eigenvalue may have a left vector orthogonal to w; any y with
     # y'w = 1 then gives λ = y'Fx / y'Bx, since F x = λ B x.
-    simple = gap > sqrt(eps(float(λ + 1))) * max(λ, one(λ))
+    simple = _is_simple(λ, gap)
     y = simple ? (permutedims(K) - λ * I + w * permutedims(w)) \ w : w
     y = y ./ dot(y, w)
     return B \ w, λ, y, gap
 end
 
 const _plain_eigen = nondifferentiable(_eigen_pair)
+
+# Whether the dominant eigenvalue λ is simple: its gap to the next is more
+# than round-off relative to λ, so it does not change when K is scaled.
+# `_eigen_pair` and `_check_simple` share it, so they agree on every K.
+_is_simple(λ, gap) = gap > sqrt(eps(one(float(λ)))) * λ
 
 # The eigenvectors are determined only for a positive, simple dominant
 # eigenvalue; otherwise the Newton Jacobians are singular. λ and the gap to
@@ -228,7 +233,7 @@ function _check_simple(λ, gap)
                 "determined"
         )
     )
-    gap > sqrt(eps(float(λ))) * λ || throw(
+    _is_simple(λ, gap) || throw(
         ArgumentError(
             "the dominant eigenvalue of F (rI + V)⁻¹ is repeated, so the mix " *
                 "of new infections is not determined; the infected groups " *

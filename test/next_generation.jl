@@ -196,6 +196,36 @@ end
     end
 end
 
+@testitem "NextGeneration gradient with a small gap at any scale" begin
+    using ReproductionNumber: NextGeneration
+    using ForwardDiff, LinearAlgebra
+    # The two largest eigenvalues are about 1.3% apart. Whether λ is simple
+    # must not depend on the scale of K.
+    K0 = [
+        1.0 0.02 0.0 0.1 0.0 0.0
+        0.0 0.99 0.02 0.0 0.1 0.0
+        0.0 0.0 0.5 0.1 0.0 0.2
+        0.1 0.0 0.0 0.3 0.1 0.0
+        0.0 0.1 0.0 0.0 0.2 0.1
+        0.0 0.0 0.1 0.0 0.0 0.1
+    ]
+    V = Matrix(1.0I, 6, 6)
+    for scale in (1.0e-6, 1.0, 1.0e6)
+        K = scale .* K0
+        g = ForwardDiff.gradient(
+            k -> reproduction_number(NextGeneration(V), reshape(k, 6, 6)),
+            vec(K)
+        )
+        # dλ/dK = y w' / y'w, from the right and left eigenvectors.
+        e = eigen(K)
+        w = real.(e.vectors[:, argmax(real.(e.values))])
+        el = eigen(permutedims(K))
+        y = real.(el.vectors[:, argmax(real.(el.values))])
+        exact = vec(y * permutedims(w)) ./ dot(y, w)
+        @test g ≈ exact rtol = 1.0e-8
+    end
+end
+
 @testitem "next_generation_eigen explains an undetermined mix" begin
     using ReproductionNumber: next_generation_eigen
     γ = 0.25
