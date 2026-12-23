@@ -45,15 +45,20 @@ function end_of_outbreak(law, gt, onsets::AbstractVector{<:Real}; at)
 end
 
 function _end_of_outbreak(law, gt, onsets, at::Real)
-    return prod(t -> pgf(law, _gt_cdf(gt, at - t)), onsets)
+    # No onsets, no case to wait for; a missing onset gives a missing answer.
+    return prod(t -> pgf(law, _gt_cdf(gt, at - t)), onsets; init = one(at))
 end
 
 function _end_of_outbreak(law, gt, onsets, at::AbstractVector{<:Real})
-    return map(T -> _end_of_outbreak(law, gt, onsets, T), at)
+    # A copy, as Enzyme's default mode refuses a closure that holds a
+    # caller's constant onsets beside a law being differentiated.
+    own = copy(onsets)
+    return map(T -> _end_of_outbreak(law, gt, own, T), at)
 end
 
 # The generation time has no mass before zero, and a discrete one may have
 # mass at zero.
 function _gt_cdf(gt, u)
+    isnan(u) && return float(u)
     return ifelse(u >= 0, cdf_ad_safe(gt, max(u, zero(u))), zero(float(u)))
 end

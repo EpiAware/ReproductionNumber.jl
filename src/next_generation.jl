@@ -144,6 +144,7 @@ end
 # that (rI + V)⁻¹ exists. The rate is found on plain values.
 function _check_growth_rate(V, r)
     isfinite(r) || throw(ArgumentError("r must be finite; got r = $r"))
+    _check_exit_rates(V)
     bound = -_slowest_exit_rate(V)
     r > bound || throw(
         ArgumentError(
@@ -156,6 +157,35 @@ end
 
 const _slowest_exit_rate = nondifferentiable(V -> minimum(real, eigvals(V)))
 
+# V holds the rates out of the infected stages on its diagonal, the
+# negative of the generator.
+function _check_exit_rates(V)
+    exits = view(V, CartesianIndex.(axes(V, 1), axes(V, 2)))
+    all(>(0), exits) && return nothing
+    throw(
+        ArgumentError(
+            "V needs the rates out of each infected stage on its diagonal, " *
+                "positive, as in V = [σ 0; -σ γ]; a generator, with " *
+                "negative rates on its diagonal, is -V"
+        )
+    )
+end
+
+# F (rI + V)⁻¹ counts new infections, so it has no negative entry. V holds
+# the rates out of the infected stages on its diagonal, the negative of the
+# generator, so a diagonal that is not positive is the usual cause.
+function _check_signs(K, B)
+    tol = sqrt(eps(float(eltype(K)))) * max(maximum(abs, K), 1)
+    all(>=(-tol), K) && return nothing
+    _check_exit_rates(B)
+    throw(
+        ArgumentError(
+            "F V⁻¹ has a negative entry, so it does not count new " *
+                "infections; F needs non-negative rates"
+        )
+    )
+end
+
 # The dominant eigenvalue of F x = λ B x at fixed plain vectors x and y.
 _eigenvalue(F, B, x, y) = dot(y, F * x) / dot(y, B * x)
 
@@ -167,6 +197,7 @@ _eigenvalue(F, B, x, y) = dot(y, F * x) / dot(y, B * x)
 # right eigenvectors are the left ones.
 function _eigen_pair(F, B)
     K = F / B
+    _check_signs(K, B)
     eK = eigen(K)
     values = real.(eK.values)
     i = argmax(values)
