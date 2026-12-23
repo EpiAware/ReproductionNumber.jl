@@ -56,11 +56,11 @@ end
 @testitem "Case index-case R from a Gamma GT" begin
     using ReproductionNumber: Case
     using CensoredDistributions, Distributions
-    # The value with the GT masses on lags 1, 2, …, checked independently
-    # in review; a one-day shift gives 3.918.
+    # The GT masses from day 0, with the day-0 mass taken as same-day
+    # transmission. A loop over the masses by hand gives the same value.
     onsets = [0, 2, 3, 3, 5, 6, 6, 7, 8, 9]
     incidence = [Float64(count(==(t), onsets)) for t in 0:9]
     m = Case(Gamma(2.5, 2.0); max_delay = 20, cutoff = 2.0e-3)
     R = reproduction_number(m, incidence; history = zeros(19))
-    @test R[1] ≈ 3.061 atol = 1.0e-3
+    @test R[1] ≈ 3.8418 atol = 1.0e-4
 end

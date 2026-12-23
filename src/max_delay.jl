@@ -1,7 +1,8 @@
 # The number of lags, from lag 0, that ComposableRecurrences reads a
 # discretised generation time (GT) on, for a largest included delay of
 # `steps` days: `steps + 1`.
-# The renewal recurrence drops lag 0, so its kernel covers lags 1 to `steps`.
+# The renewal recurrence holds lag 0 as its same-day weight, and its kernel
+# covers lags 1 to `steps`.
 # This follows ComposedDistributions' rule for a delay's length.
 #
 # Without `max_delay`, a GT with a finite upper bound, such as a truncated
@@ -120,9 +121,14 @@ end
 # The recurrence over a GT: a GT law, anything with a `cdf` and a
 # `maximum`, is discretised on lags up to its largest included delay, and
 # daily masses and a built `Recurrence` are used as they are.
+#
+# A GT law keeps its mass on day 0, the cases a case infects on its own day,
+# as the recurrence's same-day weight, so the masses sum to one and flat
+# incidence has R = 1. Nothing is rescaled.
 function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
     _check_law(gt, "generation time"; unary = (maximum,), binary = (cdf,))
-    return Recurrence(gt; lags = _gt_lags(gt, max_delay, cutoff), kwargs...)
+    masses = CR.delay_masses(gt, _gt_lags(gt, max_delay, cutoff))
+    return Recurrence(masses[2:end]; same_day = masses[1], kwargs...)
 end
 
 function _gt_recurrence(
