@@ -45,9 +45,9 @@ function _tracked_leaf(x::T) where {T}
 end
 
 # `f(law, x)`, worked out again with its derivatives on each replay of a
-# compiled ReverseDiff tape. `f` must be differentiable by ForwardDiff. The
-# law is rebuilt from its type and fields; one that cannot be, or holds
-# tracked numbers outside its float fields, is passed to `f` as it is.
+# compiled ReverseDiff tape. `f` must be differentiable by ForwardDiff. On a
+# tape the law must be rebuilt from its type and float fields, or it is an
+# error; with nothing on a tape, `f(law, x)` is taken as it is.
 function _replayed_law(f::F, law, x::Real) where {F}
     leaf = _first_leaf(law, x)
     leaf === nothing && return f(law, x)

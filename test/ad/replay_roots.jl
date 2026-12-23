@@ -96,12 +96,15 @@
     end
 
     @testset "a law with its numbers in an array" begin
-        # Not rebuilt from its fields: taken as it is, so its derivatives
-        # are right while the boundary stays where it was recorded.
+        # Not rebuilt from its fields, so a tape cannot replay it: an error,
+        # not a share whose sums keep their recorded length.
         probs(θ) = exp.(θ) ./ sum(exp.(θ))
         f = θ -> transmission_share(Categorical(probs(θ)); top = 0.3)
         at = [0.0, 0.2, 0.4]
-        check_replay(f, at, (at .+ [0.01, -0.02, 0.01],))
+        @test_throws "cannot replay this share" ReverseDiff.GradientTape(
+            f, at
+        )
+        @test f(at) ≈ transmission_share(Categorical(probs(at)); top = 0.3)
     end
 
     @testset "GrowthRate domain check" begin

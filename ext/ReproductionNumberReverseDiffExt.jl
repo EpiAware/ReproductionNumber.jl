@@ -120,15 +120,22 @@ function ReproductionNumber._record_law(
         i for i in 1:fieldcount(T)
             if getfield(law, i) isa Real && !(getfield(law, i) isa Integer)
     )
-    _rebuilds(law, numbers) || return f(law, x)
+    _rebuilds(law, numbers) || throw(
+        ArgumentError(
+            "a ReverseDiff tape cannot replay this share for a law of type " *
+                "$(nameof(T)): its numbers are not all float fields it can " *
+                "be rebuilt from; use ForwardDiff, or a law whose " *
+                "parameters are its float fields"
+        )
+    )
     inputs = (map(i -> getfield(law, i), numbers)..., x)
     return track_rrule(_OfLaw(f, law, numbers), inputs...)
 end
 
 # Whether the law is rebuilt as it is from its type and fields, with no
-# tracked number held outside its float fields, such as in an array.
-# Otherwise `f(law, x)` is taken as it stands: its derivatives are right,
-# though a compiled tape keeps the length of its sums.
+# tracked number held outside its float fields, such as in an array. A
+# compiled tape would otherwise replay a share whose sums keep their recorded
+# length, so such a law is an error on a tape.
 function _rebuilds(law::T, numbers) where {T}
     for i in 1:fieldcount(T)
         i in numbers && continue
