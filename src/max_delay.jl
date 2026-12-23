@@ -15,12 +15,15 @@
 function _gt_lags(gt, max_delay, cutoff)
     _check_cutoff(cutoff)
     _check_max_delay(max_delay)
+    # A replay keeps the recorded number of lags, which the check allows or
+    # refuses.
     lags = nondifferentiable(
-        () -> _plain_gt_lags(_plain_gt(gt), max_delay, cutoff)
+        () -> _plain_gt_lags(_plain_gt(gt), max_delay, cutoff);
+        accept = (_, _) -> true
     )()
-    _replayed_plain(
+    nondifferentiable(
         () -> _check_lags(_plain_gt(gt), lags, max_delay, cutoff)
-    )
+    )()
     return lags
 end
 
@@ -123,7 +126,7 @@ function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
 end
 
 function _gt_recurrence(
-        masses::AbstractVector{<:Real}; max_delay, cutoff, kwargs...
+        masses::AbstractVector{<:Number}; max_delay, cutoff, kwargs...
     )
     max_delay === nothing || throw(
         ArgumentError(

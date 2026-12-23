@@ -11,6 +11,9 @@ R = \frac{1}{M(-r)}.
 `GrowthRate(gt)` uses this closed form, so `gt` must have an `mgf`, as the
 standard Distributions families and ConvolvedDistributions' composite laws
 do.
+`growth_rate` takes the slope of ``\log M`` with ForwardDiff, so the `mgf`
+of a law of your own must accept a ForwardDiff `Dual` as its argument, not
+only a `Float64`.
 
 `GrowthRate(gt; max_delay)` uses the GT discretised on daily lags up to
 `max_delay` through ComposableRecurrences instead, so it matches a discrete
@@ -101,7 +104,7 @@ A `DomainError` reports an `r` past that bound.
 """
 function reproduction_number(method::GrowthRate, r::Real)
     gt = method.gt
-    _replayed_plain(r -> _check_mgf_domain(_plain_gt(gt), r), r)
+    nondifferentiable(r -> _check_mgf_domain(_plain_gt(gt), r))(r)
     # At r = 0 some mgf formulas, such as a Uniform's, are 0 / 0 and give no
     # derivative, so for those R is taken to first order there,
     # 1 / (1 - r mean), whose derivative in r is the mean. The test is held
@@ -151,7 +154,18 @@ function _mgf_or_nan(gt, t)
     end
 end
 
-function reproduction_number(method::GrowthRate{<:Recurrence}, r::Real)
+# A recurrence takes any number, such as one Reactant has traced; the `Real`
+# method keeps it ahead of the closed form's. Inlined, as these pass on a
+# recurrence: Enzyme's default mode refuses one holding constant masses
+# beside a fitted coupling if the call is not inlined.
+@inline function reproduction_number(
+        method::GrowthRate{<:Recurrence}, r::Real
+    )
+    return CR.growth_gain(method.gt, r)
+end
+@inline function reproduction_number(
+        method::GrowthRate{<:Recurrence}, r::Number
+    )
     return CR.growth_gain(method.gt, r)
 end
 
@@ -192,7 +206,7 @@ function growth_rate(method::GrowthRate, R::Real)
     # The root on plain values, then one Newton step on the differentiated
     # ones: the step leaves the value unchanged, and by the implicit function
     # theorem its derivative is that of the root.
-    r0, slope = _replayed_plain(R -> _euler_lotka_root(_plain_gt(gt), R), R)
+    r0, slope = nondifferentiable(R -> _euler_lotka_root(_plain_gt(gt), R))(R)
     return r0 - (log(mgf(gt, -r0)) + log(R)) / slope
 end
 
@@ -297,7 +311,10 @@ function _euler_lotka_slope(gt, r)
     return -derivative(t -> log(mgf(gt, t)), -float(r))
 end
 
-function growth_rate(method::GrowthRate{<:Recurrence}, R::Real)
+@inline function growth_rate(method::GrowthRate{<:Recurrence}, R::Real)
+    return CR.growth(method.gt, R).rate
+end
+@inline function growth_rate(method::GrowthRate{<:Recurrence}, R::Number)
     return CR.growth(method.gt, R).rate
 end
 

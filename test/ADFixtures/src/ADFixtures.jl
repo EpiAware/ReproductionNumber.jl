@@ -133,6 +133,15 @@ function _growth_rate_scenarios(with_reference)
         gt = Gamma(exp(x[2]), 86400.0 * exp(x[3]))
         return 86400.0 * growth_rate(GrowthRate(gt), exp(x[1]))
     end
+    # A recurrence with only its coupling fitted and the GT masses held in a
+    # constant array, as a fit with a fixed generation time has them: the
+    # growth rate at R = 1.2 and R at r = 0.1.
+    coupling_only = function (θ)
+        K = CASE_COUPLING .* exp.(reshape(θ, 2, 2))
+        r = ComposableRecurrences.Recurrence(CASE_MASSES; coupling = K)
+        m = GrowthRate(r)
+        return growth_rate(m, 1.2) + reproduction_number(m, 0.1)
+    end
     # R at a growth rate of zero, where a Uniform's mgf formula is 0 / 0.
     uniform_at_zero = function (θ)
         gt = Uniform(exp(θ[2]), exp(θ[2]) + exp(θ[3]))
@@ -142,6 +151,10 @@ function _growth_rate_scenarios(with_reference)
         _scenario(
             inverse_seconds, zeros(3), "GrowthRate: growth_rate in seconds",
             with_reference
+        ),
+        _scenario(
+            coupling_only, zeros(4),
+            "GrowthRate: coupling only, constant masses", with_reference
         ),
         _scenario(
             uniform_at_zero, [0.0, 0.0, log(2.0)],

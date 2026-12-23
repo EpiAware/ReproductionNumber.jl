@@ -1,4 +1,4 @@
-@testitem "Observation error composes Incidence, Convolution and a count law" begin
+@testitem "Observation error composes Incidence, a delay and a count law" begin
     using ComposableRecurrences, CensoredDistributions, Distributions
     using ReproductionNumber: Incidence
     # Constant Rt = R with the GT all on lag 1 gives infections c R^t, from

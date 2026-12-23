@@ -1,14 +1,24 @@
-@testitem "GrowthRate refuses a decline past the mgf pole" begin
+@testitem "GrowthRate and growth_rate refuse values outside their domain" begin
     using ReproductionNumber: GrowthRate
+    using ComposableRecurrences: Recurrence, TimeVarying
     using Distributions
     # The mgf of Exponential(5) is infinite at -r >= 0.2.
     m = GrowthRate(Exponential(5.0))
     @test reproduction_number(m, -0.1) ≈ 0.5
     @test_throws DomainError reproduction_number(m, -0.3)
     # A Gamma with a fractional shape throws past the pole in Distributions.
-    @test_throws DomainError reproduction_number(
-        GrowthRate(Gamma(2.5, 2.0)), -0.6
-    )
+    gamma = GrowthRate(Gamma(2.5, 2.0))
+    @test_throws DomainError reproduction_number(gamma, -0.6)
+    # No rate gives an R of zero or below. Poisson(1) puts exp(-1) of its
+    # mass at zero, so R = 1 / M(-r) stays below e.
+    poisson = GrowthRate(Poisson(1.0))
+    for (m, R) in ((gamma, 0.0), (gamma, -1.0), (poisson, 3.0))
+        @test_throws DomainError growth_rate(m, R)
+    end
+    @test growth_rate(poisson, 2.5) > 0
+    r = Recurrence(TimeVarying([0.8 0.7; 0.2 0.3]))
+    @test_throws "no single growth rate" GrowthRate(r)
+    @test GrowthRate(Recurrence([0.2, 0.5, 0.3])) isa GrowthRate
 end
 
 @testitem "growth_rate solves far from R = 1" begin
@@ -33,36 +43,15 @@ end
     @inferred growth_rate(GrowthRate(Gamma(2.5, 2.0)), 1.5)
 end
 
-@testitem "growth_rate refuses an R no rate gives" begin
-    using ReproductionNumber: GrowthRate
-    using Distributions
-    m = GrowthRate(Gamma(2.5, 2.0))
-    @test_throws DomainError growth_rate(m, 0.0)
-    @test_throws DomainError growth_rate(m, -1.0)
-    # Poisson(1) puts exp(-1) of its mass at zero, so R = 1 / M(-r) stays
-    # below e.
-    @test_throws DomainError growth_rate(GrowthRate(Poisson(1.0)), 3.0)
-    @test growth_rate(GrowthRate(Poisson(1.0)), 2.5) > 0
-end
-
 @testitem "growth_rate differentiates through the root" begin
     using ReproductionNumber: GrowthRate
     using Distributions, ForwardDiff
     f(R) = growth_rate(GrowthRate(Gamma(2.5, 2.0)), R)
-    for R in (0.01, 1.5, 50.0)
-        h = 1.0e-6 * R
-        @test ForwardDiff.derivative(f, R) ≈ (f(R + h) - f(R - h)) / 2h rtol =
-            1.0e-6
-    end
     g(a) = growth_rate(GrowthRate(Gamma(a, 2.0)), 1.5)
-    @test ForwardDiff.derivative(g, 2.5) ≈
-        (g(2.5 + 1.0e-6) - g(2.5 - 1.0e-6)) / 2.0e-6 rtol = 1.0e-6
-end
-
-@testitem "GrowthRate refuses a time-varying recurrence" begin
-    using ReproductionNumber: GrowthRate
-    using ComposableRecurrences: Recurrence, TimeVarying
-    r = Recurrence(TimeVarying([0.8 0.7; 0.2 0.3]))
-    @test_throws "no single growth rate" GrowthRate(r)
-    @test GrowthRate(Recurrence([0.2, 0.5, 0.3])) isa GrowthRate
+    # Against central differences in R, and in the GT shape.
+    steps = [(f, R, 1.0e-6 * R) for R in (0.01, 1.5, 50.0)]
+    for (h, x, δ) in (steps..., (g, 2.5, 1.0e-6))
+        fd = (h(x + δ) - h(x - δ)) / 2δ
+        @test ForwardDiff.derivative(h, x) ≈ fd rtol = 1.0e-6
+    end
 end

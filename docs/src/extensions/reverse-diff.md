@@ -1,28 +1,21 @@
 # [ReverseDiff](@id extension-reverse-diff)
 
-A compiled ReverseDiff tape is recorded at one point and replayed at others, and a value held out of differentiation keeps the value it had where the tape was recorded.
-Loading ReverseDiff, which loads ChainRulesCore, makes such values in ReproductionNumber nodes of the tape that are worked out again on each replay.
-
-The number of days a generation time is discretised on is one of them.
-A tape keeps the number it was recorded with, so pass `max_delay` to set it.
-Without one, a replay at parameters whose generation time needs more days than were recorded, beyond `cutoff`, raises an error that asks for `max_delay`.
+A compiled ReverseDiff tape is recorded at one point and replayed at others.
+The shares of [`transmission_share`](@ref) and [`case_share`](@ref) sum up to a boundary found from the offspring law, so a tape that kept the recorded boundary would replay a wrong value.
+Loading ReverseDiff, which loads ChainRulesCore, makes each share one node of the tape, worked out again with its derivatives on each replay.
+The law must be one that `EpiAwareADTools.map_params` can rebuild; another raises an error on a tape.
 
 ```@example reversediff
-using ReproductionNumber, Distributions, CensoredDistributions
+using ReproductionNumber, Distributions
 using ReverseDiff, ForwardDiff
-using ReproductionNumber: Instantaneous
 
-incidence = 10.0 .* exp.(0.05 .* (1:20))
-function mean_R(θ)
-    gt = Gamma(exp(θ[1]), exp(θ[2]))
-    m = Instantaneous(gt; window = 7, max_delay = 25)
-    R = reproduction_number(m, incidence; history = fill(8.0, 25))
-    return sum(mean.(R))
+function share(θ)
+    R, k = exp.(θ)
+    return transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2)
 end
 
-recorded_at = [log(2.5), log(2.0)]
-tape = ReverseDiff.compile(ReverseDiff.GradientTape(mean_R, recorded_at))
-θ = [log(3.0), log(1.8)]
-replayed = ReverseDiff.gradient!(similar(θ), tape, θ)
-replayed ≈ ForwardDiff.gradient(mean_R, θ)
+recorded_at = log.([2.5, 0.16])
+tape = ReverseDiff.compile(ReverseDiff.GradientTape(share, recorded_at))
+θ = log.([4.0, 0.1])
+ReverseDiff.gradient!(similar(θ), tape, θ) ≈ ForwardDiff.gradient(share, θ)
 ```

@@ -1,19 +1,7 @@
-# A compiled ReverseDiff tape keeps every value held out of differentiation
-# at what it was where the tape was recorded. `_replayed_plain(f, args...)`
-# is `nondifferentiable(f)(args...)`, a value found on plain numbers with no
-# derivative, but with ReverseDiff it is recorded as one node of the tape, so
-# a replay works it out again from the values there. `f` may read tracked
-# numbers it holds, such as the parameters of a generation time: they are
-# found among its fields and the arguments. `f` may return a number, a tuple
-# of numbers or `nothing`, as a check that throws does.
-function _replayed_plain(f::F, args...) where {F}
-    leaf = _first_leaf(f, args...)
-    leaf === nothing && return nondifferentiable(f)(args...)
-    return _record_plain(leaf, f, args...)
-end
-
-# The ReverseDiff extension records the node for a tracked leaf.
-_record_plain(leaf, f::F, args...) where {F} = nondifferentiable(f)(args...)
+# A share's sums run to a boundary found from the law, so a compiled
+# ReverseDiff tape that kept the recorded boundary would replay a wrong value.
+# `_replayed_law` makes the whole share one node of the tape instead; the
+# ReverseDiff extension records it.
 
 # The first number or array tracked by ReverseDiff within `x`, or `nothing`.
 # The extension adds the methods for tracked numbers and arrays.
@@ -46,7 +34,7 @@ end
 
 # `f(law, x)`, worked out again with its derivatives on each replay of a
 # compiled ReverseDiff tape. `f` must be differentiable by ForwardDiff. On a
-# tape the law must be rebuilt from its type and float fields, or it is an
+# tape the law must be one `EpiAwareADTools.map_params` rebuilds, or it is an
 # error; with nothing on a tape, `f(law, x)` is taken as it is.
 function _replayed_law(f::F, law, x::Real) where {F}
     leaf = _first_leaf(law, x)

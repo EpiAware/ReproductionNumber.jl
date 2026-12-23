@@ -95,16 +95,14 @@
         check_replay(f, [0.0], ([0.8], [-1.2]))
     end
 
-    @testset "a law with its numbers in an array" begin
-        # Not rebuilt from its fields, so a tape cannot replay it: an error,
-        # not a share whose sums keep their recorded length.
+    @testset "a law map_params cannot rebuild" begin
+        # A tape cannot replay it: an error, not a share whose sums keep
+        # their recorded length. With nothing on a tape it is a share.
         probs(θ) = exp.(θ) ./ sum(exp.(θ))
         f = θ -> transmission_share(Categorical(probs(θ)); top = 0.3)
         at = [0.0, 0.2, 0.4]
-        @test_throws "cannot replay this share" ReverseDiff.GradientTape(
-            f, at
-        )
-        @test f(at) ≈ transmission_share(Categorical(probs(at)); top = 0.3)
+        @test_throws "cannot rebuild" ReverseDiff.GradientTape(f, at)
+        @test 0 < f(at) < 1
     end
 
     @testset "GrowthRate domain check" begin
@@ -114,18 +112,5 @@
         tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, [log(2.0)]))
         run = [log(4.0)]
         @test_throws DomainError ReverseDiff.gradient!(similar(run), tape, run)
-    end
-end
-
-@testitem "Plain values round trip through the tape" tags = [
-    :ad, :reversediff_compiled,
-] begin
-    using ReproductionNumber, ReverseDiff
-    ext = Base.get_extension(
-        ReproductionNumber, :ReproductionNumberReverseDiffExt
-    )
-    for x in (2.5, (1.0, [2.0, 3.0], [4.0 5.0; 6.0 7.0]), nothing)
-        y = ext._as_tracked(x)
-        @test ext._from_tracked(x, y) == x
     end
 end
