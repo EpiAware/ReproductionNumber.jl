@@ -289,4 +289,34 @@ end
     @test_throws "`add` takes" reproduction_number(
         Instantaneous(r), y; history = h, add = [1.0, 2.0]
     )
+    # A PerStratum of a strata × time matrix is refused by the recurrence
+    # too, and so is anything that is not an array or a number.
+    @test_throws "`add` takes" reproduction_number(
+        Implied(r), y; history = h, add = PerStratum(c)
+    )
+    @test_throws "`add` takes" reproduction_number(
+        Implied(r), y; history = h, add = (1.0, 2.0)
+    )
+    # One series takes a number or a vector over time.
+    one = Recurrence([0.5, 0.5])
+    for d in (3.0, [3.0, 0.0, 1.0, 0.0])
+        x = one(ones(4); history = fill(4.0, 2), add = d)
+        @test reproduction_number(
+            Implied(one), x; history = fill(4.0, 2), add = d
+        ) ≈ ones(4)
+    end
+end
+
+@testitem "Implied refuses what it cannot attribute" begin
+    using ReproductionNumber: Implied, Transmission, combine
+    using ComposableRecurrences: Recurrence, TimeVarying
+    # A coupling that changes over time has no one matrix to share by.
+    K = repeat([0.9 0.1; 0.2 0.8], 1, 1, 3)
+    r = Recurrence([0.5, 0.5]; coupling = TimeVarying(K))
+    @test_throws "needs a constant coupling matrix" reproduction_number(
+        Implied(r), ones(2, 3); history = fill(4.0, 2, 2)
+    )
+    # Groups combine strata, so one series has none to combine.
+    t = Transmission([1.0, 2.0], [1.0, 1.0])
+    @test_throws "needs a matrix of strata by time" combine(t; groups = [1])
 end

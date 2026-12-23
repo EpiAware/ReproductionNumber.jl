@@ -196,8 +196,7 @@ const _check_imports = nondifferentiable(
 )
 
 # `add` read as the recurrence reads it: a number, a vector over time, a
-# strata × time matrix, or a `PerStratum` of one value per stratum or of a
-# strata × time matrix.
+# strata × time matrix, or a `PerStratum` of one value per stratum.
 _added(a::Real, y) = a
 _added(a::AbstractVector, y::AbstractVector) = _check_added(a, y, length(y))
 function _added(a::AbstractVector, y::AbstractMatrix)
@@ -206,8 +205,6 @@ end
 _added(a::AbstractMatrix, y::AbstractMatrix) = _check_added(a, y, size(y))
 _added(a::CR.PerStratum{<:AbstractVector}, y::AbstractMatrix) =
     reshape(_check_added(a.x, y, size(y, 1)), :, 1)
-_added(a::CR.PerStratum{<:AbstractMatrix}, y::AbstractMatrix) =
-    _check_added(a.x, y, size(y))
 _added(a, y) = _bad_added(a, y)
 
 function _check_added(a, y, n)
