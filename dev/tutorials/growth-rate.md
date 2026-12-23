@@ -48,7 +48,7 @@ growth_rate(GrowthRate(gt), 1.5)
 ```
 
 ```ansi
-0.0880395112623368
+0.08803951126233683
 ```
 
 A longer generation time gives a larger R at the same growth rate.
@@ -77,20 +77,20 @@ draw(
 )
 ```
 
-![](pwsdgqx.png){width=600px height=450px}
+![](dcrxgnw.png){width=600px height=450px}
 
 ## The discretised GT
 
-A renewal model on days uses the GT discretised to daily masses. `GrowthRate(gt; lags)` uses that discretised GT, through ComposableRecurrences, so it matches such a model exactly. ComposableRecurrences discretises a continuous GT with CensoredDistributions, so load it first.
+A renewal model on days uses the GT discretised to daily masses. `GrowthRate(gt; max_delay)` uses that discretised GT, through ComposableRecurrences, so it matches such a model exactly. `max_delay` caps the number of days: a larger value changes nothing. A `max_delay` that leaves out more than `cutoff` of the GT mass, `1e-3` by default, is an error. ComposableRecurrences discretises a continuous GT with CensoredDistributions, so load it first.
 
 ```julia
 using CensoredDistributions
 
-reproduction_number(GrowthRate(gt; lags = 40), 0.1)
+reproduction_number(GrowthRate(gt; max_delay = 40), 0.1)
 ```
 
 ```ansi
-1.6054185862663448
+1.6055786090728716
 ```
 
 The two routes differ by the discretisation. Use the closed form for a continuous-time model, and the discretised GT to match a discrete renewal model.
@@ -105,4 +105,4 @@ reproduction_number(GrowthRate([0.2, 0.5, 0.3]), 0.1)
 1.230650594006138
 ```
 
-A GT with no moment generating function, such as a censored one, needs `lags`.
+A GT with no moment generating function, such as a censored one, is always discretised, even without `max_delay`. It then runs to its `1 - cutoff` quantile, or to its upper bound if truncated.

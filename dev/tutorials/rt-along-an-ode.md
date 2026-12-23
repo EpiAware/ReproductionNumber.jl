@@ -22,15 +22,6 @@ end
 β, σ, γ = 0.5, 0.2, 0.25
 u0 = [9990.0, 0.0, 10.0, 0.0]
 sol = solve(ODEProblem(seir!, u0, (0.0, 150.0), (β, σ, γ)), Tsit5(); saveat = 1.0)
-sol.u[end]
-```
-
-```ansi
-4-element Vector{Float64}:
- 2033.910885977221
-    3.6651986922672926
-    4.313304975316784
- 7958.110610355196
 ```
 
 ## Rt along the trajectory
@@ -52,16 +43,7 @@ round.(Rt[[1, 50, 100, 151]]; digits = 2)
  0.41
 ```
 
-For SEIR this is $R_0 S(t) / N$, with $R_0 = \beta / \gamma$.
-
-```julia
-S_share = [u[1] / sum(u) for u in sol.u]
-maximum(abs.(Rt .- (β / γ) .* S_share))
-```
-
-```ansi
-0.0
-```
+For SEIR this is $R_0 S(t) / N$, with $R_0 = \beta / \gamma$: Rt is $\beta / \gamma$ times the susceptible share.
 
 Rt falls below one about when the infectious compartment peaks, and the epidemic then declines.
 
@@ -83,4 +65,4 @@ draw(
 )
 ```
 
-![](qveffcz.png){width=600px height=450px}
+![](ecpokgl.png){width=600px height=450px}

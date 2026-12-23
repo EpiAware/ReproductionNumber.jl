@@ -45,8 +45,8 @@ gt_fit = objective_to_distribution(prob, Optim.minimizer(fit))
 ```ansi
 Gamma distribution
 Parameters:
-  α = 2.1160705299033236
-  θ = 2.5395156726943755
+  α = 2.116071537640708
+  θ = 2.539514427977711
 ```
 
 ## Pass the fitted generation time in
@@ -62,7 +62,7 @@ r = 0.1
 ```
 
 ```ansi
-(truth = 1.5774409656148782, fitted = 1.6142434221295578)
+(truth = 1.5774409656148782, fitted = 1.6142434511892236)
 ```
 
 Using the serial interval in place of the generation time is a common shortcut. The serial interval has the same mean but is wider, so it gives a lower R. Here a Gamma with the mean and variance of the observed gaps stands in for it.
@@ -97,7 +97,7 @@ draw(
 )
 ```
 
-![](wahhdvc.png){width=600px height=450px}
+![](qzuzick.png){width=600px height=450px}
 
 ## Rt from incidence with the fitted generation time
 
@@ -109,13 +109,13 @@ using CensoredDistributions
 Rt = [fill(1.5, 25); fill(0.8, 25)]
 history = fill(10.0, 20)
 incidence = reproduction_number(
-    Incidence(gt_true; lags = 20), Rt; history = history
+    Incidence(gt_true), Rt; history = history
 )
 post = reproduction_number(
-    Instantaneous(gt_fit; window = 7, lags = 20), incidence; history = history
+    Instantaneous(gt_fit; window = 7), incidence; history = history
 )
 R_case = reproduction_number(
-    Case(gt_fit; lags = 20), incidence; history = history
+    Case(gt_fit), incidence; history = history
 )
 days = [10, 20, 30, 40]
 estimates = [mean.(post[days]) R_case[days]]
@@ -127,7 +127,7 @@ estimates = [mean.(post[days]) R_case[days]]
  10.0  1.5  1.54  1.5
  20.0  1.5  1.55  1.23
  30.0  0.8  1.01  0.78
- 40.0  0.8  0.8   0.7
+ 40.0  0.8  0.79  0.7
 ```
 
 The columns are the day, the true Rt, the instantaneous estimate and the case estimate. Both recover the drop in Rt; the case estimate leads it and the instantaneous estimate lags it.

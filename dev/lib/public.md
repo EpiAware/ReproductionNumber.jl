@@ -2,8 +2,8 @@
 
     ReproductionNumber
 
-Reproduction numbers from growth rates, incidence and offspring data,
-through one entry point with methods selected by dispatch.
+Reproduction numbers from growth rates, incidence, compartmental models and
+offspring data.
 
 # Examples
 
@@ -31,12 +31,24 @@ the same for every case at ``s``.
 A time with cases but no possible infector (``\Lambda_t = 0``) adds nothing.
 ComposableRecurrences computes both sums: ``\Lambda`` forward in time, and
 ``R`` as the same pressure run backward in time.
+With strata mixed by a `coupling` matrix ``K``, a case in stratum ``i`` at
+``t`` was infected from stratum ``j`` with weight ``K_{ij}``, so the backward
+sum mixes by ``K^\top``:
+``R_{s,j} = \sum_i K_{ij} \sum_l w_l I_{s+l,i} / \Lambda_{s+l,i}``.
+The kernel must be shared by all strata and constant over time, the
+coupling a constant matrix, and the recurrence must have no modifiers.
 Cases near the end have few later cases to count, so their R is biased
 down.
 
-`Case(gt; kwargs...)` takes the keywords of its `Recurrence`, such as
-`lags`; a continuous `gt` needs `using CensoredDistributions` first.
+`Case(gt; max_delay, cutoff, kwargs...)` passes other keywords to its
+`Recurrence`.
+`max_delay` and `cutoff` set the GT discretisation, and a GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
+A continuous `gt` needs `using CensoredDistributions` first.
 `Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
+`Case(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
 The `recurrence` field holds the renewal recurrence.
 
 A line list becomes daily incidence by counting the onsets on each day:
@@ -105,16 +117,29 @@ R = \frac{1}{M(-r)}.
 ```
 
 `GrowthRate(gt)` uses this closed form, so `gt` must have an `mgf`, as the
-standard Distributions families do.
+standard Distributions families and ConvolvedDistributions' composite laws
+do.
+`growth_rate` takes the slope of ``\log M`` with ForwardDiff, so the `mgf`
+of a law of your own must accept a ForwardDiff `Dual` as its argument, not
+only a `Float64`.
 
-`GrowthRate(gt; lags)` uses the GT discretised on `lags` daily lags through
-ComposableRecurrences instead, so it matches a discrete renewal model
-exactly.
+`GrowthRate(gt; max_delay)` uses the GT discretised on daily lags up to
+`max_delay` through ComposableRecurrences instead, so it matches a discrete
+renewal model exactly.
+A GT with no `mgf` is discretised even without `max_delay`.
+`max_delay` and `cutoff` set the discretisation, and the GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
-`GrowthRate(masses)` takes the daily GT masses directly.
+`GrowthRate(masses)` takes the daily GT masses on lags 1, 2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
+`GrowthRate(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
+A recurrence whose kernel or coupling varies over time has a growth rate per
+step, so it is refused; `ComposableRecurrences.growth(r, R; at = t)` gives
+the rate at step `t`.
 The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
-``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.605.
+``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.606.
 
 # Examples
 
@@ -143,16 +168,58 @@ I_t = R_t \sum_{l=1}^{L} w_l I_{t-l},
 ```
 
 where ``w`` are the daily generation time (GT) masses on ``L`` lags.
-ComposableRecurrences runs the recurrence, so `Incidence(gt; kwargs...)`
-takes the keywords of its `Recurrence`: `lags` for a continuous GT, and
-`coupling` to mix strata.
-A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
-extension, so load `using CensoredDistributions` first.
-`Incidence(masses)` takes the daily GT masses directly.
+ComposableRecurrences runs the recurrence, so
+`Incidence(gt; max_delay, cutoff, kwargs...)` passes other keywords to its
+`Recurrence`, such as `coupling` to mix strata.
+A `gt` distribution is discretised on daily lags up to `max_delay`, the
+largest delay the kernel includes.
+Without `max_delay`, a GT with a finite upper bound, such as a truncated one,
+runs to that bound, and any other GT to its `1 - cutoff` quantile, with
+`cutoff = 1e-3` by default.
+`max_delay` is a cap: a larger value changes nothing, and a smaller one that
+leaves out more than `cutoff` of the GT mass raises an error.
+`cutoff` bounds the GT mass past `max_delay`; the renewal kernel also drops
+lag 0, so it keeps the GT mass from lag 1 to `max_delay`.
+`history` may have any number of days: a shorter one than the kernel is
+padded with zeros before its first day, and a longer one uses its last days.
+A default length that follows the GT parameters is fixed when a compiled
+ReverseDiff tape is recorded.
+Inside a fit, leave `max_delay` unset, or set it generously, since a
+parameter value that moves mass past it raises an error.
+ComposableRecurrences' CensoredDistributions extension does the
+discretisation, so load `using CensoredDistributions` first.
+A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
+method, and under AD a law that is not a Distributions type also needs an
+`EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
+`Incidence(masses)` takes the daily GT masses on lags 1, 2, … directly.
+Their elements may be any `Number`, such as masses Reactant has traced.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
+`Incidence(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is,
+such as a model's own renewal with its coupling and modifiers.
 
-This is the forward map only.
-Estimating Rt from observed incidence happens elsewhere, and its output is
-passed in here.
+`population = N` adds susceptible depletion, so incidence is drawn from the
+susceptibles ``S`` left of a population ``N``.
+The default form, `depletion = ComposableRecurrences.Hazard()`, takes the
+renewal's infection pressure as a hazard on the susceptibles,
+
+```math
+I_t = S_{t-1} \left(1 - e^{-R_t \Lambda_t / N}\right), \qquad
+S_t = S_{t-1} - I_t, \qquad \Lambda_t = \sum_{l=1}^{L} w_l I_{t-l}.
+```
+
+EpiNow2 scales the renewal by the share of susceptibles left, with a floor,
+which is `depletion = ComposableRecurrences.Floor()`:
+``I_t = \max(S_{t-1} / N, 10^{-6}) R_t \Lambda_t``.
+`susceptible` sets the susceptibles at the start, `N` by default.
+`population` and `susceptible` are a number, or a vector with one per
+stratum.
+`depletion` and `susceptible` without `population` raise an error.
+The depletion acts after any `modifiers` passed through.
+
+This is the forward map.
+[`Instantaneous`](@ref ReproductionNumber.Instantaneous) and
+[`Case`](@ref ReproductionNumber.Case) estimate Rt from incidence.
 
 # Examples
 
@@ -199,11 +266,18 @@ With a window of 1 and few cases a day, the default prior `Gamma(1, 5)`
 (mean 5) pulls a low Rt upwards; pass another, such as
 `prior = Gamma(1.0, 1.0)`, or widen the window.
 ComposableRecurrences computes ``\Lambda``, so
-`Instantaneous(gt; window, prior, kwargs...)` takes the keywords of its
-`Recurrence`, such as `lags`.
-A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
-extension, so load `using CensoredDistributions` first.
-`Instantaneous(masses; window, prior)` takes the daily GT masses directly.
+`Instantaneous(gt; window, prior, max_delay, cutoff, kwargs...)` passes other
+keywords to its `Recurrence`.
+`max_delay` and `cutoff` set the GT discretisation, and a GT law needs the
+same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
+ComposableRecurrences' CensoredDistributions extension does the
+discretisation, so load `using CensoredDistributions` first.
+`Instantaneous(masses; window, prior)` takes the daily GT masses on lags 1,
+2, … directly.
+ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
+rather than its output.
+`Instantaneous(r; window, prior)` uses a built ComposableRecurrences
+`Recurrence` `r` as it is.
 The `recurrence`, `window` and `prior` fields hold these choices.
 The conjugate reproduction number tutorial in the ComposableRecurrences
 docs builds the same posterior and checks its coverage.
@@ -261,6 +335,9 @@ an eigensolver.
 infectious period, such as `lower(Gamma(3.0, 4 / 3))`, whose stages are the
 infected compartments, with ``V = -S^\top`` for its subgenerator ``S``,
 since ``S_{ij}`` is the rate from stage ``i`` to stage ``j``.
+A `PiecewiseCTMC`, whose rates change with the time since infection, has no
+one ``V``; its ``V^{-1}`` is the transpose of the expected time in each
+stage, ``\int_0^\infty P(t)\,dt`` over the transient stages.
 
 # Examples
 
@@ -324,7 +401,8 @@ share of transmission, so
 
 # Arguments
 
-  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+  - `law`: the offspring law, any law with `mean` and `pdf`, or a
+    `(; cases, contacts)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -352,7 +430,7 @@ true when no case is open, so the chain ended on its own.
 
 # Arguments
 
-  - `tree`: a `(; cases, contacts)` named tuple of column tables.
+  - `tree`: a `(; cases, contacts)` named tuple, its `cases` rows or columns.
 
 # Examples
 
@@ -374,8 +452,8 @@ A cluster is a transmission chain: an index case, whose parent is not a
 case in the tree, and all the cases descended from it.
 One tree can hold several clusters, and a vector of trees pools the
 clusters of all of them.
-The law form, `1 - cdf(chain_size, size)`, waits for ComposableRecurrences
-to give the chain-size distribution.
+A cluster with open cases counts at its size so far, so for an outbreak
+still growing the share is a lower bound.
 
 # Arguments
 
@@ -422,14 +500,15 @@ The result is the ConvolvedDistributions mixture
 `mixed(q -> compound(law, Bernoulli(q)), p)` of the fixed-`p` laws over `p`,
 whose PGF is ``\mathbb{E}_p\left[G(1 - p + p s)\right]`` with ``G`` the
 PGF of `law`.
-A `Dirac` law for `p` gives the fixed-`p` law.
+A law for `p` with all its mass at one value, such as `Dirac`, gives the
+fixed-`p` law.
 
 # Arguments
 
-  - `law`: the offspring law, a discrete distribution on the non-negative
-    integers.
+  - `law`: the offspring law on the non-negative integers: any law with
+    `mean`, `minimum`, `pdf` and an integer `eltype`; see [Laws](@ref laws).
   - `p`: the probability that a transmission survives the intervention, or
-    a law for it on ``[0, 1]``.
+    a law for it on ``[0, 1]``; see [Laws](@ref laws).
 
 # Examples
 
@@ -507,13 +586,11 @@ Any law with a `pgf` works, including a [`controlled`](@ref) law.
 
 The map holds the law, so ComposableRecurrences differentiates the iteration
 by plain AD rather than its own rule, and says so once per session.
-A `Transform` that takes a distribution as its parameter would let it use
-the rule.
 
 # Arguments
 
-  - `law`: the offspring law, a discrete distribution on the non-negative
-    integers.
+  - `law`: the offspring law on the non-negative integers: any law with
+    `pgf`, `minimum` and an integer `eltype`; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -554,6 +631,11 @@ The growth rate at which a renewal process with reproduction number `R`
 grows, the inverse of `reproduction_number(method, r)`.
 
 The closed form solves ``M(-r) = 1 / R`` for ``r``.
+The root is bracketed within the domain of ``M`` and found on plain values;
+one Newton step then carries the derivative for automatic differentiation.
+`R` must be positive, and `R = 1` gives 0.
+A GT with mass ``p_0`` at zero gives ``R < 1 / p_0`` for every ``r``, so a
+larger `R` is a `DomainError`.
 The discretised route uses ComposableRecurrences' `growth`.
 A scalar maps to a scalar, and an array keeps its shape.
 
@@ -630,7 +712,7 @@ true
 
 Reproduction number from `x` by `method`.
 
-This is the single entry point of the package.
+Every reproduction number in the package comes through this function.
 Each method type adds its own methods.
 
 The dimension rule matches ComposableRecurrences: a scalar maps to a scalar,
@@ -668,6 +750,11 @@ julia> reproduction_number(Double(), [1.0 2.0; 3.0 4.0])
 
 R from the growth rate `r`, as ``1 / M(-r)`` or through the discretised GT.
 
+The closed form needs ``M`` finite at ``-r``.
+For a decline (``r < 0``) this bounds how fast the epidemic can shrink:
+for `Exponential(5.0)`, ``M(-r)`` is infinite from ``r = -0.2``.
+A `DomainError` reports an `r` past that bound.
+
 # Arguments
 
   - `method`: a [`GrowthRate`](@ref) method.
@@ -685,8 +772,12 @@ The output has the shape of `Rt`.
 
 # Keyword Arguments
 
-  - `history`: the seeding incidence, at least as long as the GT lags, with
-    one row per stratum for a matrix `Rt`.
+  - `history`: the seeding incidence, padded with zeros or cut to the GT lags,
+    with one row per stratum for a matrix `Rt`.
+  - `seed`: in place of `history`, the incidence on the last seeding day, a
+    number or one per stratum. The history before it grows at the rate the
+    first `Rt` implies for the recurrence, as an epidemic already growing
+    would.
 
 The Gamma posterior of Rt at each time, from `incidence`.
 
@@ -700,8 +791,8 @@ The output has the shape of `incidence`.
 
 # Keyword Arguments
 
-  - `history`: the incidence before the first time, at least as long as the
-    GT lags, with one row per stratum for a matrix `incidence`.
+  - `history`: the incidence before the first time, padded with zeros or
+    cut to the GT lags, with one row per stratum for a matrix `incidence`.
 
 The case reproduction number at each time, from `incidence`.
 
@@ -715,9 +806,9 @@ The output has the shape of `incidence`.
 
 # Keyword Arguments
 
-  - `history`: the incidence before the first time, at least as long as the
-    GT lags, with one row per stratum for a matrix `incidence`. These cases
-    can be infectors but get no R of their own.
+  - `history`: the incidence before the first time, padded with zeros or
+    cut to the GT lags, with one row per stratum for a matrix `incidence`.
+    These cases can be infectors but get no R of their own.
 
 R0 as the dominant eigenvalue of ``F V^{-1}``.
 
@@ -735,8 +826,8 @@ R as the mean of the offspring law `law`.
 # Arguments
 
   - `method`: an [`Offspring`](@ref) method.
-  - `law`: the offspring law, a discrete distribution on the non-negative
-    integers.
+  - `law`: the offspring law on the non-negative integers: any law with
+    `mean`, `minimum` and an integer `eltype`; see [Laws](@ref laws).
 
 R by generation from the `cases` table of `tree`, over the generations that
 have closed cases.
@@ -744,7 +835,7 @@ have closed cases.
 # Arguments
 
   - `method`: a [`Generations`](@ref) method.
-  - `tree`: a `(; cases, contacts)` named tuple of column tables.
+  - `tree`: a `(; cases, contacts)` named tuple, its `cases` rows or columns.
 
 ## `transmission_share`
 
@@ -760,11 +851,13 @@ value ``z^*``, the `1 - top` quantile:
 ```
 
 From a tree, the closed cases are ranked by their number of infectees, in
-the same way [@placeholder].
+the same way, as in
+[Lloyd-Smith et al. (2005)](https://doi.org/10.1038/nature04153).
 
 # Arguments
 
-  - `law`: the offspring law, or a `(; cases, contacts)` tree.
+  - `law`: the offspring law, any law with `mean` and `pdf`, or a
+    `(; cases, contacts)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 

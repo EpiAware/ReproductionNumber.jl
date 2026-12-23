@@ -1,6 +1,6 @@
 # ReproductionNumber
 
-Reproduction numbers from growth rates, incidence and offspring data, through one function.
+Reproduction numbers from growth rates, incidence, compartmental models and offspring data.
 
 ## Why ReproductionNumber?
 - Track how transmission changes over time from daily case counts, with its uncertainty.
@@ -11,13 +11,22 @@ Reproduction numbers from growth rates, incidence and offspring data, through on
 
 - Measure superspreading: the share of transmission caused by the most infectious cases.
 
-- Bring distributions fitted with any tool, and get plain numbers and distributions back.
+- Pass in distributions fitted with any tool.
+
+- Results are plain numbers or distributions.
 
 ## Getting started
 
-See [documentation](https://epiaware.org/ReproductionNumber.jl/stable/) for a full walkthrough.
+Install ReproductionNumber from GitHub:
 
-Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8. We then estimate the time-varying reproduction number back from the cases, with its uncertainty.
+```julia
+using Pkg
+Pkg.add(url = "https://github.com/EpiAware/ReproductionNumber.jl")
+```
+
+See the [documentation](https://reproductionnumber.epiaware.org/dev/). The [methods table](https://reproductionnumber.epiaware.org/dev/tutorials/#which-reproduction-number) shows which method gives R0, Rt or R under control.
+
+Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8. We then estimate the time-varying reproduction number back from the cases, with its uncertainty. `history` holds the daily cases before the first day, one per day of the generation time, because the first estimates depend on them. It has no default, since a silent guess at past cases would bias R.
 
 ```julia
 using ReproductionNumber, Distributions
@@ -55,7 +64,7 @@ round.([day mean.(Rt_post[day]) lower upper]; digits = 2)
 Each row gives the day, the posterior mean and the 95% interval. The estimate tracks the drop in transmission.
 
 ## Related packages
-- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/) is the engine for the renewal equation and other recursive quantities.
+- [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/) runs the renewal equation and other recursive quantities.
 
 - [ConvolvedDistributions.jl](https://convolveddistributions.epiaware.org/stable/) gives the probability generating functions and compound laws behind the offspring methods.
 
@@ -76,7 +85,7 @@ We welcome contributions and new contributors! Please open an issue or pull requ
 
 ## How to cite
 
-If you use ReproductionNumber in your work, please cite it. Citation metadata lives in [`CITATION.cff`](https://github.com/EpiAware/ReproductionNumber.jl/blob/main/CITATION.cff), which GitHub renders as a "Cite this repository" button on the repository page.
+If you use ReproductionNumber in your work, please cite it. Citation metadata lives in `CITATION.cff` in the repository root, which GitHub renders as a "Cite this repository" button on the [repository page](https://github.com/EpiAware/ReproductionNumber.jl).
 
 ## Code of conduct
 

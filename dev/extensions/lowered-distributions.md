@@ -18,3 +18,19 @@ reproduction_number(NextGeneration(chain), F)
 ```
 
 Each stage transmits at rate $\beta$, so R0 is $\beta$ times the mean infectious period of 4 days.
+
+A `PiecewiseCTMC` scales its rates by a multiplier that changes with the time since infection, so it has no one $V$. Only $V^{-1}$ enters R0, and it is the transpose of the expected time in each stage, $\int_0^\infty P(t)\,dt$ over the transient stages. `NextGeneration` sums that integral over the intervals.
+
+```julia
+using LoweredDistributions: ctmc
+
+base = ctmc(:e => (:i => 0.5,), :i => (:r => 0.5,))
+faster = PiecewiseCTMC(base, [4.0], [1.0, 3.0])
+reproduction_number(NextGeneration(faster), [0.0 1.0; 0.0 0.0])
+```
+
+```ansi
+1.4586588670535487
+```
+
+From day 4 cases leave three times as fast, so R0 falls from 2 to about 1.46.
