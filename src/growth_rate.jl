@@ -155,11 +155,17 @@ function _mgf_or_nan(gt, t)
 end
 
 # A recurrence takes any number, such as one Reactant has traced; the `Real`
-# method keeps it ahead of the closed form's.
-function reproduction_number(method::GrowthRate{<:Recurrence}, r::Real)
+# method keeps it ahead of the closed form's. Inlined, as these pass on a
+# recurrence: Enzyme's default mode refuses one holding constant masses
+# beside a fitted coupling if the call is not inlined.
+@inline function reproduction_number(
+        method::GrowthRate{<:Recurrence}, r::Real
+    )
     return CR.growth_gain(method.gt, r)
 end
-function reproduction_number(method::GrowthRate{<:Recurrence}, r::Number)
+@inline function reproduction_number(
+        method::GrowthRate{<:Recurrence}, r::Number
+    )
     return CR.growth_gain(method.gt, r)
 end
 
@@ -307,10 +313,10 @@ function _euler_lotka_slope(gt, r)
     return -derivative(t -> log(mgf(gt, t)), -float(r))
 end
 
-function growth_rate(method::GrowthRate{<:Recurrence}, R::Real)
+@inline function growth_rate(method::GrowthRate{<:Recurrence}, R::Real)
     return CR.growth(method.gt, R).rate
 end
-function growth_rate(method::GrowthRate{<:Recurrence}, R::Number)
+@inline function growth_rate(method::GrowthRate{<:Recurrence}, R::Number)
     return CR.growth(method.gt, R).rate
 end
 
