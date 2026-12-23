@@ -154,7 +154,12 @@ function _mgf_or_nan(gt, t)
     end
 end
 
+# A recurrence takes any number, such as one Reactant has traced; the `Real`
+# method keeps it ahead of the closed form's.
 function reproduction_number(method::GrowthRate{<:Recurrence}, r::Real)
+    return CR.growth_gain(method.gt, r)
+end
+function reproduction_number(method::GrowthRate{<:Recurrence}, r::Number)
     return CR.growth_gain(method.gt, r)
 end
 
@@ -303,6 +308,9 @@ function _euler_lotka_slope(gt, r)
 end
 
 function growth_rate(method::GrowthRate{<:Recurrence}, R::Real)
+    return CR.growth(method.gt, R).rate
+end
+function growth_rate(method::GrowthRate{<:Recurrence}, R::Number)
     return CR.growth(method.gt, R).rate
 end
 
