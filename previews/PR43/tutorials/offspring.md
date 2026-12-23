@@ -7,11 +7,11 @@ An offspring law gives the number of secondary cases of one case. Its mean is th
 A negative binomial law with mean `R` and dispersion `k` is a common choice. [`Offspring`](/lib/public#ReproductionNumber.Offspring) takes the law however it was obtained.
 
 ```julia
-using ReproductionNumber, Distributions
+using ReproductionNumber, Distributions, ReparameterisedDistributions
 using ReproductionNumber: Offspring
 
 R, k = 2.0, 0.5
-law = NegativeBinomial(k, k / (k + R))
+law = reparameterise(NegativeBinomial; mean = R, dispersion = k)
 reproduction_number(Offspring(), law)
 ```
 
@@ -38,7 +38,7 @@ extinction_probability(law; generations = 50)
 ```
 
 ```ansi
-0.6403882032022051
+0.640388203202205
 ```
 
 More generations move closer to the limit.
@@ -49,25 +49,26 @@ More generations move closer to the limit.
 
 ```ansi
 4-element Vector{Float64}:
- 0.4472135954999579
- 0.6302855142624214
+ 0.447213595499958
+ 0.630285514262421
  0.6403875742415966
- 0.6403882032022077
+ 0.6403882032022081
 ```
 
 Heavier overdispersion, a smaller `k` at the same `R`, makes extinction more likely.
 
 ```julia
-[extinction_probability(NegativeBinomial(k, k / (k + R)); generations = 100)
+[extinction_probability(reparameterise(NegativeBinomial; mean = R, dispersion = k);
+    generations = 100)
     for k in (0.1, 0.5, 2.0, 10.0)]
 ```
 
 ```ansi
 4-element Vector{Float64}:
- 0.8904397063152566
- 0.6403882032022077
- 0.3819660112501051
- 0.2450792761443718
+ 0.8904397063152573
+ 0.6403882032022081
+ 0.3819660112501052
+ 0.24507927614437205
 ```
 
 Across R, extinction is certain up to R = 1 and then falls, more slowly for small `k`.
@@ -82,7 +83,8 @@ df = reduce(vcat, [
         R = Rs, k = string(kk),
         extinction = [
             extinction_probability(
-                    NegativeBinomial(kk, kk / (kk + r)); generations = 200
+                    reparameterise(NegativeBinomial; mean = r, dispersion = kk);
+                    generations = 200
                 ) for r in Rs
         ],
     ) for kk in (0.1, 0.5, 2.0, 10.0)
@@ -94,7 +96,7 @@ draw(
 )
 ```
 
-![](ecpokgl.png){width=600px height=450px}
+![](gznpvur.png){width=600px height=450px}
 
 ## Control
 
@@ -130,7 +132,7 @@ extinction_probability(law_c; generations = 100)
 ```
 
 ```ansi
-1.0000000000000002
+0.9999999999999467
 ```
 
 Isolation is often shared by all of a case's contacts, so `p` varies between cases rather than between contacts. A law for `p` gives that, with the same mean but more variance.
