@@ -4,10 +4,8 @@
 # derivative, but with ReverseDiff it is recorded as one node of the tape, so
 # a replay works it out again from the values there. `f` may read tracked
 # numbers it holds, such as the parameters of a generation time: they are
-# found among its fields and the arguments. A root found here and refined by
-# one differentiated Newton step, as in `growth_rate`, then gives the value
-# and derivative of the replayed point. `f` may return a number, a tuple of
-# numbers or `nothing`, as a check that throws does.
+# found among its fields and the arguments. `f` may return a number, a tuple
+# of numbers or `nothing`, as a check that throws does.
 function _replayed_plain(f::F, args...) where {F}
     leaf = _first_leaf(f, args...)
     leaf === nothing && return nondifferentiable(f)(args...)

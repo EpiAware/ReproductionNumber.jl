@@ -13,7 +13,7 @@
     # Loads CensoredDistributions, which discretises a continuous GT.
     import ADFixtures
     using DiffResults: GradientResult, value, gradient
-    using ReproductionNumber: Instantaneous, Case, Incidence
+    using ReproductionNumber: Instantaneous, Case, Incidence, GrowthRate
 
     incidence = 10.0 .* exp.(0.05 .* (1:12))
     x0 = [log(2.5), log(2.0)]
@@ -65,6 +65,25 @@
         end
         @test err isa ArgumentError
         @test occursin("pass `max_delay`", sprint(showerror, err))
+    end
+
+    @testset "$name, no max_delay, more days" for (name, f) in (
+            # A GT with no `mgf` is discretised by `GrowthRate` too.
+            "GrowthRate" => θ -> reproduction_number(
+                GrowthRate(LogNormal(θ[1], exp(θ[2]))), 0.1
+            ),
+            "Incidence" => θ -> sum(
+                reproduction_number(
+                    Incidence(gamma(θ)), fill(1.1, 6); history = fill(8.0, 30)
+                )
+            ),
+        )
+        at = name == "GrowthRate" ? [log(5.0), log(0.4)] : x0
+        tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, at))
+        run = at .+ [0.3, 0.3]
+        @test_throws "pass `max_delay`" ReverseDiff.gradient!(
+            similar(run), tape, run
+        )
     end
 
     @testset "GT from indexed parameters, more days" begin
