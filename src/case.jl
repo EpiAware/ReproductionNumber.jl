@@ -124,9 +124,19 @@ end
 
 # One kernel shared by all strata and constant over time. A same-day weight
 # wraps the kernel in a type ComposableRecurrences keeps internal; only this
-# check reads it.
+# check reads it. The backward sum runs time in reverse, so the weight may
+# vary over strata but not over time.
 _check_backward_kernel(::AbstractVector{<:Number}) = nothing
-_check_backward_kernel(k::CR._SameDay) = _check_backward_kernel(k.kernel)
+function _check_backward_kernel(k::CR._SameDay)
+    _check_backward_kernel(k.kernel)
+    k.weight isa Union{Number, CR.PerStratum} || throw(
+        ArgumentError(
+            "`Case` needs a same-day weight constant over time, got a " *
+                "$(nameof(typeof(k.weight)))"
+        )
+    )
+    return nothing
+end
 function _check_backward_kernel(k)
     throw(
         ArgumentError(
