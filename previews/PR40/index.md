@@ -17,9 +17,16 @@ Reproduction numbers from growth rates, incidence, compartmental models and offs
 
 ## Getting started
 
+Install ReproductionNumber from GitHub:
+
+```julia
+using Pkg
+Pkg.add(url = "https://github.com/EpiAware/ReproductionNumber.jl")
+```
+
 See the [documentation](https://reproductionnumber.epiaware.org/dev/). The [methods table](https://reproductionnumber.epiaware.org/dev/tutorials/#which-reproduction-number) shows which method gives R0, Rt or R under control.
 
-Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8. We then estimate the time-varying reproduction number back from the cases, with its uncertainty.
+Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8. We then estimate the time-varying reproduction number back from the cases, with its uncertainty. `history` holds the daily cases before the first day, one per day of the generation time, because the first estimates depend on them. It has no default, since a silent guess at past cases would bias R.
 
 ```julia
 using ReproductionNumber, Distributions
