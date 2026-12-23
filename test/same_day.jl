@@ -29,6 +29,21 @@
         2.0e-3
 end
 
+@testitem "History holds its same-day infections already" begin
+    using ReproductionNumber: Incidence
+    using CensoredDistributions, Distributions
+    m = Incidence(Gamma(2.0, 1.0); max_delay = 10)
+    w0 = m.recurrence.kernel.weight
+    k = m.recurrence.kernel.kernel
+    h = collect(1.0:11.0)
+    R = fill(1.3, 2)
+    y = reproduction_number(m, R; history = h)
+    # The history infects through lags 1 to 10 as given; only day 1's own
+    # cases add their same-day infections.
+    Λ = sum(k[l] * h[end - l + 1] for l in eachindex(k))
+    @test y[1] ≈ R[1] * Λ / (1 - R[1] * w0)
+end
+
 @testitem "Daily masses start at day 1" begin
     using ReproductionNumber: Incidence
     # A vector of masses is read from lag 1, with no same-day weight.

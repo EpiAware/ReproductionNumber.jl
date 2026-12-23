@@ -24,6 +24,8 @@ The GT mass on day 0 is kept as same-day transmission, ComposableRecurrences'
 incidence.
 Nothing is rescaled, so flat incidence has R = 1 up to the mass past
 `max_delay`.
+Cases in `history` are taken as they are, their own same-day infections
+already among them; from the first day on, each day's cases add their own.
 `history` may have any number of days: a shorter one than the kernel is
 padded with zeros before its first day, and a longer one uses its last days.
 A compiled ReverseDiff tape keeps the number of days it was recorded with.
