@@ -1,8 +1,6 @@
-# Same-day transmission with strata that mix, and with depletion. The values
-# come from small hand-written recursions, checked here against the cases
-# ComposableRecurrences supports now. Until `same_day` takes mixing strata
-# and modifiers, the methods refuse these GTs, which the last test of each
-# item checks; then that test becomes `≈` the hand value.
+# Same-day transmission with strata that mix, and with depletion, against
+# small hand-written recursions. Each is first checked against strata that
+# do not mix or a population too large to deplete.
 
 @testsnippet SameDayHand begin
     using ComposableRecurrences, CensoredDistributions, Distributions
@@ -74,9 +72,14 @@ end
     @test pointwise ≈ mixing(R, Matrix(1.0I, 2, 2), H) rtol = 1.0e-12
     C = [0.8 0.2; 0.3 0.7]
     expected = mixing(R, C, H)
-    @test all(isfinite, expected)
-    refused = "same_day takes a recurrence whose strata do not mix"
-    @test_throws refused Incidence(gt; lagged..., coupling = C)
+    mixed = Incidence(gt; lagged..., coupling = C)
+    @test reproduction_number(mixed, R; history = H) ≈ expected rtol = 1.0e-12
+    # Seeded at the growth rate of a constant R, the run stays on it: each
+    # day is the last times one factor, the same in every stratum.
+    y = reproduction_number(mixed, fill(1.3, 2, 12); seed = 1.0)
+    ratios = y[:, 2:end] ./ y[:, 1:(end - 1)]
+    @test all(≈(ratios[1, 1]; rtol = 1.0e-10), ratios)
+    @test ratios[1, 1] > 1
 end
 
 @testitem "Same day with depletion: Incidence" setup = [SameDayHand] begin
@@ -89,8 +92,8 @@ end
     @test plain ≈ depleted(R, 1.0e15, H) rtol = 1.0e-9
     expected = depleted(R, 2000.0, H)
     @test all(expected .< plain)
-    refused = "same_day takes a recurrence whose strata do not mix"
-    @test_throws refused Incidence(gt; lagged..., population = 2000.0)
+    pool = Incidence(gt; lagged..., population = 2000.0)
+    @test reproduction_number(pool, R; history = H) ≈ expected rtol = 1.0e-9
 end
 
 @testitem "Same day with mixing strata: Instantaneous and Case" setup = [
@@ -119,9 +122,13 @@ end
                 i in 1:2, s in 0:(T - t)
         ) for j in 1:2, t in 1:T
     ]
-    @test all(isfinite, expected_case)
-    refused = "same_day takes a recurrence whose strata do not mix"
-    for M in (Instantaneous, Case)
-        @test_throws refused M(gt; lagged..., coupling = C)
-    end
+    mixed = Case(gt; lagged..., coupling = C)
+    @test reproduction_number(mixed, I_; history = H) ≈ expected_case rtol =
+        1.0e-12
+    # Instantaneous over one day: the Gamma(1, 5) prior updated by the day's
+    # cases and its pressure, the day's own cases included.
+    post = reproduction_number(
+        Instantaneous(gt; lagged..., coupling = C), I_; history = H
+    )
+    @test mean.(post) ≈ (1 .+ I_) ./ (0.2 .+ Λmix) rtol = 1.0e-12
 end
