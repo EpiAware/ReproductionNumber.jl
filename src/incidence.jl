@@ -166,7 +166,7 @@ function _incidence_history(r, Rt, history, seed)
     nondifferentiable(_check_first_gain)(Rt)
     (; rate) = CR.growth(r, _first_gain(Rt))
     I0 = _per_stratum(seed, Rt)
-    return CR.exponential_history(I0, rate, CR._nlags(r.kernel))
+    return CR.exponential_history(I0, rate, CR.nlags(r))
 end
 
 # One seed for several strata seeds each of them.
