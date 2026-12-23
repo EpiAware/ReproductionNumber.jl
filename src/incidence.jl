@@ -26,6 +26,9 @@ Nothing is rescaled, so flat incidence has R = 1 up to the mass past
 `max_delay`.
 Cases in `history` are taken as they are, their own same-day infections
 already among them; from the first day on, each day's cases add their own.
+Cases from outside, such as imports, are passed as `add`, ComposableRecurrences'
+add input, and join their day's incidence; an imported case infects others on
+its own day too, through the same-day weight.
 `history` may have any number of days: a shorter one than the kernel is
 padded with zeros before its first day, and a longer one uses its last days.
 A compiled ReverseDiff tape keeps the number of days it was recorded with.
@@ -142,13 +145,17 @@ The output has the shape of `Rt`.
     number or one per stratum. The history before it grows at the rate the
     first `Rt` implies for the recurrence, as an epidemic already growing
     would.
+  - `add`: the cases added from outside on each day, such as imports, or
+    `nothing`: a number, a vector over time, a strata × time matrix or a
+    `PerStratum` of one value per stratum, as ComposableRecurrences' `add`
+    takes. They are part of the output and infect others from their own day.
 """
 function reproduction_number(
         method::Incidence, Rt::AbstractVecOrMat; history = nothing,
-        seed = nothing
+        seed = nothing, add = nothing
     )
     h = _incidence_history(method.recurrence, Rt, history, seed)
-    return method.recurrence(Rt; history = h)
+    return method.recurrence(Rt; history = h, add = add)
 end
 
 # The history a call runs on: `history` as given, or from `seed` the
