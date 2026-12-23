@@ -31,7 +31,8 @@ down.
 `max_delay` and `cutoff` set the GT discretisation, and a GT law needs the
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` needs `using CensoredDistributions` first.
-`Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
+`Case(masses)` takes the daily GT masses on lags 1, 2, … directly, with no
+same-day share.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `Case(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
@@ -120,6 +121,9 @@ function _backward(r::Recurrence)
 end
 
 _backward_kernel(k::AbstractVector{<:Real}) = k
+function _backward_kernel(k::CR._SameDay)
+    return CR._SameDay(_backward_kernel(k.kernel), k.weight)
+end
 function _backward_kernel(k)
     throw(
         ArgumentError(

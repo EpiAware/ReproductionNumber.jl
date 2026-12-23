@@ -18,8 +18,12 @@ runs to that bound, and any other GT to its `1 - cutoff` quantile, with
 `cutoff = 1e-3` by default.
 `max_delay` is a cap: a larger value changes nothing, and a smaller one that
 leaves out more than `cutoff` of the GT mass raises an error.
-`cutoff` bounds the GT mass past `max_delay`; the renewal kernel also drops
-lag 0, so it keeps the GT mass from lag 1 to `max_delay`.
+`cutoff` bounds the GT mass past `max_delay`.
+The GT mass on day 0 is kept as same-day transmission, ComposableRecurrences'
+`same_day`: the cases a case infects on its own day join that day's
+incidence.
+Nothing is rescaled, so flat incidence has R = 1 up to the mass past
+`max_delay`.
 `history` may have any number of days: a shorter one than the kernel is
 padded with zeros before its first day, and a longer one uses its last days.
 A default length that follows the GT parameters is fixed when a compiled
@@ -31,7 +35,8 @@ discretisation, so load `using CensoredDistributions` first.
 A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
 method, and under AD a law that is not a Distributions type also needs an
 `EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
-`Incidence(masses)` takes the daily GT masses on lags 1, 2, … directly.
+`Incidence(masses)` takes the daily GT masses on lags 1, 2, … directly,
+with no same-day share.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `Incidence(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is,

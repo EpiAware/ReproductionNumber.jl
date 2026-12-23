@@ -81,17 +81,23 @@ end
 @testitem "GrowthRate on the discretised GT" begin
     using ReproductionNumber: GrowthRate
     using ComposableRecurrences, CensoredDistributions, Distributions
+    # The GT masses from lag 1 with day 0 as the same-day weight.
+    function kept(gt, lags)
+        m = ComposableRecurrences.delay_masses(gt, lags)
+        return Recurrence(m[2:end]; same_day = m[1])
+    end
     CR = ComposableRecurrences
     gt = Gamma(2.5, 2.0)
     d = double_interval_censored(gt, Uniform(0.0, 1.0); interval = 1)
     # A max_delay of 40 caps the default, which runs to lag 21.
     m = GrowthRate(d; max_delay = 40)
     @test reproduction_number(m, 0.1) ==
-        CR.growth_gain(Recurrence(d; lags = 22), 0.1)
+        CR.growth_gain(kept(d, 22), 0.1)
     # A continuous GT discretised on the same lags gives the same result.
     @test reproduction_number(GrowthRate(gt; max_delay = 40), 0.1) ≈
         reproduction_number(m, 0.1)
-    @test round(reproduction_number(m, 0.1); digits = 3) ≈ 1.606
+    # With day 0 kept, it is close to the closed form's 1.577.
+    @test round(reproduction_number(m, 0.1); digits = 3) ≈ 1.576
     for r in (-0.05, 0.0, 0.1)
         @test growth_rate(m, reproduction_number(m, r)) ≈ r atol = 1.0e-8
     end

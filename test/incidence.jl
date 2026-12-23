@@ -1,13 +1,18 @@
 @testitem "Incidence equals the direct ComposableRecurrences call" begin
     using ReproductionNumber: Incidence
     using ComposableRecurrences, CensoredDistributions, Distributions
+    # The GT masses from lag 1 with day 0 as the same-day weight.
+    function kept(gt, lags)
+        m = ComposableRecurrences.delay_masses(gt, lags)
+        return Recurrence(m[2:end]; same_day = m[1])
+    end
     gt = Gamma(2.5, 2.0)
     Rt = [fill(1.5, 30); fill(0.8, 30)]
     history = fill(10.0, 20)
     y = reproduction_number(Incidence(gt), Rt; history = history)
     # The default runs to the 0.999 quantile, 20.5 days, so to lag 21,
     # which is 22 lags from lag 0.
-    @test y == Recurrence(gt; lags = 22)(Rt; history = history)
+    @test y == kept(gt, 22)(Rt; history = history)
     @test size(y) == size(Rt)
 end
 

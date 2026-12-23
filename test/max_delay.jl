@@ -1,6 +1,11 @@
 @testitem "max_delay defaults to the 1 - cutoff quantile" begin
     using ReproductionNumber: Incidence, Instantaneous, Case
     using ComposableRecurrences, CensoredDistributions, Distributions
+    # The GT masses from lag 1 with day 0 as the same-day weight.
+    function kept(gt, lags)
+        m = ComposableRecurrences.delay_masses(gt, lags)
+        return Recurrence(m[2:end]; same_day = m[1])
+    end
     gt = Gamma(2.5, 2.0)
     Rt = fill(1.2, 10)
     history = fill(10.0, 25)
@@ -8,7 +13,7 @@
     # the kernels run to lags 21 and 16, read from lag 0.
     for (kwargs, lags) in (((;), 22), ((; cutoff = 0.01), 17))
         y = reproduction_number(Incidence(gt; kwargs...), Rt; history)
-        @test y == Recurrence(gt; lags)(Rt; history)
+        @test y == kept(gt, lags)(Rt; history)
     end
     incidence = fill(12.0, 10)
     @test reproduction_number(Case(gt), incidence; history) ==
@@ -48,24 +53,34 @@ end
 @testitem "A truncated generation time runs to its upper bound" begin
     using ReproductionNumber: Incidence, GrowthRate
     using ComposableRecurrences, CensoredDistributions, Distributions
+    # The GT masses from lag 1 with day 0 as the same-day weight.
+    function kept(gt, lags)
+        m = ComposableRecurrences.delay_masses(gt, lags)
+        return Recurrence(m[2:end]; same_day = m[1])
+    end
     gt = truncated(Gamma(2.5, 2.0); upper = 12.0)
     Rt = fill(1.2, 10)
     history = fill(10.0, 13)
     @test reproduction_number(Incidence(gt), Rt; history) ==
-        Recurrence(gt; lags = 13)(Rt; history)
+        kept(gt, 13)(Rt; history)
     @test reproduction_number(GrowthRate(gt), 0.1) ==
-        ComposableRecurrences.growth_gain(Recurrence(gt; lags = 13), 0.1)
+        ComposableRecurrences.growth_gain(kept(gt, 13), 0.1)
 end
 
 @testitem "A GT with no mgf is discretised by default" begin
     using ReproductionNumber: GrowthRate
     using ComposableRecurrences, CensoredDistributions, Distributions
+    # The GT masses from lag 1 with day 0 as the same-day weight.
+    function kept(gt, lags)
+        m = ComposableRecurrences.delay_masses(gt, lags)
+        return Recurrence(m[2:end]; same_day = m[1])
+    end
     d = double_interval_censored(
         Gamma(2.5, 2.0), Uniform(0.0, 1.0); interval = 1
     )
     lags = ceil(Int, quantile(d, 0.999)) + 1
     @test reproduction_number(GrowthRate(d), 0.1) ==
-        ComposableRecurrences.growth_gain(Recurrence(d; lags), 0.1)
+        ComposableRecurrences.growth_gain(kept(d, lags), 0.1)
 end
 
 @testitem "max_delay is a cap that accepts any real number" begin

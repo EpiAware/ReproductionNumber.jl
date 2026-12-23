@@ -25,7 +25,7 @@ round.(infections[[1, 30, 60]]; digits = 1)
 ```
 
 `delay_masses` discretises the delay from infection to report on lags 0, 1, …, which suits `Convolution`.
-A `Recurrence` drops lag 0 instead, so the two kernels differ.
+`Incidence` reads the GT from lag 1 and keeps its lag-0 mass as same-day transmission, so the two kernels are built differently.
 `gain` is the share of infections that are reported.
 
 ```@example obs
