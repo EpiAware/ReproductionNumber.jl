@@ -157,8 +157,13 @@ function _incidence_history(r, Rt, history, seed)
     )
     nondifferentiable(_check_first_gain)(Rt)
     (; rate) = CR.growth(r, _first_gain(Rt))
-    return CR.exponential_history(seed, rate, CR._nlags(r.kernel))
+    I0 = _per_stratum(seed, Rt)
+    return CR.exponential_history(I0, rate, CR._nlags(r.kernel))
 end
+
+# One seed for several strata seeds each of them.
+_per_stratum(seed::Real, Rt::AbstractMatrix) = fill(seed, size(Rt, 1))
+_per_stratum(seed, Rt) = seed
 
 # The seeded history grows at the rate of the first Rt, which needs to be
 # positive in every stratum.
