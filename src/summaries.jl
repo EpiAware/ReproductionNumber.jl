@@ -1,12 +1,12 @@
 # Summaries of transmission trees, and the analytical share of transmission
 # from an offspring law.
 #
-# A tree is a named tuple `(; cases, contacts)`, as from `rand` of a
-# ComposedDistributions branching process. Its `cases` are a vector of rows or
-# a column table, read for `id`, `parent`, `generation`, `infection_time` and
-# `open`, where `open` is true for a case whose contacts were cut off by a
-# stopping rule, so its offspring are unknown. An index case's `parent` is
-# `missing`, or any value that is not a case's `id`.
+# A tree is a named tuple `(; individuals, children)`, as from `rand` of a
+# ComposedDistributions branching process. Its `individuals`, the cases, are
+# a vector of rows or a column table, read for `id`, `parent`, `generation`,
+# `birth_time` and `open`, where `open` is true for a case whose children
+# were cut off by a stopping rule, so its offspring are unknown. An index
+# case's `parent` is `missing`, or any value that is not a case's `id`.
 
 @doc raw"""
 R by generation, from a transmission tree.
@@ -24,10 +24,10 @@ julia> using ReproductionNumber
 julia> using ReproductionNumber: Generations
 
 julia> cases = (; id = 1:6, parent = [0, 1, 1, 2, 2, 3],
-           generation = [0, 1, 1, 2, 2, 2], infection_time = [0.0, 4, 5, 8, 9, 10],
+           generation = [0, 1, 1, 2, 2, 2], birth_time = [0.0, 4, 5, 8, 9, 10],
            open = [false, false, false, true, true, true]);
 
-julia> reproduction_number(Generations(), (; cases, contacts = (;)))
+julia> reproduction_number(Generations(), (; individuals = cases, children = (;)))
 2-element Vector{Float64}:
  2.0
  1.5
@@ -36,13 +36,14 @@ julia> reproduction_number(Generations(), (; cases, contacts = (;)))
 struct Generations <: ReproductionMethod end
 
 @doc raw"""
-R by generation from the `cases` table of `tree`, over the generations that
-have closed cases.
+R by generation from the `individuals` table of `tree`, over the generations
+that have closed cases.
 
 # Arguments
 
   - `method`: a [`Generations`](@ref) method.
-  - `tree`: a `(; cases, contacts)` named tuple, its `cases` rows or columns.
+  - `tree`: a `(; individuals, children)` named tuple, or its `individuals`
+    as rows or columns.
 """
 function reproduction_number(::Generations, tree::NamedTuple)
     cases = _cases(tree)
@@ -74,7 +75,8 @@ true when no case is open, so the chain ended on its own.
 
 # Arguments
 
-  - `tree`: a `(; cases, contacts)` named tuple, its `cases` rows or columns.
+  - `tree`: a `(; individuals, children)` named tuple, or its `individuals`
+    as rows or columns.
 
 # Examples
 
@@ -82,16 +84,16 @@ true when no case is open, so the chain ended on its own.
 julia> using ReproductionNumber
 
 julia> cases = (; id = 1:3, parent = [0, 1, 1], generation = [0, 1, 1],
-           infection_time = [0.0, 4.0, 6.5], open = [false, false, false]);
+           birth_time = [0.0, 4.0, 6.5], open = [false, false, false]);
 
-julia> chain_summary((; cases, contacts = (;)))
+julia> chain_summary((; individuals = cases, children = (;)))
 (size = 3, generations = 2, duration = 6.5, extinct = true)
 ```
 """
 function chain_summary(tree::NamedTuple)
     cases = _cases(tree)
     gens = cases.generation
-    times = cases.infection_time
+    times = cases.birth_time
     return (;
         size = length(cases.id),
         generations = maximum(gens) - minimum(gens) + 1,
@@ -105,15 +107,15 @@ The share of outbreaks that went extinct: that ended with no open case.
 
 # Arguments
 
-  - `trees`: a vector of `(; cases, contacts)` named tuples.
+  - `trees`: a vector of `(; individuals, children)` named tuples.
 
 # Examples
 
 ```jldoctest
 julia> using ReproductionNumber
 
-julia> tree(open) = (; cases = (; id = 1:2, parent = [0, 1], generation = [0, 1],
-           infection_time = [0.0, 5.0], open = [false, open]), contacts = (;));
+julia> tree(open) = (; individuals = (; id = 1:2, parent = [0, 1], generation = [0, 1],
+           birth_time = [0.0, 5.0], open = [false, open]), children = (;));
 
 julia> extinction_share([tree(false), tree(true), tree(false)])
 0.6666666666666666
@@ -142,7 +144,7 @@ the same way, as in
 # Arguments
 
   - `law`: the offspring law, any law with `mean` and `pdf`, or a
-    `(; cases, contacts)` tree; see [Laws](@ref laws).
+    `(; individuals, children)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -188,7 +190,7 @@ share of transmission, so
 # Arguments
 
   - `law`: the offspring law, any law with `mean` and `pdf`, or a
-    `(; cases, contacts)` tree; see [Laws](@ref laws).
+    `(; individuals, children)` tree; see [Laws](@ref laws).
 
 # Keyword Arguments
 
@@ -242,7 +244,7 @@ still growing the share is a lower bound.
 
 # Arguments
 
-  - `trees`: a `(; cases, contacts)` tree, or a vector of them.
+  - `trees`: a `(; individuals, children)` tree, or a vector of them.
 
 # Keyword Arguments
 
@@ -254,10 +256,10 @@ still growing the share is a lower bound.
 julia> using ReproductionNumber
 
 julia> cases = (; id = 1:6, parent = [0, 1, 1, 0, 0, 5],
-           generation = [0, 1, 1, 0, 0, 1], infection_time = [0.0, 3, 4, 1, 2, 6],
+           generation = [0, 1, 1, 0, 0, 1], birth_time = [0.0, 3, 4, 1, 2, 6],
            open = falses(6));
 
-julia> cluster_share((; cases, contacts = (;)); size = 1)
+julia> cluster_share((; individuals = cases, children = (;)); size = 1)
 0.6666666666666666
 ```
 """
@@ -288,8 +290,8 @@ function _closed_infectees(tree)
     return _infectees(cases)[.!cases.open]
 end
 
-# The cases of a tree as columns, from a vector of rows or a column table.
-_cases(tree) = _columns(tree.cases)
+# The individuals of a tree as columns, from a vector of rows or a column table.
+_cases(tree) = _columns(tree.individuals)
 _columns(cases) = cases
 function _columns(rows::AbstractVector{<:NamedTuple{K}}) where {K}
     return NamedTuple{K}(map(k -> getfield.(rows, k), K))

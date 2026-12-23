@@ -54,17 +54,17 @@ draw(
 
 ## Transmission trees
 
-A tree is a named tuple `(; cases, contacts)` of column tables, as from the ComposedDistributions branching composer.
-The summaries read the `cases` columns `id`, `parent`, `generation`, `infection_time` and `open`, where `open` marks cases whose contacts were cut off by a stopping rule.
+A tree is a named tuple `(; individuals, children)` of column tables, as from the ComposedDistributions branching composer.
+The summaries read the `individuals` columns `id`, `parent`, `generation`, `birth_time` and `open`, where each individual is a case and `open` marks cases whose children were cut off by a stopping rule.
 
 ```@example spread
 cases = (;
     id = 1:6, parent = [0, 1, 1, 2, 2, 3],
     generation = [0, 1, 1, 2, 2, 2],
-    infection_time = [0.0, 4.0, 5.0, 8.0, 9.0, 10.0],
+    birth_time = [0.0, 4.0, 5.0, 8.0, 9.0, 10.0],
     open = [false, false, false, true, true, true],
 )
-tree = (; cases, contacts = (;))
+tree = (; individuals = cases, children = (;))
 reproduction_number(Generations(), tree)
 ```
 

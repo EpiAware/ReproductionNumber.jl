@@ -2,22 +2,22 @@
     # Index case 1 infects 2 and 3; 2 infects 4 and 5; 3 infects 6. The
     # stopping rule cut off generation 2, so its cases are open.
     stopped = (;
-        cases = (;
+        individuals = (;
             id = 1:6, parent = [0, 1, 1, 2, 2, 3],
             generation = [0, 1, 1, 2, 2, 2],
-            infection_time = [0.0, 4.0, 5.0, 8.0, 9.0, 10.0],
+            birth_time = [0.0, 4.0, 5.0, 8.0, 9.0, 10.0],
             open = [false, false, false, true, true, true],
         ),
-        contacts = (;),
+        children = (;),
     )
     # A chain that ended on its own: 1 infects 2 and 3, and neither infects
     # anyone.
     ended = (;
-        cases = (;
+        individuals = (;
             id = 1:3, parent = [0, 1, 1], generation = [0, 1, 1],
-            infection_time = [0.0, 4.0, 6.5], open = [false, false, false],
+            birth_time = [0.0, 4.0, 6.5], open = [false, false, false],
         ),
-        contacts = (;),
+        children = (;),
     )
 end
 
@@ -38,7 +38,9 @@ end
     @test extinction_share([stopped, ended, ended, stopped]) == 0.5
     # An open last generation decides extinction.
     open_last = [false, true, true]
-    opened = (; ended..., cases = (; ended.cases..., open = open_last))
+    opened = (;
+        ended..., individuals = (; ended.individuals..., open = open_last),
+    )
     @test !chain_summary(opened).extinct
 end
 
@@ -51,12 +53,12 @@ end
     @test case_share(stopped; top = 2 / 5) ≈ 1 / 3
     @test case_share(stopped; top = 3 / 5) ≈ 0.5
     # Clusters of sizes 3, 1 and 2, rooted at cases 1, 4 and 5.
-    cases = (;
+    individuals = (;
         id = 1:6, parent = [0, 1, 1, 0, 0, 5],
         generation = [0, 1, 1, 0, 0, 1],
-        infection_time = [0.0, 3, 4, 1, 2, 6], open = falses(6),
+        birth_time = [0.0, 3, 4, 1, 2, 6], open = falses(6),
     )
-    tree = (; cases, contacts = (;))
+    tree = (; individuals, children = (;))
     shares = ((0, 1, ==), (1, 2 / 3, ≈), (2, 1 / 3, ≈), (3, 0, ==))
     for (n, share, same) in shares
         @test same(cluster_share(tree; size = n), share)
@@ -118,11 +120,11 @@ end
 
 @testitem "Shares with no transmission are an error" begin
     using Distributions: Poisson
-    cases = (;
+    individuals = (;
         id = 1:3, parent = [0, 0, 0], generation = [0, 0, 0],
-        infection_time = [0.0, 1.0, 2.0], open = falses(3),
+        birth_time = [0.0, 1.0, 2.0], open = falses(3),
     )
-    tree = (; cases, contacts = (;))
+    tree = (; individuals, children = (;))
     msgs = ("infect no one", "the offspring law has mean 0")
     for (x, msg, top) in ((tree, msgs[1], 0.2), (Poisson(0.0), msgs[2], 0.5))
         @test_throws msg transmission_share(x; top)
