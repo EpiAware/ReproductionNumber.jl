@@ -229,11 +229,11 @@ function _incidence_scenarios(with_reference)
     end
     # Imports on each of five days, in their logs, with the day-0 GT mass.
     imports = function (θ)
-        m = Incidence(Gamma(2.5, 2.0); max_delay = 20)
+        m = Incidence(Gamma(2.5, 2.0); max_delay = 30)
         add = [exp.(log(5.0) .+ θ); zeros(5)]
         return sum(
             reproduction_number(
-                m, fill(1.1, 10); history = fill(10.0, 21), add = add
+                m, fill(1.1, 10); history = fill(10.0, 31), add = add
             )
         )
     end
