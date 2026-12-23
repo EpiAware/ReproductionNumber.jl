@@ -24,7 +24,7 @@ using ReproductionNumber: Case, Generations, GrowthRate, Implied, Incidence,
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences, EpiAwareADTools
 using Distributions: Distributions, Beta, Gamma, LogNormal, NegativeBinomial,
-    logpdf, mean, truncated
+    Uniform, logpdf, mean, truncated
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -113,18 +113,48 @@ function _growth_rate_scenarios(with_reference)
         x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
         return growth_rate(GrowthRate(Gamma(exp(x[2]), exp(x[3]))), exp(x[1]))
     end
+    # The same below R = 1, where the root is bracketed within the domain of
+    # the mgf.
+    inverse_below = function (θ)
+        x = [log(0.8), GROWTH0[2], GROWTH0[3]] .+ θ
+        return growth_rate(GrowthRate(Gamma(exp(x[2]), exp(x[3]))), exp(x[1]))
+    end
     inverse_discretised = function (θ)
         x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
         m = GrowthRate(Gamma(exp(x[2]), exp(x[3])); max_delay = 30)
         return growth_rate(m, exp(x[1]))
     end
+    # The same Gamma GT in seconds, converted back to a rate per day: the
+    # derivative may not depend on the time unit.
+    inverse_seconds = function (θ)
+        x = [log(1.5), GROWTH0[2], GROWTH0[3]] .+ θ
+        gt = Gamma(exp(x[2]), 86400.0 * exp(x[3]))
+        return 86400.0 * growth_rate(GrowthRate(gt), exp(x[1]))
+    end
+    # R at a growth rate of zero, where a Uniform's mgf formula is 0 / 0.
+    uniform_at_zero = function (θ)
+        gt = Uniform(exp(θ[2]), exp(θ[2]) + exp(θ[3]))
+        return reproduction_number(GrowthRate(gt), θ[1])
+    end
     return [
+        _scenario(
+            inverse_seconds, zeros(3), "GrowthRate: growth_rate in seconds",
+            with_reference
+        ),
+        _scenario(
+            uniform_at_zero, [0.0, 0.0, log(2.0)],
+            "GrowthRate: Uniform GT at r = 0", with_reference
+        ),
         _scenario(
             closed, [0.1, log(2.5), log(2.0)], "GrowthRate: closed form",
             with_reference
         ),
         _scenario(
             inverse, zeros(3), "GrowthRate: growth_rate closed form",
+            with_reference
+        ),
+        _scenario(
+            inverse_below, zeros(3), "GrowthRate: growth_rate below R = 1",
             with_reference
         ),
         _scenario(
@@ -264,6 +294,7 @@ const CASE_INCIDENCE = [1.0, 0, 1, 2, 0, 1, 2, 1, 1, 1]
 const CASE0 = [log(2.5), log(2.0)]
 const CASE_COUPLED_INCIDENCE = [10.0 12 9 7 5 3; 4 6 8 9 6 2]
 const CASE_COUPLING = [0.9 0.1; 0.5 0.5]
+const CASE_MASSES = [0.6, 0.4]
 
 # Case R in the GT parameters, as offsets from `CASE0` so the scenario is
 # evaluated at zero, where compiled ReverseDiff tapes are recorded. The
@@ -300,9 +331,23 @@ function _case_scenarios(with_reference)
         R = reproduction_number(m, incidence; history = fill(5.0, 2, 2))
         return sum((1:12) .* vec(R))
     end
+    # Only the coupling fitted, with the incidence and masses held in
+    # constant arrays, as a fit with a fixed generation time has them.
+    coupling_only = function (θ)
+        K = CASE_COUPLING .* exp.(reshape(θ, 2, 2))
+        m = Case(CASE_MASSES; coupling = K)
+        R = reproduction_number(
+            m, CASE_COUPLED_INCIDENCE; history = fill(5.0, 2, 2)
+        )
+        return sum((1:12) .* vec(R))
+    end
     return [
         _scenario(case, zeros(2), "Case: GT", with_reference),
         _scenario(coupled, zeros(16), "Case: coupling", with_reference),
+        _scenario(
+            coupling_only, zeros(4), "Case: coupling only, constant masses",
+            with_reference
+        ),
         _scenario(
             default_length, zeros(2), "Case: default max_delay", with_reference
         ),
@@ -483,9 +528,20 @@ function _end_of_outbreak_scenarios(with_reference)
         law = NegativeBinomial(k, k / (k + R))
         return end_of_outbreak(law, Gamma(a, b), EOO_ONSETS; at = 14.0)
     end
+    # Several times `at`, built here, with the onsets held in a constant.
+    eoo_times = function (θ)
+        R, k, a, b = exp.(EOO0 .+ θ)
+        law = NegativeBinomial(k, k / (k + R))
+        at = [12.0, 14.0, 20.0] .* exp(θ[1])
+        return sum(end_of_outbreak(law, Gamma(a, b), EOO_ONSETS; at = at))
+    end
     return [
         _scenario(
             eoo, zeros(4), "end_of_outbreak: NegBin and Gamma GT",
+            with_reference
+        ),
+        _scenario(
+            eoo_times, zeros(4), "end_of_outbreak: several times",
             with_reference
         ),
     ]
