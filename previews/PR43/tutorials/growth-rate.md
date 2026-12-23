@@ -48,7 +48,7 @@ growth_rate(GrowthRate(gt), 1.5)
 ```
 
 ```ansi
-0.08803951126233685
+0.08803951126233683
 ```
 
 A longer generation time gives a larger R at the same growth rate.
