@@ -28,18 +28,29 @@ function ReproductionNumber.NextGeneration(m::PiecewiseCTMC)
     )
     S = float.(subgenerator(m.chain))
     T = promote_type(eltype(S), float(eltype(c)), float(eltype(m.breaks)))
-    at = Matrix{T}(I, size(S))
-    M = zeros(T, size(S))
+    n = size(S, 1)
+    at = Matrix{T}(I, n, n)
+    M = zeros(T, n, n)
     lower = zero(T)
     for k in eachindex(m.breaks)
-        width = m.breaks[k] - lower
-        E = matrix_exp(S .* (c[k] * width))
-        M += iszero(c[k]) ? at .* width : at * ((c[k] .* S) \ (E - I))
+        E, integral = _exp_and_integral(S .* c[k], m.breaks[k] - lower)
+        M += at * integral
         at = at * E
         lower = m.breaks[k]
     end
     M -= at * inv(last(c) .* S)
     return NextGeneration(permutedims(inv(M)))
+end
+
+# exp(A w) and its integral over [0, w], from the blocks of the exponential
+# of [A w  I w; 0 0]. This holds as A goes to zero, where A \ (exp(A w) - I)
+# loses its digits.
+function _exp_and_integral(A, width)
+    n = size(A, 1)
+    Z = zero(A)
+    block = [A .* width Matrix{eltype(A)}(I, n, n) .* width; Z Z]
+    E = matrix_exp(block)
+    return E[1:n, 1:n], E[1:n, (n + 1):(2n)]
 end
 
 end

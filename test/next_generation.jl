@@ -70,7 +70,7 @@ end
 
 @testitem "NextGeneration from a piecewise chain" begin
     using ReproductionNumber: NextGeneration
-    using LoweredDistributions, QuadGK
+    using LoweredDistributions, QuadGK, ForwardDiff
     using LoweredDistributions: ctmc, transition_probability
     chain = ctmc(:e => (:i => 0.5,), :i => (:r => 0.5,))
     F = [0.0 1.0; 0.0 0.0]
@@ -90,6 +90,15 @@ end
     same = PiecewiseCTMC(chain, [1.0, 2.5], [1.0, 1.0, 1.0])
     @test reproduction_number(NextGeneration(same), F) ≈
         reproduction_number(NextGeneration(chain), F)
+    # A multiplier at or near zero keeps its digits and its derivative.
+    paused(c) = PiecewiseCTMC(chain, [1.0, 2.0], [1.0, c, 1.0])
+    R(c) = reproduction_number(NextGeneration(paused(c)), F)
+    exact(c) = infectious(paused(c), [1.0, 2.0])
+    @test R(0.0) ≈ exact(0.0) rtol = 1.0e-12
+    @test R(1.0e-12) ≈ exact(1.0e-12) rtol = 1.0e-12
+    @test R(1.0e-12) < R(0.0)
+    slope = ForwardDiff.derivative(exact, 0.0)
+    @test ForwardDiff.derivative(R, 0.0) ≈ slope rtol = 1.0e-6
     stuck = PiecewiseCTMC(chain, [1.0], [1.0, 0.0])
     @test_throws "stay infected for ever" NextGeneration(stuck)
 end
