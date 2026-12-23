@@ -134,6 +134,17 @@ end
     @test 0.2 < share < 1
 end
 
+@testitem "Shares of a tree with no transmission are an error" begin
+    cases = (;
+        id = 1:3, parent = [0, 0, 0], generation = [0, 0, 0],
+        infection_time = [0.0, 1.0, 2.0], open = falses(3),
+    )
+    tree = (; cases, contacts = (;))
+    msg = "infect no one"
+    @test_throws msg transmission_share(tree; top = 0.2)
+    @test_throws msg case_share(tree; top = 0.2)
+end
+
 @testitem "Shares of a law with gaps in its support" begin
     using Distributions
     # A tenth of cases infect 10 people and the rest infect no one, so the
