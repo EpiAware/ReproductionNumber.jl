@@ -172,7 +172,9 @@ end
 
 function transmission_share(tree::NamedTuple; top::Real)
     _check_top(top)
-    return _ranked_share(_closed_infectees(tree), top)
+    Z = _closed_infectees(tree)
+    _check_tree_transmission(Z)
+    return _ranked_share(Z, top)
 end
 
 @doc raw"""
@@ -218,6 +220,7 @@ end
 function case_share(tree::NamedTuple; top::Real)
     _check_top(top)
     Z = sort(_closed_infectees(tree); rev = true)
+    _check_tree_transmission(Z)
     target = top * sum(Z)
     acc = zero(target)
     for (i, z) in enumerate(Z)
@@ -234,6 +237,8 @@ A cluster is a transmission chain: an index case, whose parent is not a
 case in the tree, and all the cases descended from it.
 One tree can hold several clusters, and a vector of trees pools the
 clusters of all of them.
+A cluster with open cases counts at its size so far, so for an outbreak
+still growing the share is a lower bound.
 
 # Arguments
 
@@ -310,6 +315,17 @@ end
 function _check_transmission(R)
     R > 0 || throw(
         ArgumentError("the offspring law has mean 0, so no transmission")
+    )
+    return nothing
+end
+
+# As for a law with mean 0, a tree whose closed cases infect no one has no
+# transmission to share out.
+function _check_tree_transmission(Z)
+    sum(Z) > 0 || throw(
+        ArgumentError(
+            "the closed cases of the tree infect no one, so no transmission"
+        )
     )
     return nothing
 end

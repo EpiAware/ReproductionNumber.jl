@@ -155,8 +155,13 @@ function _incidence_history(r, Rt, history, seed)
         ArgumentError("give the incidence `history` or a `seed`, not both")
     )
     (; rate) = CR.growth(r, _first_gain(Rt))
-    return CR.exponential_history(seed, rate, CR._nlags(r.kernel))
+    I0 = _per_stratum(seed, Rt)
+    return CR.exponential_history(I0, rate, CR._nlags(r.kernel))
 end
+
+# One seed for several strata seeds each of them.
+_per_stratum(seed::Real, Rt::AbstractMatrix) = fill(seed, size(Rt, 1))
+_per_stratum(seed, Rt) = seed
 
 _first_gain(Rt::AbstractVector) = first(Rt)
 _first_gain(Rt::AbstractMatrix) = CR.PerStratum(Rt[:, 1])

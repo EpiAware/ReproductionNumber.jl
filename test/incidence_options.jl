@@ -82,3 +82,13 @@ end
         Recurrence(gt); population = 10.0
     )
 end
+
+@testitem "One seed seeds every stratum" begin
+    using ReproductionNumber: Incidence
+    Rt = fill(1.5, 2, 3)
+    for kw in ((;), (; coupling = [0.9 0.1; 0.1 0.9]))
+        m = Incidence([0.2, 0.5, 0.3]; kw...)
+        @test reproduction_number(m, Rt; seed = 10.0) ==
+            reproduction_number(m, Rt; seed = [10.0, 10.0])
+    end
+end
