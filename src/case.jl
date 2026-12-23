@@ -117,14 +117,17 @@ function _backward(r::Recurrence)
     isempty(r.modifiers) || throw(
         ArgumentError("`Case` reads incidence, so it takes no modifiers")
     )
-    return Recurrence(_backward_kernel(r.kernel), _transposed(r.coupling), ())
+    _check_backward_kernel(r.kernel)
+    # The kernel keeps its same-day weight.
+    return Recurrence(r.kernel; coupling = _transposed(r.coupling))
 end
 
-_backward_kernel(k::AbstractVector{<:Number}) = k
-function _backward_kernel(k::CR._SameDay)
-    return CR._SameDay(_backward_kernel(k.kernel), k.weight)
-end
-function _backward_kernel(k)
+# One kernel shared by all strata and constant over time. A same-day weight
+# wraps the kernel in a type ComposableRecurrences keeps internal; only this
+# check reads it.
+_check_backward_kernel(::AbstractVector{<:Number}) = nothing
+_check_backward_kernel(k::CR._SameDay) = _check_backward_kernel(k.kernel)
+function _check_backward_kernel(k)
     throw(
         ArgumentError(
             "`Case` needs one kernel shared by all strata and constant over " *

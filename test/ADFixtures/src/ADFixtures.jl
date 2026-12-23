@@ -227,10 +227,21 @@ function _incidence_scenarios(with_reference)
         m = Incidence([0.2, 0.5, 0.3])
         return sum(reproduction_number(m, x; seed = exp(log(10.0) + θ[11])))
     end
+    # Imports on each of five days, in their logs, with the day-0 GT mass.
+    imports = function (θ)
+        m = Incidence(Gamma(2.5, 2.0); max_delay = 30)
+        add = [exp.(log(5.0) .+ θ); zeros(5)]
+        return sum(
+            reproduction_number(
+                m, fill(1.1, 10); history = fill(10.0, 31), add = add
+            )
+        )
+    end
     return [
         _scenario(
             incidence, zeros(12), "Incidence: Rt and GT", with_reference
         ),
+        _scenario(imports, zeros(5), "Incidence: imports", with_reference),
         _scenario(
             duck, zeros(12), "Incidence: duck-typed GT", with_reference
         ),
