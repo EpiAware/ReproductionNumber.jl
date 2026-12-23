@@ -54,6 +54,8 @@ end
 function ReproductionNumber._record_plain(
         leaf::Union{TrackedReal, TrackedArray}, f::F, args...
     ) where {F}
+    # Worked out once here for its shape, which the tape does not keep, and
+    # again by the node as it is recorded; a replay works it out once.
     plain = nondifferentiable(f)(args...)
     return _from_tracked(plain, track_rrule(_Plain(f, args), leaf))
 end

@@ -83,8 +83,11 @@ end
         @test ReproductionNumber._gt_lags(gt, max_delay, 1.0e-3) ==
             Int(max_delay) + 1
     end
-    @test reproduction_number(Incidence(gt; max_delay = 30), Rt; history) ≈
-        reproduction_number(Incidence(gt), Rt; history) rtol = 1.0e-2
+    @test reproduction_number(Incidence(gt; max_delay = 30), Rt; history) ==
+        reproduction_number(
+        Incidence(ComposableRecurrences.Recurrence(gt; lags = 31)), Rt;
+        history
+    )
     # An infinite one is an error, as the number of days must be finite.
     @test_throws "must be a finite number" Incidence(gt; max_delay = Inf)
     # A fractional one is rounded up to a whole day.
