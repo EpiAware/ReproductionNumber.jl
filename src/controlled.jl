@@ -53,10 +53,42 @@ function controlled(law, p::Real)
 end
 
 # A law for `p` is mixed over, unless it holds all its mass at one value.
+# A discrete law is summed over its support; a continuous one is integrated
+# by ConvolvedDistributions, and its total probability checked.
 function controlled(law, p)
     _check_offspring_law(law; unary = (mean,))
     _check_law(p, "law for `p`"; unary = (minimum, maximum))
     lo, hi = minimum(p), maximum(p)
+    0 <= lo && hi <= 1 || throw(
+        ArgumentError(
+            "`p` is a probability, so its law needs to lie on [0, 1], got " *
+                "[$(lo), $(hi)]"
+        )
+    )
     lo == hi && return controlled(law, lo)
+    p isa DiscreteUnivariateDistribution && return MixtureModel(
+        [compound(law, Bernoulli(q)) for q in support(p)], probs(p)
+    )
+    _check_mass(law, p)
     return mixed(q -> compound(law, Bernoulli(q)), p)
+end
+
+# The mixed law's total probability, its PGF at one, on plain values.
+function _check_mass(law, p)
+    total = nondifferentiable(
+        () -> pgf(
+            mixed(
+                q -> compound(_plain_gt(law), Bernoulli(q)), _plain_gt(p)
+            ),
+            1.0
+        )
+    )()
+    abs(total - 1) <= 1.0e-6 || throw(
+        ArgumentError(
+            "the controlled law holds a total probability of $(total), not " *
+                "one: the integral over the law for `p` is not accurate " *
+                "enough for this law"
+        )
+    )
+    return nothing
 end
