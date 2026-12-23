@@ -75,3 +75,27 @@ end
         NegativeBinomial(k, k / (k + R * p)); generations = 200
     )
 end
+
+@testitem "controlled keeps all its probability" begin
+    using Distributions, ConvolvedDistributions
+    law = Poisson(2.0)
+    # A two-point law: half the cases isolated early, half late.
+    two = controlled(law, DiscreteNonParametric([0.2, 0.8], [0.5, 0.5]))
+    @test mean(two) ≈ 1.0
+    @test sum(pdf(two, k) for k in 0:60) ≈ 1
+    @test pdf(two, 1) ≈ (
+        pdf(controlled(law, 0.2), 1) +
+            pdf(controlled(law, 0.8), 1)
+    ) / 2
+    # Laws with a rough end, which the mixture once lost mass at.
+    for p in (Beta(0.1, 0.1), Beta(0.3, 0.3), Beta(4.0, 0.45))
+        @test mean(controlled(law, p)) ≈ 2 * mean(p) rtol = 1.0e-6
+    end
+end
+
+@testitem "controlled refuses a law for p beyond [0, 1]" begin
+    using Distributions
+    @test_throws "needs to lie on [0, 1]" controlled(
+        Poisson(2.0), Uniform(0.5, 1.5)
+    )
+end
