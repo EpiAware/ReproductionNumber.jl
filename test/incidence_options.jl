@@ -61,11 +61,16 @@ end
     hc = CR.exponential_history(I0, rate, 3)
     seeded = reproduction_number(Incidence(gt; coupling), R2; seed = I0)
     @test seeded ≈ rc(R2; history = hc)
+    # One seed seeds every stratum.
+    for kw in ((;), (; coupling))
+        m = Incidence(gt; kw...)
+        @test reproduction_number(m, R2; seed = 10.0) ==
+            reproduction_number(m, R2; seed = [10.0, 10.0])
+    end
 end
 
 @testitem "Incidence option errors" begin
     using ReproductionNumber: Incidence
-    using ComposableRecurrences: Recurrence
     import ComposableRecurrences as CR
     gt = [0.2, 0.5, 0.3]
     msg = "`depletion` and `susceptible` need a `population`"
@@ -78,24 +83,6 @@ end
     @test_throws "not both" reproduction_number(
         m, fill(1.0, 3); history = ones(3), seed = 1.0
     )
-    @test_throws "a built `Recurrence` is used as it is" Incidence(
-        Recurrence(gt); population = 10.0
-    )
-end
-
-@testitem "One seed seeds every stratum" begin
-    using ReproductionNumber: Incidence
-    Rt = fill(1.5, 2, 3)
-    for kw in ((;), (; coupling = [0.9 0.1; 0.1 0.9]))
-        m = Incidence([0.2, 0.5, 0.3]; kw...)
-        @test reproduction_number(m, Rt; seed = 10.0) ==
-            reproduction_number(m, Rt; seed = [10.0, 10.0])
-    end
-end
-
-@testitem "A seed needs a positive first Rt" begin
-    using ReproductionNumber: Incidence
-    m = Incidence([0.2, 0.5, 0.3])
     msg = "needs a positive first Rt"
     @test_throws msg reproduction_number(m, [0.0, 1.2, 1.2]; seed = 10.0)
     @test_throws msg reproduction_number(

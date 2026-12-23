@@ -21,7 +21,9 @@
     end
 end
 
-@testitem "Offspring summaries take a duck-typed law" setup = [DuckLaws] begin
+@testitem "Offspring summaries and controlled take a duck-typed law" setup = [
+    DuckLaws,
+] begin
     using ReproductionNumber: Offspring
     law = NegativeBinomial(0.5, 0.2)
     duck = DuckLaw(law)
@@ -35,43 +37,32 @@ end
         @test transmission_share(duck; top) ≈ transmission_share(law; top)
         @test case_share(duck; top) ≈ case_share(law; top)
     end
-end
-
-@testitem "controlled takes duck-typed laws" setup = [DuckLaws] begin
-    using ReproductionNumber: Offspring
-    law = NegativeBinomial(0.5, 0.2)
-    duck = DuckLaw(law)
     @test reproduction_number(Offspring(), controlled(duck, 0.3)) ≈
         0.3 * mean(law)
-    @test mean(controlled(duck, Beta(2.0, 4.0))) ≈ mean(law) / 3
     # The law for p need not be a Distributions type either.
-    @test mean(controlled(duck, DuckLaw(Beta(2.0, 4.0)))) ≈ mean(law) / 3
+    for plaw in (Beta(2.0, 4.0), DuckLaw(Beta(2.0, 4.0)))
+        @test mean(controlled(duck, plaw)) ≈ mean(law) / 3
+    end
     # A law for p with all its mass at one value is the fixed-p law.
     @test mean(controlled(duck, Dirac(0.3))) ≈ 0.3 * mean(law)
 end
 
-@testitem "GT methods take a duck-typed law" setup = [DuckLaws] begin
-    using ReproductionNumber: GrowthRate, Incidence, Instantaneous, Case
+@testitem "GT methods take a duck-typed law" setup = [
+    DuckLaws, SameGTMethods,
+] begin
     using CensoredDistributions
     gt = Gamma(2.5, 2.0)
     duck = DuckLaw(gt)
-    # The closed form, through the law's `mgf`.
-    @test reproduction_number(GrowthRate(duck), 0.1) ≈
-        reproduction_number(GrowthRate(gt), 0.1)
-    # The discretised GT, through its `delay_masses`, `cdf` and `maximum`.
+    # The closed form goes through the law's `mgf`, and the discretised GT
+    # through its `delay_masses`, `cdf` and `maximum`.
+    test_same_gt_methods(duck, gt; Rt = fill(1.2, 10), history = fill(10.0, 22))
     @test reproduction_number(GrowthRate(duck; max_delay = 30), 0.1) ≈
         reproduction_number(GrowthRate(gt; max_delay = 30), 0.1)
-    Rt = fill(1.2, 10)
-    history = fill(10.0, 22)
-    y = reproduction_number(Incidence(gt), Rt; history)
-    @test reproduction_number(Incidence(duck), Rt; history) ≈ y
-    @test mean.(reproduction_number(Instantaneous(duck), y; history)) ≈
-        mean.(reproduction_number(Instantaneous(gt), y; history))
-    @test reproduction_number(Case(duck), y; history) ≈
-        reproduction_number(Case(gt), y; history)
 end
 
-@testitem "A number or an array is not a law" begin
+@testitem "A non-law is refused with the methods it needs" setup = [
+    DuckLaws,
+] begin
     using ReproductionNumber: GrowthRate, Incidence, Offspring
     for bad in (2.0, 3, [0.2, 0.5, 0.3], nothing, "law")
         @test_throws ArgumentError reproduction_number(Offspring(), bad)
@@ -82,12 +73,7 @@ end
     end
     @test_throws ArgumentError GrowthRate(2.0)
     @test_throws ArgumentError Incidence(2.0)
-end
-
-@testitem "Errors name the law and the methods it needs" setup = [
-    DuckLaws,
-] begin
-    using ReproductionNumber: Offspring
+    # The errors name the law and the methods it needs.
     msg = "must be a law with `mean` and `minimum`, got a value of type Float64"
     @test_throws msg reproduction_number(Offspring(), 2.0)
     # An array of numbers is not an array of laws.
