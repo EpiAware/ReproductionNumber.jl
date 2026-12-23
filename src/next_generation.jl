@@ -193,8 +193,7 @@ _eigenvalue(F, B, x, y) = dot(y, F * x) / dot(y, B * x)
 # B x = w, the eigenvector of K = F B⁻¹ with entries summing to one, and the
 # left vector y of K with y'w = 1. The largest real part picks the spectral
 # radius of a non-negative K, also when others tie with it in modulus.
-# One eigendecomposition gives both vectors: the rows of the inverse of the
-# right eigenvectors are the left ones.
+# One eigendecomposition gives λ and w, and one linear solve the left vector.
 function _eigen_pair(F, B)
     K = F / B
     _check_signs(K, B)
@@ -207,11 +206,12 @@ function _eigen_pair(F, B)
     gap = isempty(others) ? λ : λ - maximum(others)
     w = real.(eK.vectors[:, i])
     w = w ./ sum(w)
-    # A repeated dominant eigenvalue may have no full set of eigenvectors to
-    # invert, and its left vector may be orthogonal to w; any y with y'w = 1
-    # then gives λ = y'Fx / y'Bx, since F x = λ B x.
+    # For a simple λ the left vector with y'w = 1 solves
+    # (K' - λI + w w') y = w, whatever the other eigenvalues. A repeated
+    # dominant eigenvalue may have a left vector orthogonal to w; any y with
+    # y'w = 1 then gives λ = y'Fx / y'Bx, since F x = λ B x.
     simple = gap > sqrt(eps(float(λ + 1))) * max(λ, one(λ))
-    y = simple ? real.(inv(eK.vectors)[i, :]) : w
+    y = simple ? (permutedims(K) - λ * I + w * permutedims(w)) \ w : w
     y = y ./ dot(y, w)
     return B \ w, λ, y, gap
 end
