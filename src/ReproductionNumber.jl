@@ -20,8 +20,8 @@ using ComposableRecurrences: ComposableRecurrences, Recurrence
 using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
 using Distributions: Distributions, Bernoulli, DiscreteUnivariateDistribution,
     Gamma, MixtureModel, cdf, mean, mgf, params, pdf, probs, support
-using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution,
-    safe_partype
+using EpiAwareADTools: cdf_ad_safe, has_own_method, nondifferentiable,
+    primal_distribution, safe_partype
 using ForwardDiff: derivative
 using LinearAlgebra: I, UniformScaling, dot, eigen, eigvals
 using PrecompileTools: @compile_workload, @setup_workload

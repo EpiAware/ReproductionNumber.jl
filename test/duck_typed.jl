@@ -90,7 +90,8 @@ end
 end
 
 @testitem "A law may declare its methods on an abstract supertype" begin
-    using ReproductionNumber: Offspring, _has_law_method
+    using ReproductionNumber: Offspring
+    using EpiAwareADTools: has_own_method
     using Distributions: mean
     import Distributions
     abstract type AbstractLaw end
@@ -99,18 +100,18 @@ end
     Distributions.minimum(::AbstractLaw) = 0
     Base.eltype(::Type{<:AbstractLaw}) = Int
     @test reproduction_number(Offspring(), SubLaw()) == 2.0
-    @test _has_law_method(mean, Tuple{SubLaw})
+    @test has_own_method(mean, Tuple{SubLaw})
     # A method that takes anything is not a method for the law, whether its
     # argument is untyped or a bare type variable.
     catch_all(x) = x
     any_type(x::T) where {T} = x
-    @test !_has_law_method(catch_all, Tuple{SubLaw})
-    @test !_has_law_method(any_type, Tuple{SubLaw})
+    @test !has_own_method(catch_all, Tuple{SubLaw})
+    @test !has_own_method(any_type, Tuple{SubLaw})
     # A method defined after the first check is seen.
     later(::Int) = 1
-    @test !_has_law_method(later, Tuple{SubLaw})
+    @test !has_own_method(later, Tuple{SubLaw})
     @eval later(::AbstractLaw) = 1
-    @test Base.invokelatest(_has_law_method, later, Tuple{SubLaw})
+    @test Base.invokelatest(has_own_method, later, Tuple{SubLaw})
 end
 
 @testitem "The law check costs nothing on repeat calls" begin
