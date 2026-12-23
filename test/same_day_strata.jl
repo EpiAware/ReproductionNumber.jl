@@ -1,6 +1,7 @@
 # Same-day transmission with strata that mix, and with depletion, against
 # small hand-written recursions. Each is first checked against strata that
-# do not mix or a population too large to deplete.
+# do not mix or a population too large to deplete. The tolerance is 1e-6,
+# as the same-day step solves each day to about 1e-8.
 
 @testsnippet SameDayHand begin
     using ComposableRecurrences, CensoredDistributions, Distributions
@@ -69,16 +70,16 @@ end
     # Strata that do not mix: the hand recursion is the supported case.
     m = Incidence(gt; lagged...)
     pointwise = reproduction_number(m, R; history = H)
-    @test pointwise ≈ mixing(R, Matrix(1.0I, 2, 2), H) rtol = 1.0e-12
+    @test pointwise ≈ mixing(R, Matrix(1.0I, 2, 2), H) rtol = 1.0e-6
     C = [0.8 0.2; 0.3 0.7]
     expected = mixing(R, C, H)
     mixed = Incidence(gt; lagged..., coupling = C)
-    @test reproduction_number(mixed, R; history = H) ≈ expected rtol = 1.0e-12
+    @test reproduction_number(mixed, R; history = H) ≈ expected rtol = 1.0e-6
     # Seeded at the growth rate of a constant R, the run stays on it: each
     # day is the last times one factor, the same in every stratum.
     y = reproduction_number(mixed, fill(1.3, 2, 12); seed = 1.0)
     ratios = y[:, 2:end] ./ y[:, 1:(end - 1)]
-    @test all(≈(ratios[1, 1]; rtol = 1.0e-10), ratios)
+    @test all(≈(ratios[1, 1]; rtol = 1.0e-6), ratios)
     @test ratios[1, 1] > 1
 end
 
@@ -89,11 +90,11 @@ end
     # A population too large to deplete gives the supported case.
     m = Incidence(gt; lagged...)
     plain = reproduction_number(m, R; history = H)
-    @test plain ≈ depleted(R, 1.0e15, H) rtol = 1.0e-9
+    @test plain ≈ depleted(R, 1.0e15, H) rtol = 1.0e-6
     expected = depleted(R, 2000.0, H)
     @test all(expected .< plain)
     pool = Incidence(gt; lagged..., population = 2000.0)
-    @test reproduction_number(pool, R; history = H) ≈ expected rtol = 1.0e-9
+    @test reproduction_number(pool, R; history = H) ≈ expected rtol = 1.0e-6
 end
 
 @testitem "Same day with mixing strata: Instantaneous and Case" setup = [
@@ -112,7 +113,7 @@ end
             w[s + 1] * I_[i, t + s] / Λ[i, t + s] for s in 0:(T - t)
         ) for i in 1:2, t in 1:T
     ]
-    @test case ≈ hand rtol = 1.0e-12
+    @test case ≈ hand rtol = 1.0e-6
     C = [0.8 0.2; 0.3 0.7]
     # With mixing, each case's infectors are spread over the strata by C.
     Λmix = pressure(C, I_, H)
@@ -124,11 +125,11 @@ end
     ]
     mixed = Case(gt; lagged..., coupling = C)
     @test reproduction_number(mixed, I_; history = H) ≈ expected_case rtol =
-        1.0e-12
+        1.0e-6
     # Instantaneous over one day: the Gamma(1, 5) prior updated by the day's
     # cases and its pressure, the day's own cases included.
     post = reproduction_number(
         Instantaneous(gt; lagged..., coupling = C), I_; history = H
     )
-    @test mean.(post) ≈ (1 .+ I_) ./ (0.2 .+ Λmix) rtol = 1.0e-12
+    @test mean.(post) ≈ (1 .+ I_) ./ (0.2 .+ Λmix) rtol = 1.0e-6
 end

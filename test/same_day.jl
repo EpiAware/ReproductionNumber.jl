@@ -13,14 +13,14 @@
     )
     @test mean(R[end]) ≈ 1 rtol = 1.0e-6
     @test reproduction_number(Case(gt; cutoff), flat; history = flat)[1:10] ≈
-        ones(10) rtol = 1.0e-8
+        ones(10) rtol = 1.0e-6
     # R = 1 keeps incidence flat, and grows at rate 0.
     y = reproduction_number(
         Incidence(gt; cutoff), ones(100); history = fill(100.0, 30)
     )
     @test y[end] ≈ 100 rtol = 1.0e-6
     r = growth_rate(GrowthRate(gt; max_delay = 40, cutoff), 1.0)
-    @test r ≈ 0 atol = 1.0e-8
+    @test r ≈ 0 atol = 1.0e-6
     # The discretised GT agrees with the closed form to the discretisation,
     # where dropping day 0 made R 1.8% higher.
     slow = Gamma(2.5, 2.0)
