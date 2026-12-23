@@ -22,7 +22,7 @@ using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
     Instantaneous, NextGeneration, Offspring, ReproductionMethod,
     next_generation_eigen
 using CensoredDistributions: CensoredDistributions
-import ComposableRecurrences, EpiAwareADTools
+import ComposableRecurrences, ConvolvedDistributions, EpiAwareADTools
 using Distributions: Distributions, Beta, Gamma, LogNormal, NegativeBinomial,
     Uniform, logpdf, mean, truncated
 
@@ -444,26 +444,6 @@ function _next_generation_scenarios(with_reference)
     ]
 end
 
-# Log R and log k of the extinction scenario.
-const EXTINCTION0 = log.([2.0, 0.5])
-
-# Extinction probability of a negative binomial offspring law, in log R and
-# log k as offsets from `EXTINCTION0`, so the scenario is evaluated at zero,
-# where compiled ReverseDiff tapes are recorded.
-function _extinction_scenarios(with_reference)
-    extinction = function (θ)
-        R, k = exp.(EXTINCTION0 .+ θ)
-        law = NegativeBinomial(k, k / (k + R))
-        return extinction_probability(law; generations = 30)
-    end
-    return [
-        _scenario(
-            extinction, zeros(2), "extinction: NegBin (log R, log k)",
-            with_reference
-        ),
-    ]
-end
-
 # Log R, log k and the logit survival probability of the control scenario.
 const CONTROL0 = [log(2.0), log(0.5), log(0.3 / 0.7)]
 
@@ -486,7 +466,9 @@ function _controlled_scenarios(with_reference)
     shared = function (θ)
         a, b = exp.(CONTROL_BETA0 .+ θ)
         law = controlled(NegativeBinomial(0.5, 0.5 / 4.5), Beta(a, b))
-        return extinction_probability(law; generations = 20)
+        return ConvolvedDistributions.extinction_probability(
+            law; generations = 20
+        )
     end
     return [
         _scenario(
@@ -579,7 +561,6 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _case_scenarios(with_reference),
         _next_generation_scenarios(with_reference),
         _offspring_scenarios(with_reference),
-        _extinction_scenarios(with_reference),
         _controlled_scenarios(with_reference),
         _end_of_outbreak_scenarios(with_reference),
         _summaries_scenarios(with_reference),

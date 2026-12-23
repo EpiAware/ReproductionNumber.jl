@@ -12,6 +12,7 @@ A negative binomial law with mean `R` and dispersion `k` is a common choice.
 ```@example offspring
 using ReproductionNumber, Distributions, ReparameterisedDistributions
 using ReproductionNumber: Offspring
+using ConvolvedDistributions: extinction_probability
 
 R, k = 2.0, 0.5
 law = reparameterise(NegativeBinomial; mean = R, dispersion = k)
@@ -27,7 +28,7 @@ reproduction_number(Offspring(), Poisson(1.3))
 ## Extinction
 
 A branching process with this law dies out with a probability set by the law's probability generating function (PGF).
-[`extinction_probability`](@ref) iterates the PGF over generations, through ComposableRecurrences.
+ConvolvedDistributions' `extinction_probability` iterates the PGF over generations.
 
 ```@example offspring
 extinction_probability(law; generations = 50)

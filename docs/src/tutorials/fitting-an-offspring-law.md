@@ -11,6 +11,7 @@ We simulate the number of secondary cases of 200 index cases.
 ```@example fitting
 using ReproductionNumber, Distributions, Random, ReparameterisedDistributions
 using ReproductionNumber: Offspring
+using ConvolvedDistributions: extinction_probability
 
 Random.seed!(1)
 R, k = 1.6, 0.3

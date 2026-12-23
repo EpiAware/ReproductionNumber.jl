@@ -31,8 +31,6 @@ end
     @test reproduction_number(Offspring(), duck) == reproduction_number(
         Offspring(), law
     )
-    @test extinction_probability(duck; generations = 50) ≈
-        extinction_probability(law; generations = 50)
     for top in (0.1, 0.2, 0.5)
         @test transmission_share(duck; top) ≈ transmission_share(law; top)
         @test case_share(duck; top) ≈ case_share(law; top)
@@ -66,7 +64,6 @@ end
     using ReproductionNumber: GrowthRate, Incidence, Offspring
     for bad in (2.0, 3, [0.2, 0.5, 0.3], nothing, "law")
         @test_throws ArgumentError reproduction_number(Offspring(), bad)
-        @test_throws ArgumentError extinction_probability(bad; generations = 5)
         @test_throws ArgumentError controlled(bad, 0.5)
         @test_throws ArgumentError transmission_share(bad; top = 0.2)
         @test_throws ArgumentError case_share(bad; top = 0.2)
@@ -85,8 +82,6 @@ end
     struct NoRange end
     msg = "law for `p` must be a law with `minimum` and `maximum`"
     @test_throws msg controlled(DuckLaw(Poisson(2.0)), NoRange())
-    msg = "must be a law with `minimum` and `pgf`"
-    @test_throws msg extinction_probability(NoRange(); generations = 5)
 end
 
 @testitem "A law may declare its methods on an abstract supertype" begin

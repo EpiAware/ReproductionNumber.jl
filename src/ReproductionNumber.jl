@@ -34,7 +34,7 @@ const CR = ComposableRecurrences
 include("docstrings.jl")
 
 export reproduction_number, growth_rate
-export extinction_probability, controlled, end_of_outbreak
+export controlled, end_of_outbreak
 export chain_summary, extinction_share, transmission_share, case_share,
     cluster_share
 
@@ -54,7 +54,6 @@ include("instantaneous.jl")
 include("case.jl")
 include("next_generation.jl")
 include("offspring.jl")
-include("extinction.jl")
 include("controlled.jl")
 include("end_of_outbreak.jl")
 include("summaries.jl")

@@ -58,7 +58,6 @@ An offspring law counts secondary cases, so it also needs `minimum`, an integer 
 | Function | Methods the law needs |
 |---|---|
 | `reproduction_number(Offspring(), law)` | `mean`, `minimum` |
-| `extinction_probability(law; generations)` | `pgf`, `minimum` |
 | `transmission_share`, `case_share` | `mean`, `pdf`, `minimum` |
 | `controlled(law, p)` | what ConvolvedDistributions' `compound` needs: `pdf`, `mean`, `minimum` and an integer `eltype` |
 | `controlled(law, p)` with a law for `p` | what ConvolvedDistributions' `mixed` needs: `pdf`, `cdf`, `minimum`, `maximum`, `mean` and `var` |
