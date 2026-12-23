@@ -162,7 +162,7 @@ julia> round(transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2); di
 function transmission_share(law; top::Real)
     _check_offspring_law(law; unary = (mean,), binary = (pdf,))
     _check_top(top)
-    R = mean(law)
+    R = float(mean(law))
     _check_transmission(R)
     z = _upper_quantile(law, top)
     mass, transmission = _up_to(law, z)
@@ -208,7 +208,7 @@ true
 function case_share(law; top::Real)
     _check_offspring_law(law; unary = (mean,), binary = (pdf,))
     _check_top(top)
-    R = mean(law)
+    R = float(mean(law))
     _check_transmission(R)
     z = _transmission_quantile(law, top)
     mass, transmission = _up_to(law, z)
@@ -351,7 +351,7 @@ end
 # The largest z whose cases and those above cause at least the `top` share
 # of transmission.
 function _transmission_quantile(law, top)
-    R = mean(law)
+    R = float(mean(law))
     remaining, z = R, 0
     while remaining - z * pdf(law, z) >= top * R && remaining > 4 * eps(R) &&
             !_tail_done(law, z)
@@ -361,6 +361,13 @@ function _transmission_quantile(law, top)
     return z
 end
 
-# Past the mean, a zero probability means the rest of the tail is below the
-# smallest float, so no loop over it can change its sum.
-_tail_done(law, z) = z > mean(law) && iszero(pdf(law, z))
+# A law with a largest value ends there, whatever gaps its support has. For
+# one without, a zero probability past the mean means the rest of the tail
+# is below the smallest float, so no loop over it can change its sum.
+function _tail_done(law, z)
+    top = _largest(law)
+    isfinite(top) && return z >= top
+    return z > mean(law) && iszero(pdf(law, z))
+end
+
+_largest(law) = applicable(maximum, law) ? maximum(law) : Inf

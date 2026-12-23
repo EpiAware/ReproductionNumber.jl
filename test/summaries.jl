@@ -144,3 +144,21 @@ end
     @test_throws msg transmission_share(tree; top = 0.2)
     @test_throws msg case_share(tree; top = 0.2)
 end
+
+@testitem "Shares of a law with gaps in its support" begin
+    using Distributions
+    # A tenth of cases infect 10 people and the rest infect no one, so the
+    # top 5% of cases cause half of transmission.
+    law = DiscreteNonParametric([0, 10], [0.9, 0.1])
+    @test transmission_share(law; top = 0.05) ≈ 0.5
+    @test case_share(law; top = 0.5) ≈ 0.05
+    # The gap need not start at the mean.
+    law = DiscreteNonParametric([0, 1, 20], [0.5, 0.45, 0.05])
+    @test transmission_share(law; top = 0.05) ≈ 20 * 0.05 / mean(law)
+end
+
+@testitem "Shares of a law with a whole-number mean" begin
+    using Distributions
+    @test case_share(Dirac(3); top = 0.5) ≈ 0.5
+    @test transmission_share(Dirac(3); top = 0.5) ≈ 0.5
+end

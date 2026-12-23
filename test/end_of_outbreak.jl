@@ -23,3 +23,12 @@ end
     @test end_of_outbreak(law, gt, [0.0, 12.0]; at = 10.0) ≈
         end_of_outbreak(law, gt, [0.0]; at = 10.0) * pdf(law, 0)
 end
+
+@testitem "end_of_outbreak with no onsets or a missing one" begin
+    using Distributions
+    law, gt = Poisson(1.5), Gamma(2.0, 1.0)
+    # No cases, nothing to wait for.
+    @test end_of_outbreak(law, gt, Float64[]; at = 10.0) == 1
+    # A missing onset gives a missing answer, not a future case.
+    @test isnan(end_of_outbreak(law, gt, [0.0, NaN]; at = 10.0))
+end
