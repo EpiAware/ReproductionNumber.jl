@@ -82,3 +82,13 @@ end
         Recurrence(gt); population = 10.0
     )
 end
+
+@testitem "A seed needs a positive first Rt" begin
+    using ReproductionNumber: Incidence
+    m = Incidence([0.2, 0.5, 0.3])
+    msg = "needs a positive first Rt"
+    @test_throws msg reproduction_number(m, [0.0, 1.2, 1.2]; seed = 10.0)
+    @test_throws msg reproduction_number(
+        m, [1.2 1.2; 0.0 1.2]; seed = 10.0
+    )
+end
