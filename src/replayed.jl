@@ -44,11 +44,10 @@ function _tracked_leaf(x::T) where {T}
     return nothing
 end
 
-# `f(law, x)` for an offspring law and a number, worked out again with its
-# derivatives on each replay of a compiled ReverseDiff tape: for a function
-# whose loops, such as the length of a sum, depend on the law's values.
-# The extension records it when the law's number fields or `x` are tracked
-# and the law can be rebuilt from its type and fields.
+# `f(law, x)`, worked out again with its derivatives on each replay of a
+# compiled ReverseDiff tape. `f` must be differentiable by ForwardDiff. The
+# law is rebuilt from its type and fields; one that cannot be, or holds
+# tracked numbers outside its float fields, is passed to `f` as it is.
 function _replayed_law(f::F, law, x::Real) where {F}
     leaf = _first_leaf(law, x)
     leaf === nothing && return f(law, x)

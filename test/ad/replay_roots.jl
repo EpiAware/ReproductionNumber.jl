@@ -78,4 +78,51 @@
         f = θ -> case_share(negbin(θ); top = 0.8)
         check_replay(f, s0, shares)
     end
+
+    @testset "the larger moves change the boundary" begin
+        z(θ) = ReproductionNumber._upper_quantile(negbin(θ), 0.2)
+        @test any(θ -> z(θ) != z(s0), shares)
+    end
+
+    @testset "a tracked top with a constant law" begin
+        f = θ -> transmission_share(negbin(s0); top = 0.2 * exp(θ[1]))
+        check_replay(f, [0.0], ([0.3], [-0.5]))
+    end
+
+    @testset "a law with an integer field" begin
+        binom(θ) = Binomial(10, 1 / (1 + exp(-θ[1])))
+        f = θ -> transmission_share(binom(θ); top = 0.2)
+        check_replay(f, [0.0], ([0.8], [-1.2]))
+    end
+
+    @testset "a law with its numbers in an array" begin
+        # Not rebuilt from its fields: taken as it is, so its derivatives
+        # are right while the boundary stays where it was recorded.
+        probs(θ) = exp.(θ) ./ sum(exp.(θ))
+        f = θ -> transmission_share(Categorical(probs(θ)); top = 0.3)
+        at = [0.0, 0.2, 0.4]
+        check_replay(f, at, (at .+ [0.01, -0.02, 0.01],))
+    end
+
+    @testset "GrowthRate domain check" begin
+        # A Gamma GT allows growth rates above -1 / scale, which a replay
+        # moves past the rate.
+        f = θ -> reproduction_number(GrowthRate(Gamma(2.0, exp(θ[1]))), -0.3)
+        tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, [log(2.0)]))
+        run = [log(4.0)]
+        @test_throws DomainError ReverseDiff.gradient!(similar(run), tape, run)
+    end
+end
+
+@testitem "Plain values round trip through the tape" tags = [
+    :ad, :reversediff_compiled,
+] begin
+    using ReproductionNumber, ReverseDiff
+    ext = Base.get_extension(
+        ReproductionNumber, :ReproductionNumberReverseDiffExt
+    )
+    for x in (2.5, (1.0, [2.0, 3.0], [4.0 5.0; 6.0 7.0]), nothing)
+        y = ext._as_tracked(x)
+        @test ext._from_tracked(x, y) == x
+    end
 end

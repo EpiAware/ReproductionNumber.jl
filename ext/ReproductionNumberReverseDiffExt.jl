@@ -5,7 +5,8 @@ module ReproductionNumberReverseDiffExt
 using ReproductionNumber: ReproductionNumber, _tracked_leaf
 using EpiAwareADTools: nondifferentiable, track_rrule
 using ChainRulesCore: ChainRulesCore, NoTangent, ZeroTangent
-using ReverseDiff: ReverseDiff, ForwardDiff, TrackedArray, TrackedReal
+using ForwardDiff: ForwardDiff
+using ReverseDiff: ReverseDiff, TrackedArray, TrackedReal
 
 # A constant held as a tracked number, such as a law's fixed parameter
 # promoted to the type of the others, is on no tape, so it is no leaf.
@@ -98,6 +99,8 @@ function (c::_OfLaw)(values...)
     return c.f(law, last(values))
 end
 
+# The derivatives are worked out in the pullback, by a second pass through
+# `f`: the share is cheap next to the replay it serves.
 function ChainRulesCore.rrule(c::_OfLaw, values...)
     plain = c(map(ReverseDiff.value, values)...)
     function pullback(Δ)
@@ -112,9 +115,33 @@ function ReproductionNumber._record_law(
         ::Union{TrackedReal, TrackedArray}, f::F, law, x::Real
     ) where {F}
     T = typeof(law)
-    numbers = Tuple(i for i in 1:fieldcount(T) if getfield(law, i) isa Real)
+    # Float fields are the inputs; integer ones, such as a count, stay fixed.
+    numbers = Tuple(
+        i for i in 1:fieldcount(T)
+            if getfield(law, i) isa Real && !(getfield(law, i) isa Integer)
+    )
+    _rebuilds(law, numbers) || return f(law, x)
     inputs = (map(i -> getfield(law, i), numbers)..., x)
     return track_rrule(_OfLaw(f, law, numbers), inputs...)
+end
+
+# Whether the law is rebuilt as it is from its type and fields, with no
+# tracked number held outside its float fields, such as in an array.
+# Otherwise `f(law, x)` is taken as it stands: its derivatives are right,
+# though a compiled tape keeps the length of its sums.
+function _rebuilds(law::T, numbers) where {T}
+    for i in 1:fieldcount(T)
+        i in numbers && continue
+        _tracked_leaf(getfield(law, i)) === nothing || return false
+    end
+    fields = map(i -> getfield(law, i), 1:fieldcount(T))
+    rebuilt = try
+        T.name.wrapper(fields...)
+    catch err
+        err isa MethodError || rethrow()
+        return false
+    end
+    return rebuilt isa T
 end
 
 end # module ReproductionNumberReverseDiffExt
