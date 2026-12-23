@@ -10,7 +10,7 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 [sources]
 ComposableRecurrences = {url = "https://github.com/EpiAware/ComposableRecurrences.jl", rev = "58c5e7cc619d7b194a4f6996db5c9d130506f639"}
 ConvolvedDistributions = {url = "https://github.com/EpiAware/ConvolvedDistributions.jl", rev = "91a90213b3e35d7965641307541f40abf635c241"}
-EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "674d90f08f16b30087e61aa593857871e905aa86"}
+EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "e68050f9cbf5a19c4ac47419dc7858153b267ead"}
 ReproductionNumber = {path = "../.."}
 
 [compat]

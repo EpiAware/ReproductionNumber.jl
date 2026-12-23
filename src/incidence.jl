@@ -16,8 +16,8 @@ largest delay the kernel includes.
 Without `max_delay`, a GT with a finite upper bound, such as a truncated one,
 runs to that bound, and any other GT to its `1 - cutoff` quantile, with
 `cutoff = 1e-3` by default.
-`max_delay` is a cap: a larger value changes nothing, and a smaller one that
-leaves out more than `cutoff` of the GT mass raises an error.
+`max_delay` sets the number of days, whatever the GT, and one that leaves
+out more than `cutoff` of the GT mass raises an error.
 `cutoff` bounds the GT mass past `max_delay`.
 The GT mass on day 0 is kept as same-day transmission, ComposableRecurrences'
 `same_day`: the cases a case infects on its own day join that day's
@@ -26,10 +26,11 @@ Nothing is rescaled, so flat incidence has R = 1 up to the mass past
 `max_delay`.
 `history` may have any number of days: a shorter one than the kernel is
 padded with zeros before its first day, and a longer one uses its last days.
-A default length that follows the GT parameters is fixed when a compiled
-ReverseDiff tape is recorded.
-Inside a fit, leave `max_delay` unset, or set it generously, since a
-parameter value that moves mass past it raises an error.
+A compiled ReverseDiff tape keeps the number of days it was recorded with.
+A replay where those days leave out more than `cutoff` of the GT mass raises
+an error that asks for `max_delay`, so pass one to compile a tape.
+Inside a fit, set `max_delay` generously, since a parameter value that moves
+mass past it raises an error.
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
 A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
