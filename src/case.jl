@@ -117,23 +117,39 @@ function _backward(r::Recurrence)
     isempty(r.modifiers) || throw(
         ArgumentError("`Case` reads incidence, so it takes no modifiers")
     )
-    _check_backward_kernel(r.kernel)
+    (; kernel, same_day) = _kernel_parts(r)
+    kernel isa AbstractVector{<:Number} || _backward_error(
+        "one kernel shared by all strata and constant over time",
+        nameof(typeof(kernel))
+    )
+    # The backward sum runs time in reverse, so the same-day weight may vary
+    # over strata but not over time.
+    _constant_in_time(same_day) || _backward_error(
+        "a same-day weight constant over time", nameof(typeof(same_day))
+    )
     # The kernel keeps its same-day weight.
     return Recurrence(r.kernel; coupling = _transposed(r.coupling))
 end
 
-# One kernel shared by all strata and constant over time. A same-day weight
-# wraps the kernel in a type ComposableRecurrences keeps internal; only this
-# check reads it.
-_check_backward_kernel(::AbstractVector{<:Number}) = nothing
-_check_backward_kernel(k::CR._SameDay) = _check_backward_kernel(k.kernel)
-function _check_backward_kernel(k)
-    throw(
-        ArgumentError(
-            "`Case` needs one kernel shared by all strata and constant over " *
-                "time, got a $(nameof(typeof(k)))"
+# ComposableRecurrences refuses a weight on day 0 for each pair of strata or
+# each route, which `Case` cannot run backwards either.
+function _kernel_parts(r)
+    return try
+        CR.kernel_parts(r)
+    catch err
+        err isa ArgumentError || rethrow()
+        _backward_error(
+            "one same-day weight, not one for each pair of strata or route",
+            nameof(typeof(r.kernel))
         )
-    )
+    end
+end
+
+_constant_in_time(::Union{Nothing, Number, CR.PerStratum}) = true
+_constant_in_time(_) = false
+
+@noinline function _backward_error(need, got)
+    throw(ArgumentError("`Case` needs $(need), got a $(got)"))
 end
 
 _transposed(c::UniformScaling) = c
