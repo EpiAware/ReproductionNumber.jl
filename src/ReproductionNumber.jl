@@ -18,8 +18,8 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using ComposableRecurrences: ComposableRecurrences, Recurrence
 using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
-using Distributions: Distributions, Bernoulli, Gamma, cdf, mean, mgf, params,
-    pdf
+using Distributions: Distributions, Bernoulli, DiscreteUnivariateDistribution,
+    Gamma, MixtureModel, cdf, mean, mgf, params, pdf, probs, support
 using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution,
     safe_partype
 using ForwardDiff: derivative
