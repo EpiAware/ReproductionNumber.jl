@@ -36,17 +36,20 @@ end
     @test chain_summary(ended) ==
         (; size = 3, generations = 2, duration = 6.5, extinct = true)
     @test extinction_share([stopped, ended, ended, stopped]) == 0.5
+    # An open last generation decides extinction.
+    open_last = [false, true, true]
+    opened = (; ended..., cases = (; ended.cases..., open = open_last))
+    @test !chain_summary(opened).extinct
 end
 
-@testitem "Empirical transmission and case shares" setup = [HandTrees] begin
+@testitem "Empirical transmission, case and cluster shares" setup = [
+    HandTrees,
+] begin
     # Closed cases infect 2, 2 and 1 cases.
     @test transmission_share(stopped; top = 1 / 3) ≈ 2 / 5
     @test transmission_share(stopped; top = 0.5) ≈ (2 + 0.5 * 2) / 5
     @test case_share(stopped; top = 2 / 5) ≈ 1 / 3
     @test case_share(stopped; top = 3 / 5) ≈ 0.5
-end
-
-@testitem "cluster_share from a tree of several clusters" begin
     # Clusters of sizes 3, 1 and 2, rooted at cases 1, 4 and 5.
     cases = (;
         id = 1:6, parent = [0, 1, 1, 0, 0, 5],
@@ -54,30 +57,15 @@ end
         infection_time = [0.0, 3, 4, 1, 2, 6], open = falses(6),
     )
     tree = (; cases, contacts = (;))
-    @test cluster_share(tree; size = 0) == 1
-    @test cluster_share(tree; size = 1) ≈ 2 / 3
-    @test cluster_share(tree; size = 2) ≈ 1 / 3
-    @test cluster_share(tree; size = 3) == 0
+    shares = ((0, 1, ==), (1, 2 / 3, ≈), (2, 1 / 3, ≈), (3, 0, ==))
+    for (n, share, same) in shares
+        @test same(cluster_share(tree; size = n), share)
+    end
     # A vector of trees pools their clusters: sizes 3, 1, 2 and 3.
-    single = (;
-        cases = (;
-            id = 1:3, parent = [0, 1, 1], generation = [0, 1, 1],
-            infection_time = [0.0, 4.0, 6.5], open = falses(3),
-        ),
-        contacts = (;),
-    )
-    @test cluster_share([tree, single]; size = 2) ≈ 2 / 4
+    @test cluster_share([tree, ended]; size = 2) ≈ 2 / 4
 end
 
-@testitem "An open last generation decides extinction" setup = [HandTrees] begin
-    closed = (; ended..., cases = (; ended.cases..., open = falses(3)))
-    open_last = [false, true, true]
-    opened = (; ended..., cases = (; ended.cases..., open = open_last))
-    @test chain_summary(closed).extinct
-    @test !chain_summary(opened).extinct
-end
-
-@testitem "Negative binomial transmission share by gamma-Poisson quadrature" begin
+@testitem "Negative binomial share by gamma-Poisson quadrature" begin
     using Distributions, QuadGK
     R, k = 2.5, 0.16
     law = NegativeBinomial(k, k / (k + R))
@@ -102,20 +90,14 @@ end
     end
 end
 
-@testitem "transmission_share and case_share check top" begin
+@testitem "transmission_share and case_share check top" setup = [
+    HandTrees,
+] begin
     using Distributions
     law = NegativeBinomial(0.5, 0.2)
-    tree = (;
-        cases = (;
-            id = 1:2, parent = [0, 1], generation = [0, 1],
-            infection_time = [0.0, 3.0], open = falses(2),
-        ), contacts = (;),
-    )
-    for top in (0, -0.1, 1.5)
-        @test_throws ArgumentError transmission_share(law; top = top)
-        @test_throws ArgumentError case_share(law; top = top)
-        @test_throws ArgumentError transmission_share(tree; top = top)
-        @test_throws ArgumentError case_share(tree; top = top)
+    for top in (0, -0.1, 1.5), x in (law, ended)
+        @test_throws ArgumentError transmission_share(x; top = top)
+        @test_throws ArgumentError case_share(x; top = top)
     end
     @test transmission_share(law; top = 1) ≈ 1
 end
@@ -134,15 +116,18 @@ end
     @test 0.2 < share < 1
 end
 
-@testitem "Shares of a tree with no transmission are an error" begin
+@testitem "Shares with no transmission are an error" begin
+    using Distributions: Poisson
     cases = (;
         id = 1:3, parent = [0, 0, 0], generation = [0, 0, 0],
         infection_time = [0.0, 1.0, 2.0], open = falses(3),
     )
     tree = (; cases, contacts = (;))
-    msg = "infect no one"
-    @test_throws msg transmission_share(tree; top = 0.2)
-    @test_throws msg case_share(tree; top = 0.2)
+    msgs = ("infect no one", "the offspring law has mean 0")
+    for (x, msg, top) in ((tree, msgs[1], 0.2), (Poisson(0.0), msgs[2], 0.5))
+        @test_throws msg transmission_share(x; top)
+        @test_throws msg case_share(x; top)
+    end
 end
 
 @testitem "Shares of a law with gaps in its support" begin
@@ -178,8 +163,19 @@ end
     @test case_share(law; top = expected) ≈ 0.02 rtol = 1.0e-8
 end
 
-@testitem "Shares of a law with a whole-number mean" begin
+@testitem "Shares of a point mass and at tiny top" begin
     using Distributions
+    # A law with a whole-number mean.
     @test case_share(Dirac(3); top = 0.5) ≈ 0.5
     @test transmission_share(Dirac(3); top = 0.5) ≈ 0.5
+    # The round-off in the mass left does not shrink with `top`, so each
+    # law ends at any `top`, however small.
+    laws = (
+        Poisson(1.5), Poisson(2.0), Poisson(7.3),
+        NegativeBinomial(0.5, 0.5 / (0.5 + 2.5)),
+    )
+    for law in laws, top in (1.0e-17, 1.0e-30, 1.0e-300)
+        @test 0 <= transmission_share(law; top) <= 1.0e-12
+        @test 0 <= case_share(law; top) <= 1.0e-12
+    end
 end
