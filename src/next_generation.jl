@@ -23,6 +23,9 @@ an eigensolver.
 infectious period, such as `lower(Gamma(3.0, 4 / 3))`, whose stages are the
 infected compartments, with ``V = -S^\top`` for its subgenerator ``S``,
 since ``S_{ij}`` is the rate from stage ``i`` to stage ``j``.
+A `PiecewiseCTMC`, whose rates change with the time since infection, has no
+one ``V``; its ``V^{-1}`` is the transpose of the expected time in each
+stage, ``\int_0^\infty P(t)\,dt`` over the transient stages.
 
 # Examples
 

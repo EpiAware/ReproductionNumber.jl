@@ -68,6 +68,32 @@ end
     @test reproduction_number(m, F) ≈ β * mean_period
 end
 
+@testitem "NextGeneration from a piecewise chain" begin
+    using ReproductionNumber: NextGeneration
+    using LoweredDistributions, QuadGK
+    using LoweredDistributions: ctmc, transition_probability
+    chain = ctmc(:e => (:i => 0.5,), :i => (:r => 0.5,))
+    F = [0.0 1.0; 0.0 0.0]
+    # R0 is the expected time in i from a start in e.
+    infectious(m, breaks) = quadgk(
+        t -> transition_probability(m, t)[1, 2], 0, breaks..., Inf
+    )[1]
+    faster = PiecewiseCTMC(chain, [4.0], [1.0, 3.0])
+    @test reproduction_number(NextGeneration(faster), F) ≈ 1.4586588670535
+    @test reproduction_number(NextGeneration(faster), F) ≈
+        infectious(faster, [4.0])
+    # A zero multiplier freezes the chain on its interval.
+    frozen = PiecewiseCTMC(chain, [1.0, 2.0, 5.0], [2.0, 0.0, 0.5, 3.0])
+    @test reproduction_number(NextGeneration(frozen), F) ≈
+        infectious(frozen, [1.0, 2.0, 5.0])
+    # Multipliers of one give the chain's own R0.
+    same = PiecewiseCTMC(chain, [1.0, 2.5], [1.0, 1.0, 1.0])
+    @test reproduction_number(NextGeneration(same), F) ≈
+        reproduction_number(NextGeneration(chain), F)
+    stuck = PiecewiseCTMC(chain, [1.0], [1.0, 0.0])
+    @test_throws "stay infected for ever" NextGeneration(stuck)
+end
+
 @testitem "NextGeneration agrees with the SEIR generation time" begin
     using ReproductionNumber: GrowthRate, NextGeneration
     using ConvolvedDistributions, Distributions, LinearAlgebra, QuadGK
