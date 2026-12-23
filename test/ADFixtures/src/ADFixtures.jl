@@ -264,6 +264,7 @@ const CASE_INCIDENCE = [1.0, 0, 1, 2, 0, 1, 2, 1, 1, 1]
 const CASE0 = [log(2.5), log(2.0)]
 const CASE_COUPLED_INCIDENCE = [10.0 12 9 7 5 3; 4 6 8 9 6 2]
 const CASE_COUPLING = [0.9 0.1; 0.5 0.5]
+const CASE_MASSES = [0.6, 0.4]
 
 # Case R in the GT parameters, as offsets from `CASE0` so the scenario is
 # evaluated at zero, where compiled ReverseDiff tapes are recorded. The
@@ -300,9 +301,23 @@ function _case_scenarios(with_reference)
         R = reproduction_number(m, incidence; history = fill(5.0, 2, 2))
         return sum((1:12) .* vec(R))
     end
+    # Only the coupling fitted, with the incidence and masses held in
+    # constant arrays, as a fit with a fixed generation time has them.
+    coupling_only = function (θ)
+        K = CASE_COUPLING .* exp.(reshape(θ, 2, 2))
+        m = Case(CASE_MASSES; coupling = K)
+        R = reproduction_number(
+            m, CASE_COUPLED_INCIDENCE; history = fill(5.0, 2, 2)
+        )
+        return sum((1:12) .* vec(R))
+    end
     return [
         _scenario(case, zeros(2), "Case: GT", with_reference),
         _scenario(coupled, zeros(16), "Case: coupling", with_reference),
+        _scenario(
+            coupling_only, zeros(4), "Case: coupling only, constant masses",
+            with_reference
+        ),
         _scenario(
             default_length, zeros(2), "Case: default max_delay", with_reference
         ),
@@ -435,9 +450,20 @@ function _end_of_outbreak_scenarios(with_reference)
         law = NegativeBinomial(k, k / (k + R))
         return end_of_outbreak(law, Gamma(a, b), EOO_ONSETS; at = 14.0)
     end
+    # Several times `at`, built here, with the onsets held in a constant.
+    eoo_times = function (θ)
+        R, k, a, b = exp.(EOO0 .+ θ)
+        law = NegativeBinomial(k, k / (k + R))
+        at = [12.0, 14.0, 20.0] .* exp(θ[1])
+        return sum(end_of_outbreak(law, Gamma(a, b), EOO_ONSETS; at = at))
+    end
     return [
         _scenario(
             eoo, zeros(4), "end_of_outbreak: NegBin and Gamma GT",
+            with_reference
+        ),
+        _scenario(
+            eoo_times, zeros(4), "end_of_outbreak: several times",
             with_reference
         ),
     ]
