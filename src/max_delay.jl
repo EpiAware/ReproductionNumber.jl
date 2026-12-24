@@ -8,24 +8,15 @@
 # any other GT to its (1 - cutoff) quantile.
 # A `max_delay` sets the length; one that leaves out more than `cutoff` of
 # the GT mass is an error.
+# The count carries no derivative. A compiled ReverseDiff tape keeps the
+# number it was recorded with, and `delay_lags` checks it again on each
+# replay: a GT that has moved so that those lags leave out more than
+# `cutoff` of its mass is an error there too.
 # The kernel needs lag 1, so a GT with all its mass on day 0 still gets it.
-# The choice is held out of differentiation: it picks a whole number of lags.
-# A compiled ReverseDiff tape keeps the number it was recorded with, so the
-# check is made again on each replay: a GT that has moved so that those lags
-# leave out more than `cutoff` of its mass is an error there too.
 function _gt_lags(gt, max_delay, cutoff)
     _check_cutoff(cutoff)
     _check_max_delay(max_delay)
-    # A replay keeps the recorded number of lags, which the check allows or
-    # refuses.
-    lags = nondifferentiable(
-        () -> max(2, CR.delay_lags(_plain_gt(gt); max_delay, cutoff));
-        accept = (_, _) -> true
-    )()
-    nondifferentiable(
-        () -> _check_lags(_plain_gt(gt), lags, max_delay, cutoff)
-    )()
-    return lags
+    return max(2, CR.delay_lags(gt; max_delay, cutoff))
 end
 
 function _check_cutoff(cutoff)
@@ -56,33 +47,6 @@ end
 # numbers is rebuilt on their values first.
 function _plain_gt(gt)
     return safe_partype(gt) <: AbstractFloat ? gt : primal_distribution(gt)
-end
-
-# The fewest days, at least 1, that leave out at most `cutoff` of the GT.
-_default_steps(gt, cutoff) = max(1, CR.delay_lags(gt; cutoff) - 1)
-
-# The lags 0 to `lags - 1` may leave out at most `cutoff` of the GT mass.
-function _check_lags(gt, lags, max_delay, cutoff)
-    left_out = 1 - cdf(gt, lags - 1)
-    left_out > cutoff || return nothing
-    steps = _default_steps(gt, cutoff)
-    lost = round(left_out; sigdigits = 3)
-    max_delay === nothing || throw(
-        ArgumentError(
-            "`max_delay = $(max_delay)` leaves out $(lost) of the " *
-                "generation time mass, more than `cutoff = $(cutoff)`; " *
-                "raise `max_delay` to at least $(steps), or leave it unset " *
-                "to use the default"
-        )
-    )
-    throw(
-        ArgumentError(
-            "this compiled tape was recorded with $(lags - 1) days of the " *
-                "generation time, which leave out $(lost) of its mass here, " *
-                "more than `cutoff = $(cutoff)`; pass `max_delay` of at " *
-                "least $(steps) to fix the number of days"
-        )
-    )
 end
 
 # The recurrence over a GT: a GT law, anything with a `cdf`, a `minimum`

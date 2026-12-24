@@ -4,7 +4,7 @@
 # recorded with. A given `max_delay` sets that number, so a replay at moved
 # GT parameters matches a fresh run. Without one, a replay matches a fresh
 # run with the recorded number of days, and a replay that needs more days
-# than `cutoff` allows is an error that asks for `max_delay`.
+# than `cutoff` allows is an error that asks for a `max_delay`.
 
 @testitem "Generation time days replay" tags = [
     :ad, :reversediff_compiled,
@@ -64,7 +64,7 @@
             e
         end
         @test err isa ArgumentError
-        @test occursin("pass `max_delay`", sprint(showerror, err))
+        @test occursin("it needs max_delay >=", sprint(showerror, err))
     end
 
     @testset "$name, no max_delay, more days" for (name, f) in (
@@ -81,7 +81,7 @@
         at = name == "GrowthRate" ? [log(5.0), log(0.4)] : x0
         tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, at))
         run = at .+ [0.3, 0.3]
-        @test_throws "pass `max_delay`" ReverseDiff.gradient!(
+        @test_throws "it needs max_delay >=" ReverseDiff.gradient!(
             similar(run), tape, run
         )
     end
@@ -95,7 +95,7 @@
         end
         tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, [log(2.0)]))
         run = [log(4.0)]
-        @test_throws "pass `max_delay`" ReverseDiff.gradient!(
+        @test_throws "it needs max_delay >=" ReverseDiff.gradient!(
             similar(run), tape, run
         )
     end
@@ -111,7 +111,7 @@
         tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, [2.5, 2.0]))
         # Only the scale moves.
         run = [2.5, 4.0]
-        @test_throws "pass `max_delay`" ReverseDiff.gradient!(
+        @test_throws "it needs max_delay >=" ReverseDiff.gradient!(
             similar(run), tape, run
         )
     end
