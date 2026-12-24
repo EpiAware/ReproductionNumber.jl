@@ -260,6 +260,7 @@ struct DuckGT{D}
 end
 Distributions.cdf(d::DuckGT, x::Real) = Distributions.cdf(d.law, x)
 Base.maximum(d::DuckGT) = maximum(d.law)
+Base.minimum(d::DuckGT) = minimum(d.law)
 function ComposableRecurrences.delay_masses(d::DuckGT, lags; width = 1)
     return ComposableRecurrences.delay_masses(d.law, lags; width)
 end
