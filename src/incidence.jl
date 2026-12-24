@@ -168,10 +168,16 @@ incidence = vcat(history, reproduction_number(method, Rt; history))
 For a matrix `Rt`, take the rate at `CR.PerStratum(Rt[:, 1])` and join the
 days with `hcat`.
 """
-function reproduction_number(
+@inline function reproduction_number(
         method::Incidence, Rt::AbstractVecOrMat; history = nothing,
         seed = nothing, add = nothing
     )
+    # A thin inlined method, so Enzyme sees where a caller's arrays come
+    # from, such as an untyped global; the work is in the function it calls.
+    return _incidence(method, Rt, history, seed, add)
+end
+
+function _incidence(method, Rt, history, seed, add)
     h = _incidence_history(method.recurrence, Rt, history, seed)
     return method.recurrence(Rt; history = h, add = add)
 end

@@ -40,7 +40,11 @@ julia> round.(p; digits = 3)
  0.976
 ```
 """
-function end_of_outbreak(law, gt, onsets::AbstractVector{<:Real}; at)
+@inline function end_of_outbreak(
+        law, gt, onsets::AbstractVector{<:Real}; at
+    )
+    # A thin inlined method, so Enzyme sees where a caller's arrays come
+    # from, such as an untyped global; the work is in the function it calls.
     return _end_of_outbreak(law, gt, onsets, at)
 end
 
@@ -50,10 +54,12 @@ function _end_of_outbreak(law, gt, onsets, at::Real)
 end
 
 function _end_of_outbreak(law, gt, onsets, at::AbstractVector{<:Real})
-    # A copy, as Enzyme's default mode refuses a closure that holds a
-    # caller's constant onsets beside a law being differentiated.
+    # A copy, and a broadcast rather than a closure: Enzyme's default mode
+    # refuses a closure that holds a caller's constant onsets beside a law
+    # being differentiated, and cannot tell whether onsets from an untyped
+    # global are active.
     own = copy(onsets)
-    return map(T -> _end_of_outbreak(law, gt, own, T), at)
+    return _end_of_outbreak.(Ref(law), Ref(gt), Ref(own), at)
 end
 
 # The generation time has no mass before zero, and a discrete one may have

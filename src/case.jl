@@ -94,9 +94,15 @@ The output has the shape of `incidence`.
     cut to the GT lags, with one row per stratum for a matrix `incidence`.
     These cases can be infectors but get no R of their own.
 """
-function reproduction_number(
+@inline function reproduction_number(
         method::Case, incidence::AbstractVecOrMat; history
     )
+    # A thin inlined method, so Enzyme sees where a caller's arrays come
+    # from, such as an untyped global; the work is in the function it calls.
+    return _case(method, incidence, history)
+end
+
+function _case(method, incidence, history)
     Λ = CR.pressure(method.recurrence, incidence; history = history)
     # Cases with no possible infector add nothing. A broadcast of one scalar
     # function, so a compiled ReverseDiff tape makes the test on each replay.
