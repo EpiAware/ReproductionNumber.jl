@@ -103,9 +103,15 @@ The output has the shape of `incidence`.
   - `history`: the incidence before the first time, padded with zeros or
     cut to the GT lags, with one row per stratum for a matrix `incidence`.
 """
-function reproduction_number(
+@inline function reproduction_number(
         method::Instantaneous, incidence::AbstractVecOrMat; history
     )
+    # A thin inlined method, so Enzyme sees where a caller's arrays come
+    # from, such as an untyped global; the work is in the function it calls.
+    return _instantaneous(method, incidence, history)
+end
+
+function _instantaneous(method, incidence, history)
     Λ = CR.pressure(method.recurrence, incidence; history = history)
     a, b = params(method.prior)
     T = size(incidence, ndims(incidence))

@@ -47,6 +47,12 @@ true
 struct NextGeneration{M <: AbstractMatrix{<:Real}} <: ReproductionMethod
     "The transition matrix of the infected compartments."
     V::M
+    # A copy of its own, so Enzyme does not mistake a caller's untyped
+    # global `V` for an array that may be differentiated.
+    function NextGeneration(V::AbstractMatrix{<:Real})
+        own = copy(V)
+        return new{typeof(own)}(own)
+    end
 end
 
 @doc raw"""
@@ -122,9 +128,15 @@ julia> w ≈ [1.0, 0.0]
 true
 ```
 """
-function next_generation_eigen(
+@inline function next_generation_eigen(
         F::AbstractMatrix{<:Real}, V::AbstractMatrix{<:Real}; r::Real = 0
     )
+    # A thin inlined method, so Enzyme sees where a caller's arrays come
+    # from, such as an untyped global; the work is in the function it calls.
+    return _next_generation_eigen(F, V, r)
+end
+
+function _next_generation_eigen(F, V, r)
     _check_growth_rate(V, r)
     B = V + r * I
     x0, λ0, y0, gap = _plain_eigen(F, B)
