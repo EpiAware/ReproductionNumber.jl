@@ -19,8 +19,9 @@
     @test [pdf(controlled(law, 1.0), x) for x in 0:10] ≈
         [pdf(law, x) for x in 0:10]
     @test pdf(controlled(Poisson(2.0), 0.0), 0) ≈ 1
-    @test_throws DomainError controlled(law, 1.5)
-    @test_throws DomainError controlled(law, -0.1)
+    for bad in (1.5, -0.1, NaN)
+        @test_throws "must lie on [0, 1]" controlled(law, bad)
+    end
 end
 
 @testitem "controlled is differentiable at full and no survival" begin
@@ -31,6 +32,18 @@ end
     for p in (0.0, 0.5, 1.0)
         f = x -> mean(controlled(nb(2.0, 0.5), x[1]))
         @test ForwardDiff.gradient(f, [p]) ≈ [2.0]
+    end
+    # The chance of no secondary case is the law's PGF at 1 - p, so its
+    # second derivative in p is the PGF's at 1 - p, the ends included.
+    k, q = 0.5, 0.5 / 2.5
+    pgf_nb(s) = (q / (1 - (1 - q) * s))^k
+    d2(f, p) = ForwardDiff.derivative(
+        x -> ForwardDiff.derivative(f, x), p
+    )
+    for p in (0.0, 1.0)
+        zero_cases(x) = pdf(controlled(NegativeBinomial(k, q), x), 0)
+        @test d2(zero_cases, p) ≈ d2(x -> pgf_nb(1 - x), p)
+        @test isfinite(d2(zero_cases, p))
     end
 end
 
