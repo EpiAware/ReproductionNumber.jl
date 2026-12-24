@@ -119,6 +119,9 @@ R = \frac{1}{M(-r)}.
 `GrowthRate(gt)` uses this closed form, so `gt` must have an `mgf`, as the
 standard Distributions families and ConvolvedDistributions' composite laws
 do.
+`growth_rate` takes the slope of ``\log M`` with ForwardDiff, so the `mgf`
+of a law of your own must accept a ForwardDiff `Dual` as its argument, not
+only a `Float64`.
 
 `GrowthRate(gt; max_delay)` uses the GT discretised on daily lags up to
 `max_delay` through ComposableRecurrences instead, so it matches a discrete
@@ -189,6 +192,7 @@ A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
 method, and under AD a law that is not a Distributions type also needs an
 `EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
 `Incidence(masses)` takes the daily GT masses on lags 1, 2, … directly.
+Their elements may be any `Number`, such as masses Reactant has traced.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `Incidence(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is,
@@ -331,6 +335,9 @@ an eigensolver.
 infectious period, such as `lower(Gamma(3.0, 4 / 3))`, whose stages are the
 infected compartments, with ``V = -S^\top`` for its subgenerator ``S``,
 since ``S_{ij}`` is the rate from stage ``i`` to stage ``j``.
+A `PiecewiseCTMC`, whose rates change with the time since infection, has no
+one ``V``; its ``V^{-1}`` is the transpose of the expected time in each
+stage, ``\int_0^\infty P(t)\,dt`` over the transient stages.
 
 # Examples
 
@@ -445,6 +452,8 @@ A cluster is a transmission chain: an index case, whose parent is not a
 case in the tree, and all the cases descended from it.
 One tree can hold several clusters, and a vector of trees pools the
 clusters of all of them.
+A cluster with open cases counts at its size so far, so for an outbreak
+still growing the share is a lower bound.
 
 # Arguments
 
