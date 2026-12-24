@@ -24,7 +24,7 @@ ReproductionNumberLoweredDistributionsExt = "LoweredDistributions"
 ReproductionNumberSciMLBaseExt = "SciMLBase"
 
 [sources]
-ComposableRecurrences = {url = "https://github.com/EpiAware/ComposableRecurrences.jl", rev = "836b05f73a25a2861d850f0933b944a56e8445e1"}
+ComposableRecurrences = {url = "https://github.com/EpiAware/ComposableRecurrences.jl", rev = "779cbf85693579098cd2adf380110f88ec2a155d"}
 ConvolvedDistributions = {url = "https://github.com/EpiAware/ConvolvedDistributions.jl", rev = "2abd5e74ca1f2251c9695b561e68f3c732ce7d42"}
 EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "e68050f9cbf5a19c4ac47419dc7858153b267ead"}
 

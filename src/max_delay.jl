@@ -3,29 +3,47 @@
 # `steps` days: `steps + 1`.
 # The renewal recurrence holds lag 0 as its same-day weight, and its kernel
 # covers lags 1 to `steps`.
-# This follows ComposedDistributions' rule for a delay's length.
-#
-# Without `max_delay`, a GT with a finite upper bound, such as a truncated
-# one, runs to that bound, and any other GT to its (1 - cutoff) quantile.
+# ComposableRecurrences' `delay_lags` sets it: without `max_delay`, a GT
+# with a finite upper bound, such as a truncated one, runs to that bound, and
+# any other GT to its (1 - cutoff) quantile.
 # A `max_delay` sets the length; one that leaves out more than `cutoff` of
 # the GT mass is an error.
-# The choice is held out of differentiation: it picks a whole number of lags.
-# A compiled ReverseDiff tape keeps the number it was recorded with, so the
-# check is made again on each replay: a GT that has moved so that those lags
-# leave out more than `cutoff` of its mass is an error there too.
+# The count carries no derivative. A compiled ReverseDiff tape keeps the
+# number it was recorded with, and `delay_lags` checks it again on each
+# replay: a GT that has moved so that those lags leave out more than
+# `cutoff` of its mass is an error there too.
+# The kernel needs lag 1, so a GT with all its mass on day 0 still gets it.
 function _gt_lags(gt, max_delay, cutoff)
     _check_cutoff(cutoff)
     _check_max_delay(max_delay)
-    # A replay keeps the recorded number of lags, which the check allows or
-    # refuses.
-    lags = nondifferentiable(
-        () -> _plain_gt_lags(_plain_gt(gt), max_delay, cutoff);
-        accept = (_, _) -> true
-    )()
-    nondifferentiable(
-        () -> _check_lags(_plain_gt(gt), lags, max_delay, cutoff)
-    )()
-    return lags
+    return max(2, _delay_lags(gt, max_delay, cutoff))
+end
+
+# `delay_lags` reads the values of a Distributions law's parameters itself,
+# and checks the count again on a replay.
+function _delay_lags(gt::UnivariateDistribution, max_delay, cutoff)
+    return CR.delay_lags(gt; max_delay, cutoff)
+end
+
+# Any other law is rebuilt on its values, with its `primal_distribution`,
+# which falls back to `map_params`, and counted out of differentiation.
+# On a replay the count is worked out again: fewer lags than were recorded
+# keep the recorded ones, and more are an error.
+function _delay_lags(gt, max_delay, cutoff)
+    count = () -> CR.delay_lags(_plain_gt(gt); max_delay, cutoff)
+    return nondifferentiable(count; accept = _fewer_lags)()
+end
+
+function _fewer_lags(recorded, needed)
+    needed <= recorded || throw(
+        ArgumentError(
+            "a gradient recorded with $(recorded - 1) days of the " *
+                "generation time, and replayed at new parameters, needs " *
+                "$(needed - 1); pass `max_delay` of at least $(needed - 1) " *
+                "to fix the number of days"
+        )
+    )
+    return true
 end
 
 function _check_cutoff(cutoff)
@@ -58,75 +76,17 @@ function _plain_gt(gt)
     return safe_partype(gt) <: AbstractFloat ? gt : primal_distribution(gt)
 end
 
-function _plain_gt_lags(gt, max_delay, cutoff)
-    # A fractional `max_delay` is rounded up to a whole day.
-    _fixed_length(max_delay) && return ceil(Int, max_delay) + 1
-    return _default_steps(gt, cutoff) + 1
-end
-
-_fixed_length(max_delay) = max_delay !== nothing
-
-function _default_steps(gt, cutoff)
-    upper = Float64(maximum(gt))
-    return isfinite(upper) ? max(1, ceil(Int, upper)) :
-        _quantile_steps(gt, 1 - cutoff)
-end
-
-# The lags 0 to `lags - 1` may leave out at most `cutoff` of the GT mass.
-function _check_lags(gt, lags, max_delay, cutoff)
-    left_out = 1 - cdf(gt, lags - 1)
-    left_out > cutoff || return nothing
-    steps = _default_steps(gt, cutoff)
-    lost = round(left_out; sigdigits = 3)
-    _fixed_length(max_delay) && throw(
-        ArgumentError(
-            "`max_delay = $(max_delay)` leaves out $(lost) of the " *
-                "generation time mass, more than `cutoff = $(cutoff)`; " *
-                "raise `max_delay` to at least $(steps), or leave it unset " *
-                "to use the default"
-        )
-    )
-    throw(
-        ArgumentError(
-            "this compiled tape was recorded with $(lags - 1) days of the " *
-                "generation time, which leave out $(lost) of its mass here, " *
-                "more than `cutoff = $(cutoff)`; pass `max_delay` of at " *
-                "least $(steps) to fix the number of days"
-        )
-    )
-end
-
-# The smallest whole number of days `n`, at least 1, with
-# `cdf(gt, n) >= target`: doubling to bracket it, then bisection.
-function _quantile_steps(gt, target)
-    reached(n) = cdf(gt, n) >= target
-    hi = 1
-    while !reached(hi)
-        hi > 2^40 && throw(
-            ArgumentError(
-                "the generation time does not reach its " *
-                    "$(target) quantile on a finite number of days"
-            )
-        )
-        hi *= 2
-    end
-    lo = hi ÷ 2
-    while hi - lo > 1
-        mid = (lo + hi) ÷ 2
-        reached(mid) ? (hi = mid) : (lo = mid)
-    end
-    return hi
-end
-
-# The recurrence over a GT: a GT law, anything with a `cdf` and a
-# `maximum`, is discretised on lags up to its largest included delay, and
+# The recurrence over a GT: a GT law, anything with a `cdf`, a `minimum`
+# and a `maximum`, is discretised on lags up to its largest included delay, and
 # daily masses and a built `Recurrence` are used as they are.
 #
 # A GT law keeps its mass on day 0, the cases a case infects on its own day,
 # as the recurrence's same-day weight, so the masses sum to one and flat
 # incidence has R = 1. Nothing is rescaled.
 function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
-    _check_law(gt, "generation time"; unary = (maximum,), binary = (cdf,))
+    _check_law(
+        gt, "generation time"; unary = (minimum, maximum), binary = (cdf,)
+    )
     masses = CR.delay_masses(gt, _gt_lags(gt, max_delay, cutoff))
     return Recurrence(masses[2:end]; same_day = masses[1], kwargs...)
 end
