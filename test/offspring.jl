@@ -9,5 +9,5 @@
     # An offspring law counts cases.
     msg = "an offspring law counts secondary cases"
     @test_throws msg reproduction_number(Offspring(), Normal(-3, 1))
-    @test_throws msg transmission_share(Gamma(2.0, 1.0); top = 0.2)
+    @test_throws msg controlled(Gamma(2.0, 1.0), 0.5)
 end

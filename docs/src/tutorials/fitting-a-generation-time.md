@@ -28,14 +28,18 @@ The log-likelihood scores the gaps under the serial interval it implies, with th
 
 ```@example fitting-gt
 using DistributionsInference, Bijectors, Optim
+using DistributionsInference: from_inference, to_logdensity
 
 si_loglik(gt, gaps) = loglikelihood(serial_interval(gt, incubation), gaps)
 
-prob = distribution_to_logdensity(Gamma(2.0, 2.0), gaps; loglik = si_loglik)
-objective = logdensity_to_objective(prob)
-start = DistributionsInference.to_unconstrained(prob)
-fit = optimize(objective, start, LBFGS())
-gt_fit = objective_to_distribution(prob, Optim.minimizer(fit))
+prob = to_logdensity(
+    Gamma(2.0, 2.0), gaps; loglik = si_loglik, unconstrained = true
+)
+fit = optimize(
+    z -> -DistributionsInference.logdensity(prob, z),
+    DistributionsInference.to_unconstrained(prob), LBFGS()
+)
+gt_fit = from_inference(prob, Optim.minimizer(fit))
 ```
 
 ## Pass the fitted generation time in

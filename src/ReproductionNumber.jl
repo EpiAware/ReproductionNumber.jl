@@ -19,9 +19,9 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 using ComposableRecurrences: ComposableRecurrences, Recurrence
 using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
 using Distributions: Distributions, Bernoulli, DiscreteUnivariateDistribution,
-    Gamma, MixtureModel, cdf, mean, mgf, params, pdf, probs, support
-using EpiAwareADTools: cdf_ad_safe, nondifferentiable, primal_distribution,
-    safe_partype
+    Gamma, MixtureModel, cdf, mean, mgf, params, probs, support
+using EpiAwareADTools: cdf_ad_safe, has_own_method, nondifferentiable,
+    primal_distribution, safe_partype
 using ForwardDiff: derivative
 using LinearAlgebra: I, UniformScaling, dot, eigen, eigvals
 using PrecompileTools: @compile_workload, @setup_workload
@@ -34,9 +34,7 @@ const CR = ComposableRecurrences
 include("docstrings.jl")
 
 export reproduction_number, growth_rate
-export extinction_probability, controlled, end_of_outbreak
-export chain_summary, extinction_share, transmission_share, case_share,
-    cluster_share
+export controlled, end_of_outbreak
 
 # The method types are public but not exported, so they are written
 # `ReproductionNumber.Instantaneous` or imported by name.
@@ -54,10 +52,9 @@ include("instantaneous.jl")
 include("case.jl")
 include("next_generation.jl")
 include("offspring.jl")
-include("extinction.jl")
 include("controlled.jl")
 include("end_of_outbreak.jl")
-include("summaries.jl")
+include("generations.jl")
 include("precompile.jl")
 
 end # module ReproductionNumber

@@ -1,5 +1,6 @@
 @testitem "controlled with a fixed p" begin
     using ReproductionNumber: Offspring
+    using ConvolvedDistributions: extinction_probability
     using Distributions
     law = NegativeBinomial(0.5, 0.2)
     for p in (0.1, 0.3, 0.9)
@@ -48,6 +49,7 @@ end
 end
 
 @testitem "controlled with a law for p" begin
+    using ConvolvedDistributions: extinction_probability
     using Distributions
     law = NegativeBinomial(0.5, 0.5 / (0.5 + 4.0))
     plaw = Beta(2.0, 4.0)

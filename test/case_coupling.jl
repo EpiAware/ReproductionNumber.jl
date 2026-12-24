@@ -52,6 +52,14 @@ end
     @test_throws "a same-day weight constant over time" reproduction_number(
         Case(day0), fill(5.0, 6); history = zeros(2)
     )
+    # A weight on day 0 for each pair of strata is not one same-day weight.
+    using Distributions: Gamma
+    using CensoredDistributions
+    d = Gamma(2.0, 1.0)
+    pairs = Recurrence(CR.Pairwise([d d; d d]); lags = 3)
+    @test_throws "each pair of strata" reproduction_number(
+        Case(pairs), inc; history = zeros(2, 3)
+    )
     # One per stratum is constant over time, so it runs.
     strata = Recurrence([0.6, 0.4]; same_day = PerStratum([0.1, 0.2]))
     @test size(reproduction_number(Case(strata), inc; history)) == (2, 6)

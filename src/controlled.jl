@@ -81,16 +81,23 @@ function controlled(law, p)
         [compound(law, Bernoulli(q)) for q in support(p)], probs(p)
     )
     _check_mass(law, p)
-    return mixed(q -> compound(law, Bernoulli(q)), p)
+    return mixed(_Survivors(law), p)
 end
+
+# The offspring that survive control, for a survival probability `q`. A
+# callable struct, not a closure, so ConvolvedDistributions rebuilds the
+# offspring law with its parameters and a compiled ReverseDiff tape can
+# replay it.
+struct _Survivors{L}
+    law::L
+end
+(s::_Survivors)(q) = compound(s.law, Bernoulli(q))
 
 # The mixed law's total probability, its PGF at one, on plain values.
 function _check_mass(law, p)
     total = nondifferentiable(
         () -> pgf(
-            mixed(
-                q -> compound(_plain_gt(law), Bernoulli(q)), _plain_gt(p)
-            ),
+            mixed(_Survivors(_plain_gt(law)), _plain_gt(p)),
             1.0
         )
     )()
