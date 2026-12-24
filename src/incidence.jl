@@ -150,6 +150,23 @@ The output has the shape of `Rt`.
     `nothing`: a number, a vector over time, a strata × time matrix or a
     `PerStratum` of one value per stratum, as ComposableRecurrences' `add`
     takes. They are part of the output and infect others from their own day.
+
+The output starts on the first day of `Rt`, so a `seed` leaves out the days
+before it.
+Where those days are needed too, such as before a reporting delay, build the
+same history with ComposableRecurrences and pass it as `history`:
+
+```julia
+import ComposableRecurrences as CR
+r = method.recurrence
+history = CR.exponential_history(
+    seed, CR.growth(r, first(Rt)).rate, CR.nlags(r)
+)
+incidence = vcat(history, reproduction_number(method, Rt; history))
+```
+
+For a matrix `Rt`, take the rate at `CR.PerStratum(Rt[:, 1])` and join the
+days with `hcat`.
 """
 function reproduction_number(
         method::Incidence, Rt::AbstractVecOrMat; history = nothing,

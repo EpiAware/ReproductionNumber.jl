@@ -89,3 +89,30 @@ end
         m, [1.2 1.2; 0.0 1.2]; seed = 10.0
     )
 end
+
+@testitem "The seeded days, built as the docstring shows, match a seed" begin
+    using ReproductionNumber: Incidence
+    using CensoredDistributions, Distributions
+    import ComposableRecurrences as CR
+    method = Incidence(Gamma(2.5, 2.0))
+    r = method.recurrence
+    Rt = [1.4, 1.3, 1.2, 1.1, 1.0]
+    history = CR.exponential_history(
+        10.0, CR.growth(r, first(Rt)).rate, CR.nlags(r)
+    )
+    @test reproduction_number(method, Rt; history) ==
+        reproduction_number(method, Rt; seed = 10.0)
+    incidence = vcat(history, reproduction_number(method, Rt; history))
+    @test length(incidence) == CR.nlags(r) + length(Rt)
+    # The days before the first grow at the rate the first Rt implies.
+    @test incidence[end - length(Rt)] / incidence[end - length(Rt) - 1] ≈
+        exp(CR.growth(r, first(Rt)).rate)
+    # One history per stratum for a matrix.
+    R2 = [1.4 1.3 1.2; 1.1 1.0 0.9]
+    rate = CR.growth(r, CR.PerStratum(R2[:, 1])).rate
+    h2 = CR.exponential_history([10.0, 5.0], rate, CR.nlags(r))
+    @test reproduction_number(method, R2; history = h2) ==
+        reproduction_number(method, R2; seed = [10.0, 5.0])
+    @test size(hcat(h2, reproduction_number(method, R2; history = h2))) ==
+        (2, CR.nlags(r) + 3)
+end
