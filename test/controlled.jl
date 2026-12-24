@@ -19,6 +19,19 @@
     @test [pdf(controlled(law, 1.0), x) for x in 0:10] ≈
         [pdf(law, x) for x in 0:10]
     @test pdf(controlled(Poisson(2.0), 0.0), 0) ≈ 1
+    @test_throws DomainError controlled(law, 1.5)
+    @test_throws DomainError controlled(law, -0.1)
+end
+
+@testitem "controlled is differentiable at full and no survival" begin
+    using Distributions, ForwardDiff
+    nb(R, k) = NegativeBinomial(k, k / (k + R))
+    # The mean is p R, so its derivative in p is R at every p, the ends
+    # included.
+    for p in (0.0, 0.5, 1.0)
+        f = x -> mean(controlled(nb(2.0, 0.5), x[1]))
+        @test ForwardDiff.gradient(f, [p]) ≈ [2.0]
+    end
 end
 
 @testitem "controlled with a law for p" begin
