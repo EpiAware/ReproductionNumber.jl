@@ -18,17 +18,11 @@ Full signatures and docstrings live in [Public API](lib/public.md) or via `@doc 
 - `NextGeneration`: R0 from the next-generation matrix of a compartmental model.
 - `Offspring`: R from an offspring law.
 - `ReproductionMethod`: Supertype of every reproduction number method.
-- `case_share`: The smallest share of cases that causes the `top` share of transmission.
-- `chain_summary`: The size, number of generations, duration and extinction of one transmission chain.
-- `cluster_share`: The share of clusters whose size exceeds `size`.
 - `controlled`: The offspring law under control, where each transmission survives an intervention with probability `p`.
 - `end_of_outbreak`: The probability that an outbreak is over at time `at`: that no case after `at` is infected by the cases so far.
-- `extinction_probability`: The probability that a branching process with offspring law `law` has died out by generation `generations`, from one initial case.
-- `extinction_share`: The share of outbreaks that went extinct: that ended with no open case.
 - `growth_rate`: The growth rate at which a renewal process with reproduction number `R` grows, the inverse of `reproduction_number(method, r)`.
 - `next_generation_eigen`: The dominant eigenvalue and eigenvectors of a next-generation matrix.
 - `reproduction_number`: Reproduction number from `x` by `method`.
-- `transmission_share`: The share of transmission caused by the most infectious `top` share of cases.
 
 ## Overview
 
