@@ -278,6 +278,8 @@ end
     msg = "rates out of each infected stage"
     @test_throws msg reproduction_number(NextGeneration(-V), F)
     @test_throws msg next_generation_eigen(F, -V)
+    # F in place of V is refused when the method is built.
+    @test_throws "not swapped" NextGeneration(F)
     @test_throws "F needs non-negative rates" reproduction_number(
         NextGeneration([1.0 0.0; 0.0 1.0]), [-2.0 0.0; 0.0 -3.0]
     )
