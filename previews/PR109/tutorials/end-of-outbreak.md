@@ -67,4 +67,4 @@ draw(
 )
 ```
 
-![](iuopezv.png){width=600px height=450px}
+![](wwmcnwy.png){width=600px height=450px}

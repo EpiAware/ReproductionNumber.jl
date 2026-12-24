@@ -98,7 +98,7 @@ draw(
 )
 ```
 
-![](iisqqxx.png){width=600px height=450px}
+![](qsuuomd.png){width=600px height=450px}
 
 ## Running out of people
 
@@ -120,7 +120,7 @@ draw(
 )
 ```
 
-![](gavdvqe.png){width=600px height=450px}
+![](dlbrsxq.png){width=600px height=450px}
 
 ## Modifiers, imports and strata with no pressure
 

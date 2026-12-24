@@ -62,7 +62,8 @@ down.
 `max_delay` and `cutoff` set the GT discretisation, and a GT law needs the
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` needs `using CensoredDistributions` first.
-`Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
+`Case(masses)` takes the daily GT masses on lags 1, 2, … directly, with no
+same-day share.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `Case(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
@@ -148,7 +149,8 @@ A GT with no `mgf` is discretised even without `max_delay`.
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
-`GrowthRate(masses)` takes the daily GT masses on lags 1, 2, … directly.
+`GrowthRate(masses)` takes the daily GT masses on lags 1, 2, … directly,
+with no same-day share.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `GrowthRate(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
@@ -156,7 +158,7 @@ A recurrence whose kernel or coupling varies over time has a growth rate per
 step, so it is refused; `ComposableRecurrences.growth(r, R; at = t)` gives
 the rate at step `t`.
 The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
-``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.606.
+``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.576.
 
 # Examples
 
@@ -249,22 +251,33 @@ largest delay the kernel includes.
 Without `max_delay`, a GT with a finite upper bound, such as a truncated one,
 runs to that bound, and any other GT to its `1 - cutoff` quantile, with
 `cutoff = 1e-3` by default.
-`max_delay` is a cap: a larger value changes nothing, and a smaller one that
-leaves out more than `cutoff` of the GT mass raises an error.
-`cutoff` bounds the GT mass past `max_delay`; the renewal kernel also drops
-lag 0, so it keeps the GT mass from lag 1 to `max_delay`.
+`max_delay` sets the number of days, whatever the GT, and one that leaves
+out more than `cutoff` of the GT mass raises an error.
+`cutoff` bounds the GT mass past `max_delay`.
+The GT mass on day 0 is kept as same-day transmission, ComposableRecurrences'
+`same_day`: the cases a case infects on its own day join that day's
+incidence.
+Nothing is rescaled, so flat incidence has R = 1 up to the mass past
+`max_delay`.
+Cases in `history` are taken as they are, their own same-day infections
+already among them; from the first day on, each day's cases add their own.
+Cases from outside, such as imports, are passed as `add`, ComposableRecurrences'
+add input, and join their day's incidence; an imported case infects others on
+its own day too, through the same-day weight.
 `history` may have any number of days: a shorter one than the kernel is
 padded with zeros before its first day, and a longer one uses its last days.
-A default length that follows the GT parameters is fixed when a compiled
-ReverseDiff tape is recorded.
-Inside a fit, leave `max_delay` unset, or set it generously, since a
-parameter value that moves mass past it raises an error.
+A compiled ReverseDiff tape keeps the number of days it was recorded with.
+A replay where those days leave out more than `cutoff` of the GT mass raises
+an error that asks for `max_delay`, so pass one to compile a tape.
+Inside a fit, set `max_delay` generously, since a parameter value that moves
+mass past it raises an error.
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
 A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
 method, and under AD a law that is not a Distributions type also needs an
 `EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
-`Incidence(masses)` takes the daily GT masses on lags 1, 2, … directly.
+`Incidence(masses)` takes the daily GT masses on lags 1, 2, … directly,
+with no same-day share.
 Their elements may be any `Number`, such as masses Reactant has traced.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
@@ -346,7 +359,7 @@ same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
 `Instantaneous(masses; window, prior)` takes the daily GT masses on lags 1,
-2, … directly.
+2, … directly, with no same-day share.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `Instantaneous(r; window, prior)` uses a built ComposableRecurrences
@@ -945,6 +958,10 @@ The output has the shape of `Rt`.
     number or one per stratum. The history before it grows at the rate the
     first `Rt` implies for the recurrence, as an epidemic already growing
     would.
+  - `add`: the cases added from outside on each day, such as imports, or
+    `nothing`: a number, a vector over time, a strata × time matrix or a
+    `PerStratum` of one value per stratum, as ComposableRecurrences' `add`
+    takes. They are part of the output and infect others from their own day.
 
 The Gamma posterior of Rt at each time, from `incidence`.
 

@@ -96,7 +96,7 @@ draw(
 )
 ```
 
-![](hjbxmzf.png){width=600px height=450px}
+![](eqogzvz.png){width=600px height=450px}
 
 ## Control
 

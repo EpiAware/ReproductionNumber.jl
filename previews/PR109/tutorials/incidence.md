@@ -22,7 +22,7 @@ draw(
 )
 ```
 
-![](sugrrqn.png){width=600px height=450px}
+![](zggsjyq.png){width=600px height=450px}
 
 Incidence grows while Rt is above one and falls once it drops below one. The history seeds the recurrence, with one value per lag.
 
@@ -49,7 +49,7 @@ draw(
 )
 ```
 
-![](jmjkncr.png){width=600px height=450px}
+![](ditlbmy.png){width=600px height=450px}
 
 Pass a `coupling` matrix to `Incidence` to mix strata, as in ComposableRecurrences' `Recurrence`.
 

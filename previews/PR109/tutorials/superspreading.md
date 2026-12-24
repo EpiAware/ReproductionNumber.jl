@@ -64,7 +64,7 @@ draw(
 )
 ```
 
-![](tndpefr.png){width=600px height=450px}
+![](kaucxlu.png){width=600px height=450px}
 
 ## Transmission trees
 
