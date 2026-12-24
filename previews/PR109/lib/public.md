@@ -1079,18 +1079,9 @@ R combined over strata is an average over who is infectious now, not the
 dominant eigenvalue of the next-generation matrix; for that, see
 [`NextGeneration`](@ref ReproductionNumber.NextGeneration).
 
-Depletion stays in, so this is the effective R: each infection a stratum
-causes counts as drawn from the pool of the stratum it lands in.
-This needs no modifier undone while each modifier acts on each stratum
-alone.
-`ByCause()` does not support a modifier that moves infections between
-strata, such as a `Redistribute`; use `ByPlace()` there.
-Infections added from outside are not supported together with a modifier,
-since they pass through it; pass a recurrence without modifiers, or
-infections that do not include the imports.
-With `ByCause()`, infections in a stratum with no pressure on it cannot be
-credited to any stratum, so they drop out of every stratum's count; pass
-imports as `add` so they are not mistaken for local transmission.
+Depletion stays in, so this is the effective R.
+The [tutorial](@ref r-after-fitting) covers modifiers, imports and strata
+with no pressure.
 
 # Arguments
 

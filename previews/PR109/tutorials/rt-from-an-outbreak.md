@@ -91,7 +91,7 @@ plt = data(bands) *
 draw(plt; axis = (ylabel = "Rt",))
 ```
 
-![](dizngkv.png){width=600px height=450px}
+![](tdjgozf.png){width=600px height=450px}
 
 The case reproduction number leads because it looks forward: a case's R counts the cases it later infected. Cases near the end have few later cases to count, so their R is biased down.
 

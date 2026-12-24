@@ -65,4 +65,4 @@ draw(
 )
 ```
 
-![](frqyzer.png){width=600px height=450px}
+![](rwuxijk.png){width=600px height=450px}

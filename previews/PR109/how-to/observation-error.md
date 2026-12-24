@@ -97,7 +97,7 @@ draw(
 )
 ```
 
-![](lirvski.png){width=600px height=450px}
+![](enydafl.png){width=600px height=450px}
 
 ## From a fit to the reproduction numbers
 

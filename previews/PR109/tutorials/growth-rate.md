@@ -77,7 +77,7 @@ draw(
 )
 ```
 
-![](ckwdkwi.png){width=600px height=450px}
+![](ierzyip.png){width=600px height=450px}
 
 ## The discretised GT
 
