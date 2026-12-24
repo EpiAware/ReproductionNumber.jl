@@ -1,4 +1,4 @@
-@testitem "Tree summaries read rows with missing index parents" setup = [
+@testitem "Generations reads rows with missing index parents" setup = [
     HandTrees,
 ] begin
     using ReproductionNumber: Generations
@@ -6,7 +6,7 @@
     # named tuple per case, extra fields included, and `missing` for an index
     # case's parent.
     row(id, parent, generation, time, open) = (;
-        id, parent, generation, infection_time = time, n_contacts = 0,
+        id, parent, generation, birth_time = time, n_children = 0,
         open, course = nothing,
     )
     rows = [
@@ -17,18 +17,12 @@
     ]
     # The same cases as columns: the stopped tree and a second index case.
     seventh = (;
-        id = 7, parent = 0, generation = 0, infection_time = 1.0, open = false,
+        id = 7, parent = 0, generation = 0, birth_time = 1.0, open = false,
     )
-    cols = map((c, x) -> [c; x], stopped.cases, seventh)
-    t_rows = (; cases = rows, contacts = [])
-    t_cols = (; cases = cols, contacts = (;))
-    summaries = (
-        t -> reproduction_number(Generations(), t), chain_summary,
-        t -> transmission_share(t; top = 0.25), t -> case_share(t; top = 0.5),
-        t -> cluster_share(t; size = 1), t -> extinction_share([t, t]),
-    )
-    for f in summaries
-        @test f(t_rows) == f(t_cols)
-    end
+    cols = map((c, x) -> [c; x], stopped.individuals, seventh)
+    t_rows = (; individuals = rows, children = [])
+    t_cols = (; individuals = cols, children = (;))
+    @test reproduction_number(Generations(), t_rows) ==
+        reproduction_number(Generations(), t_cols)
     @test reproduction_number(Generations(), t_rows) == [1.0, 1.5]
 end

@@ -165,8 +165,8 @@ function _check_law(law, what; unary = (), binary = ())
     # cannot run method reflection.
     T = typeof(law)
     has = nondifferentiable(
-        () -> all(f -> _has_law_method(f, Tuple{T}), unary) &&
-            all(f -> _has_law_method(f, Tuple{T, Float64}), binary)
+        () -> all(f -> has_own_method(f, Tuple{T}), unary) &&
+            all(f -> has_own_method(f, Tuple{T, Float64}), binary)
     )()
     has || _law_error(law, what, unary, binary)
     return nothing
@@ -194,38 +194,4 @@ end
                 "type $(typeof(law))"
         )
     )
-end
-
-# Whether `f` has a method for the argument types `types` that is written
-# for the law, not a catch-all fallback such as Statistics' `mean(itr)`.
-# The rule looks at the declared type of the law argument of the method
-# `which` picks: it is a catch-all when that type is `Any`, or a bare type
-# variable with upper bound `Any` (`f(x::T) where {T}`). Any narrower
-# declaration passes, including an abstract supertype of the law
-# (`mean(::AbstractLaw)`) or a `Union`. So the rule rejects methods that take
-# anything; it does not prove the method suits the law.
-# The lookup (`hasmethod` and `which`, a few microseconds) is cached per pair
-# of function and argument types, as ConvolvedDistributions caches
-# `_has_own_quantile`. The cached answer is refreshed when the world age moves,
-# so a method defined later is still seen. Reads and writes take
-# `_LAW_METHOD_LOCK`, so concurrent callers are safe.
-const _LAW_METHOD_CACHE = Dict{Tuple{DataType, DataType}, Tuple{UInt, Bool}}()
-const _LAW_METHOD_LOCK = ReentrantLock()
-
-function _has_law_method(f::F, ::Type{S}) where {F, S}
-    # The key is known at compile time, so a cached read does not allocate.
-    key = (F, S)
-    world = Base.tls_world_age()
-    hit = @lock _LAW_METHOD_LOCK get(_LAW_METHOD_CACHE, key, nothing)
-    hit !== nothing && hit[1] == world && return hit[2]
-    own = _lookup_law_method(f, S)
-    @lock _LAW_METHOD_LOCK _LAW_METHOD_CACHE[key] = (world, own)
-    return own
-end
-
-function _lookup_law_method(f, types)
-    hasmethod(f, types) || return false
-    arg = Base.unwrap_unionall(which(f, types).sig).parameters[2]
-    arg isa TypeVar && (arg = arg.ub)
-    return arg !== Any
 end
