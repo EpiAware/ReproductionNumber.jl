@@ -76,6 +76,12 @@ end
     struct NoRange end
     msg = "law for `p` must be a law with `minimum` and `maximum`"
     @test_throws msg controlled(DuckLaw(Poisson(2.0)), NoRange())
+    # A GT law needs its `minimum`, so a delay below zero can be refused.
+    struct NoMinimum end
+    Distributions.cdf(::NoMinimum, x::Real) = cdf(Gamma(2.5, 2.0), x)
+    Base.maximum(::NoMinimum) = Inf
+    msg = "generation time must be a law with `minimum`, `maximum` and `cdf`"
+    @test_throws msg Incidence(NoMinimum())
 end
 
 @testitem "A law may declare its methods on an abstract supertype" begin

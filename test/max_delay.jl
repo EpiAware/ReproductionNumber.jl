@@ -109,7 +109,7 @@ end
     @test ReproductionNumber._gt_lags(gt, 20.2, 2.0e-3) == 22
     # The default is the shortest length within the cutoff, so a shorter one
     # leaves out too much.
-    msg = "raise `max_delay` to at least 21"
+    msg = "it needs max_delay >= 21"
     @test_throws msg Incidence(gt; max_delay = 19.5)
 end
 
@@ -119,7 +119,7 @@ end
     gt = Gamma(2.5, 2.0)
     # 0.00125 of the mass lies past 20 days, and 0.0104 past 15.
     for method in (GrowthRate, Incidence, Instantaneous, Case)
-        msg = "raise `max_delay` to at least 21"
+        msg = "it needs max_delay >= 21"
         @test_throws msg method(gt; max_delay = 20)
         @test method(gt; max_delay = 20, cutoff = 2.0e-3) isa method
         @test_throws ArgumentError method(gt; max_delay = 15, cutoff = 2.0e-3)
@@ -145,7 +145,7 @@ end
             history = fill(10.0, 20)
         )
     )
-    @test_throws "raise `max_delay` to at least 21" ForwardDiff.gradient(
+    @test_throws "it needs max_delay >= 21" ForwardDiff.gradient(
         f, [2.5, 2.0]
     )
     g(θ) = sum(
