@@ -28,7 +28,7 @@ TestItemRunner = "f8b46487-2199-4994-9208-9a1283c18c0a"
 TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 
 [sources]
-CensoredDistributions = {rev = "6b62c2fd585c71e2272cafd809c262e00a6dbc87", url = "https://github.com/EpiAware/CensoredDistributions.jl"}
+CensoredDistributions = {rev = "3f26b2a4ebdfa0a11f936bc50e1875e0c5210a3c", url = "https://github.com/EpiAware/CensoredDistributions.jl"}
 ComposableRecurrences = {rev = "df3c392b4db5eac59e39bb2d71b99ac8b8cc24a1", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
 ConvolvedDistributions = {rev = "56e339d179f41c2cb857a65e918912f46e59793b", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
 EpiAwareADTools = {rev = "e68050f9cbf5a19c4ac47419dc7858153b267ead", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
