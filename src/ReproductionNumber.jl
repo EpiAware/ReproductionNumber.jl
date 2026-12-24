@@ -40,8 +40,13 @@ export chain_summary, extinction_share, transmission_share, case_share,
 
 # The method types are public but not exported, so they are written
 # `ReproductionNumber.Instantaneous` or imported by name.
-public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case,
+public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case, Implied,
     NextGeneration, Offspring, Generations
+
+# The pieces the series methods share: infections and pressure, combined
+# over strata and days, then divided.
+public Transmission, transmission, combine, group_weights, Attribution, ByCause,
+    ByPlace
 
 # The next-generation eigen-decomposition, for packages that build on it.
 public next_generation_eigen
@@ -52,6 +57,8 @@ include("growth_rate.jl")
 include("incidence.jl")
 include("instantaneous.jl")
 include("case.jl")
+include("transmission.jl")
+include("implied.jl")
 include("next_generation.jl")
 include("offspring.jl")
 include("extinction.jl")

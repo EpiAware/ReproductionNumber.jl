@@ -131,7 +131,10 @@ function _gt_recurrence(gt; max_delay, cutoff, kwargs...)
     return Recurrence(masses[2:end]; same_day = masses[1], kwargs...)
 end
 
-function _gt_recurrence(
+# Inlined for Enzyme's default mode, which cannot otherwise differentiate a
+# call that returns a recurrence. The functions that build or pass on a
+# recurrence (`Implied`, `transmission`) are inlined for the same reason.
+@inline function _gt_recurrence(
         masses::AbstractVector{<:Number}; max_delay, cutoff, kwargs...
     )
     max_delay === nothing || throw(

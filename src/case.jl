@@ -156,21 +156,3 @@ function _transposed(c)
         )
     )
 end
-
-# Zero where there is no pressure. The divisor is one there, by arithmetic:
-# a select would be folded into the division, which then runs at zero.
-function _ratio_or_zero(num, den)
-    none = _at_most(den, 0)
-    ratio = num / (den + none * (one(den) - den))
-    return ifelse(none, zero(ratio), ratio)
-end
-
-# `den <= floor` on the value alone. ForwardDiff orders a dual by its
-# partials when the values are equal, so a pressure of zero seeded with a
-# positive partial, as in ReverseDiff's broadcast, is above zero; a bound just
-# above the floor keeps the values apart. It is at least the smallest normal
-# float, as XLA, under Reactant, flushes smaller ones to zero.
-function _at_most(den, floor)
-    bound = float(floor)
-    return den < max(nextfloat(bound), floatmin(bound))
-end

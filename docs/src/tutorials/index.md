@@ -30,6 +30,7 @@ The same call, `reproduction_number(method, ...)`, gives each estimand; the meth
 | R under control | [`Offspring`](@ref ReproductionNumber.Offspring) of [`controlled`](@ref ReproductionNumber.controlled) | offspring law and control level | R | [Offspring, control and extinction](@ref offspring) |
 | Rt, instantaneous | [`Instantaneous`](@ref ReproductionNumber.Instantaneous) | incidence | Gamma posterior of Rt | [Rt from an outbreak](@ref rt-from-an-outbreak) |
 | Rt, case | [`Case`](@ref ReproductionNumber.Case) | incidence | R per day of cases | [Rt from an outbreak](@ref rt-from-an-outbreak) |
+| Rt from a fitted model | [`Implied`](@ref ReproductionNumber.Implied) | a model's infections | R by stratum and by group of strata | [R after fitting a model](@ref r-after-fitting) |
 | R by generation | [`Generations`](@ref ReproductionNumber.Generations) | transmission tree | R by generation | [Superspreading and transmission trees](@ref superspreading) |
 | Expected incidence, from Rt | [`Incidence`](@ref ReproductionNumber.Incidence) | Rt | expected incidence | [Renewal incidence](@ref incidence) |
 

@@ -35,6 +35,7 @@ pages = [
         "From a fitted generation time to R" => "tutorials/fitting-a-generation-time.md",
         "Renewal incidence" => "tutorials/incidence.md",
         "Rt from an outbreak" => "tutorials/rt-from-an-outbreak.md",
+        "R after fitting a model" => "tutorials/r-after-fitting.md",
         "R0 from a compartmental model" => "tutorials/next-generation.md",
         "Rt along a compartmental model" => "tutorials/rt-along-an-ode.md",
         "Offspring, control and extinction" => "tutorials/offspring.md",

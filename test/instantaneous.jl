@@ -80,3 +80,19 @@ end
     @test scale.(post) == scale.(one_day)
     @test mean(post[1]) ≈ 1.5
 end
+
+@testitem "Instantaneous combines strata with the same pieces" begin
+    using ReproductionNumber: Instantaneous
+    using Distributions: Gamma, scale, shape
+    w = [0.6, 0.4]
+    inc = [10.0 12 9 7 5 3; 4 6 8 9 6 2]
+    h = fill(5.0, 2, 2)
+    m = Instantaneous(w; window = 2, prior = Gamma(1.0, 2.0))
+    pooled = reproduction_number(m, inc; history = h, groups = [1, 1])
+    @test size(pooled) == (1, 6)
+    total = reproduction_number(
+        m, vec(sum(inc; dims = 1)); history = vec(sum(h; dims = 1))
+    )
+    @test shape.(vec(pooled)) ≈ shape.(total)
+    @test scale.(vec(pooled)) ≈ scale.(total)
+end
