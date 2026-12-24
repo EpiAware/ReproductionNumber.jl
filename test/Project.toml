@@ -33,7 +33,7 @@ ComposableRecurrences = {rev = "836b05f73a25a2861d850f0933b944a56e8445e1", url =
 ConvolvedDistributions = {rev = "56e339d179f41c2cb857a65e918912f46e59793b", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
 EpiAwareADTools = {rev = "e68050f9cbf5a19c4ac47419dc7858153b267ead", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiAwarePackageTools = {rev = "b7c7d24e515cb7afc87b593014290da66bfc09c9", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
-LoweredDistributions = {rev = "666942ef8e4ef2016b57e4d3d216424005c7e098", url = "https://github.com/EpiAware/LoweredDistributions.jl"}
+LoweredDistributions = {rev = "e75e07f7e611b97245c0f6a364d346eb31e0686d", url = "https://github.com/EpiAware/LoweredDistributions.jl"}
 ReproductionNumber = {path = ".."}
 
 [compat]
