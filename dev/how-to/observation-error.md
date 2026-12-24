@@ -26,12 +26,12 @@ round.(infections[[1, 30, 60]]; digits = 1)
 
 ```ansi
 3-element Vector{Float64}:
-  27.6
- 189.0
-  36.0
+  28.1
+ 213.2
+  42.6
 ```
 
-`delay_masses` discretises the delay from infection to report on lags 0, 1, …, which suits `Convolution`. A `Recurrence` drops lag 0 instead, so the two kernels differ. `gain` is the share of infections that are reported.
+`delay_masses` discretises the delay from infection to report on lags 0, 1, …, which suits `Convolution`. `Incidence` reads the GT from lag 1 and keeps its lag-0 mass as same-day transmission, so the two kernels are built differently. `gain` is the share of infections that are reported.
 
 ```julia
 delay = ComposableRecurrences.delay_masses(LogNormal(1.5, 0.5), 15)
@@ -42,8 +42,8 @@ round.(expected[[1, 30, 60]]; digits = 1)
 ```ansi
 3-element Vector{Float64}:
   5.9
- 40.5
- 13.4
+ 45.0
+ 15.7
 ```
 
 The count law is any function from an expected count to a distribution, such as `Poisson` or a negative binomial with mean `μ` and dispersion `k`. `product_distribution` gives the joint law of the counts, whose `logpdf` is the log-likelihood of Rt.
@@ -57,7 +57,7 @@ logpdf(d, counts)
 ```
 
 ```ansi
--214.13260891284477
+-213.82271978564867
 ```
 
 A matrix of Rt, strata by time, gives a matrix of expected counts and a matrix-variate product law. `gain` follows the shape of the infections, so a vector is ascertainment over time and a strata-by-time matrix gives each stratum its own. A ComposableRecurrences `PerStratum` kernel gives each stratum its own delay.
@@ -110,9 +110,9 @@ R_case = reproduction_number(Case(gt), infections; history = history)
 
 ```ansi
 3×3 Matrix{Float64}:
- 10.0  1.4  1.38
- 30.0  1.4  0.79
- 50.0  0.8  0.74
+ 10.0  1.4  1.4
+ 30.0  1.4  0.81
+ 50.0  0.8  0.75
 ```
 
 ## Fitting

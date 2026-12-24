@@ -45,8 +45,8 @@ gt_fit = objective_to_distribution(prob, Optim.minimizer(fit))
 ```ansi
 Gamma distribution
 Parameters:
-  α = 2.116071537640708
-  θ = 2.539514427977711
+  α = 2.116071534844528
+  θ = 2.5395144313659404
 ```
 
 ## Pass the fitted generation time in
@@ -62,7 +62,7 @@ r = 0.1
 ```
 
 ```ansi
-(truth = 1.5774409656148782, fitted = 1.6142434511892236)
+(truth = 1.5774409656148782, fitted = 1.6142434510907495)
 ```
 
 Using the serial interval in place of the generation time is a common shortcut. The serial interval has the same mean but is wider, so it gives a lower R. Here a Gamma with the mean and variance of the observed gaps stands in for it.
@@ -124,10 +124,10 @@ estimates = [mean.(post[days]) R_case[days]]
 
 ```ansi
 4×4 Matrix{Float64}:
- 10.0  1.5  1.54  1.5
- 20.0  1.5  1.55  1.23
- 30.0  0.8  1.01  0.78
- 40.0  0.8  0.79  0.7
+ 10.0  1.5  1.53  1.52
+ 20.0  1.5  1.54  1.25
+ 30.0  0.8  1.01  0.79
+ 40.0  0.8  0.79  0.71
 ```
 
 The columns are the day, the true Rt, the instantaneous estimate and the case estimate. Both recover the drop in Rt; the case estimate leads it and the instantaneous estimate lags it.

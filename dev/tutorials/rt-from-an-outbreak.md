@@ -19,9 +19,9 @@ round.(incidence[[1, 25, 50]]; digits = 1)
 
 ```ansi
 3-element Vector{Float64}:
-  14.8
- 103.6
-  23.8
+  15.1
+ 115.9
+  27.6
 ```
 
 ## Instantaneous reproduction number
@@ -40,11 +40,11 @@ times = [10, 20, 30, 40, 50]
 
 ```ansi
 5×4 Matrix{Float64}:
- 10.0  1.51  1.28  1.75
- 20.0  1.5   1.35  1.66
+ 10.0  1.51  1.29  1.74
+ 20.0  1.5   1.36  1.65
  30.0  0.98  0.9   1.07
- 40.0  0.8   0.71  0.9
- 50.0  0.8   0.69  0.92
+ 40.0  0.8   0.72  0.89
+ 50.0  0.8   0.7   0.91
 ```
 
 The columns are the time, the posterior mean and the 95% interval. The estimate lags the drop in Rt by about half a window. The posteriors are distributions, so take `mean`, `quantile` or `rand` as needed.
