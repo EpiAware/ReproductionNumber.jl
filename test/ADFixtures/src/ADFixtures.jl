@@ -470,12 +470,24 @@ function _controlled_scenarios(with_reference)
             law; generations = 20
         )
     end
+    # The log pmf at 0 to 3 cases with the offspring law and p ~ Beta(a, b)
+    # both fitted, in (log R, log k, log a, log b) as offsets.
+    fitted = function (θ)
+        R, k = exp.(CONTROL0[1:2] .+ θ[1:2])
+        a, b = exp.(CONTROL_BETA0 .+ θ[3:4])
+        law = controlled(NegativeBinomial(k, k / (k + R)), Beta(a, b))
+        return sum(n -> logpdf(law, n), 0:3)
+    end
     return [
         _scenario(
             control, zeros(3), "controlled: NegBin logpdf", with_reference
         ),
         _scenario(
             shared, zeros(2), "controlled: extinction with Beta p",
+            with_reference
+        ),
+        _scenario(
+            fitted, zeros(4), "controlled: logpdf with law and Beta p fitted",
             with_reference
         ),
     ]

@@ -49,7 +49,18 @@ true
 """
 function controlled(law, p::Real)
     _check_offspring_law(law; unary = (mean,))
-    return compound(law, Bernoulli(p))
+    # Checked on its value alone: ForwardDiff orders a dual by its partials
+    # when the values are equal, so a `p` of one seeded with a positive
+    # partial is above one, and `Bernoulli`'s own check would refuse it.
+    nondifferentiable(_check_survival)(p)
+    return compound(law, Bernoulli(p; check_args = false))
+end
+
+function _check_survival(p)
+    0 <= p <= 1 || throw(
+        DomainError(p, "`p` is a probability, so it must lie on [0, 1]")
+    )
+    return nothing
 end
 
 # A law for `p` is mixed over, unless it holds all its mass at one value.
