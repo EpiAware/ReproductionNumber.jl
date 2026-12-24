@@ -16,34 +16,7 @@
 function _gt_lags(gt, max_delay, cutoff)
     _check_cutoff(cutoff)
     _check_max_delay(max_delay)
-    return max(2, _delay_lags(gt, max_delay, cutoff))
-end
-
-# `delay_lags` reads the values of a Distributions law's parameters itself,
-# and checks the count again on a replay.
-function _delay_lags(gt::UnivariateDistribution, max_delay, cutoff)
-    return CR.delay_lags(gt; max_delay, cutoff)
-end
-
-# Any other law is rebuilt on its values, with its `primal_distribution`,
-# which falls back to `map_params`, and counted out of differentiation.
-# On a replay the count is worked out again: fewer lags than were recorded
-# keep the recorded ones, and more are an error.
-function _delay_lags(gt, max_delay, cutoff)
-    count = () -> CR.delay_lags(_plain_gt(gt); max_delay, cutoff)
-    return nondifferentiable(count; accept = _fewer_lags)()
-end
-
-function _fewer_lags(recorded, needed)
-    needed <= recorded || throw(
-        ArgumentError(
-            "a gradient recorded with $(recorded - 1) days of the " *
-                "generation time, and replayed at new parameters, needs " *
-                "$(needed - 1); pass `max_delay` of at least $(needed - 1) " *
-                "to fix the number of days"
-        )
-    )
-    return true
+    return max(2, CR.delay_lags(gt; max_delay, cutoff))
 end
 
 function _check_cutoff(cutoff)

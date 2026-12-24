@@ -118,7 +118,7 @@
 
     @testset "A duck-typed GT, recorded short and replayed long" begin
         # A GT that is not a Distributions type is counted on its rebuilt
-        # values, and counted again on a replay.
+        # values by `delay_lags`, and counted again on a replay.
         duck(θ) = ADFixtures.DuckGT(gamma(θ))
         f = function (θ)
             m = Incidence(duck(θ))
@@ -128,7 +128,7 @@
         end
         tape = ReverseDiff.compile(ReverseDiff.GradientTape(f, x0))
         run = x0 .+ [0.3, 0.3]
-        @test_throws "pass `max_delay` of at least" ReverseDiff.gradient!(
+        @test_throws "it needs max_delay >=" ReverseDiff.gradient!(
             similar(run), tape, run
         )
         # A shorter GT keeps the recorded days, as a fresh run with that
