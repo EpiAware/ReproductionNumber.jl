@@ -65,12 +65,10 @@ A law argument, such as an offspring law or a generation time (GT), does not hav
 |                                                        Function |                                                                            Methods the law needs |
 | ---------------------------------------------------------------:| ------------------------------------------------------------------------------------------------:|
 |                         `reproduction_number(Offspring(), law)` |                                                                                `mean`, `minimum` |
-|                      `extinction_probability(law; generations)` |                                                                                 `pgf`, `minimum` |
-|                              `transmission_share`, `case_share` |                                                                         `mean`, `pdf`, `minimum` |
 |                                            `controlled(law, p)` |  what ConvolvedDistributions' `compound` needs: `pdf`, `mean`, `minimum` and an integer `eltype` |
 |                         `controlled(law, p)` with a law for `p` | what ConvolvedDistributions' `mixed` needs: `pdf`, `cdf`, `minimum`, `maximum`, `mean` and `var` |
 |                                   `GrowthRate(gt)`, closed form |                                                    `mgf`, which must accept a ForwardDiff `Dual` |
-| `GrowthRate`, `Incidence`, `Instantaneous`, `Case`, discretised |                                                              `cdf`, `maximum` and `delay_masses` |
+| `GrowthRate`, `Incidence`, `Instantaneous`, `Case`, discretised |                                                   `cdf`, `minimum`, `maximum` and `delay_masses` |
 
 A number or an array where a law is expected raises an `ArgumentError`, as does a law without the methods it needs.
 

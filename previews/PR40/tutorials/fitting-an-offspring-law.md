@@ -9,6 +9,7 @@ We simulate the number of secondary cases of 200 index cases.
 ```julia
 using ReproductionNumber, Distributions, Random, ReparameterisedDistributions
 using ReproductionNumber: Offspring
+using ConvolvedDistributions: extinction_probability
 
 Random.seed!(1)
 R, k = 1.6, 0.3
@@ -32,23 +33,24 @@ first(counts, 10)
 
 ## Fit a negative binomial
 
-`NegBin(R, k)` is a negative binomial in its mean and dispersion that DistributionsInference can fit. `distribution_to_logdensity` builds the log-density of a starting law and the data, and `logdensity_to_objective` turns it into a plain objective for any optimiser. `objective_to_distribution` turns the optimiser's minimiser back into a law.
+`reparameterise(NegativeBinomial; mean, dispersion)` is a negative binomial in its mean and dispersion, which DistributionsInference fits in those parameters. `to_logdensity` builds the log-density of a starting law and the data, on the unconstrained scale, so any optimiser can minimise its negative. `from_inference` turns the optimiser's minimiser back into a law of the same kind.
 
 ```julia
 using DistributionsInference, Bijectors, Optim
+using DistributionsInference: from_inference, to_logdensity
 
-prob = distribution_to_logdensity(NegBin(1.0, 0.5), counts)
-objective = logdensity_to_objective(prob)
-start = DistributionsInference.to_unconstrained(prob)
-fit = optimize(objective, start, LBFGS())
-law = objective_to_distribution(prob, Optim.minimizer(fit))
+template = reparameterise(NegativeBinomial; mean = 1.0, dispersion = 0.5)
+prob = to_logdensity(template, counts; unconstrained = true)
+fit = optimize(
+    z -> -DistributionsInference.logdensity(prob, z),
+    DistributionsInference.to_unconstrained(prob), LBFGS()
+)
+law = from_inference(prob, Optim.minimizer(fit))
 ```
 
 ```ansi
-NegBin distribution
-Parameters:
-  R = 1.4057806706085019
-  k = 0.34975016361715855
+reparameterise(NegativeBinomial; dispersion = 0.3497501632926512, mean = 1.4057806704490945)
+  native: NegativeBinomial(0.3497501632926512, 0.1992275820910489)
 ```
 
 ## Pass the fitted law in
@@ -58,7 +60,7 @@ reproduction_number(Offspring(), law)
 ```
 
 ```ansi
-1.4057806706085019
+1.4057806704490945
 ```
 
 ```julia
@@ -66,7 +68,7 @@ extinction_probability(law; generations = 100)
 ```
 
 ```ansi
-0.8420294759049483
+0.84202947605416
 ```
 
 The same law works with any other function that takes an offspring law. Swapping the optimiser for a sampler changes the fit, not this call.
