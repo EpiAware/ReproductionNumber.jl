@@ -44,4 +44,15 @@ end
     @test_throws "constant over time" reproduction_number(
         Case(varying), fill(5.0, 6); history = zeros(2)
     )
+    # Run backwards, a same-day weight that varies over time would be read
+    # at the wrong days.
+    day0 = Recurrence(
+        [0.6, 0.4]; same_day = TimeVarying([0.1, 0.1, 0.2, 0.2, 0.2, 0.2])
+    )
+    @test_throws "a same-day weight constant over time" reproduction_number(
+        Case(day0), fill(5.0, 6); history = zeros(2)
+    )
+    # One per stratum is constant over time, so it runs.
+    strata = Recurrence([0.6, 0.4]; same_day = PerStratum([0.1, 0.2]))
+    @test size(reproduction_number(Case(strata), inc; history)) == (2, 6)
 end

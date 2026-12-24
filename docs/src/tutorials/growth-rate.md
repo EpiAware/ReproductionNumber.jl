@@ -61,7 +61,7 @@ draw(
 
 A renewal model on days uses the GT discretised to daily masses.
 `GrowthRate(gt; max_delay)` uses that discretised GT, through ComposableRecurrences, so it matches such a model exactly.
-`max_delay` caps the number of days: a larger value changes nothing.
+`max_delay` sets the number of days.
 A `max_delay` that leaves out more than `cutoff` of the GT mass, `1e-3` by default, is an error.
 ComposableRecurrences discretises a continuous GT with CensoredDistributions, so load it first.
 

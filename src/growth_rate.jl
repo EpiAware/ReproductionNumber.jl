@@ -23,7 +23,8 @@ A GT with no `mgf` is discretised even without `max_delay`.
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` is discretised by ComposableRecurrences' CensoredDistributions
 extension, so load `using CensoredDistributions` first.
-`GrowthRate(masses)` takes the daily GT masses on lags 1, 2, … directly.
+`GrowthRate(masses)` takes the daily GT masses on lags 1, 2, … directly,
+with no same-day share.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `GrowthRate(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
@@ -31,7 +32,7 @@ A recurrence whose kernel or coupling varies over time has a growth rate per
 step, so it is refused; `ComposableRecurrences.growth(r, R; at = t)` gives
 the rate at step `t`.
 The two routes differ by the discretisation: for `Gamma(2.5, 2.0)` at
-``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.606.
+``r = 0.1`` the closed form gives 1.577 and the discretised GT 1.576.
 
 # Examples
 
@@ -155,11 +156,17 @@ function _mgf_or_nan(gt, t)
 end
 
 # A recurrence takes any number, such as one Reactant has traced; the `Real`
-# method keeps it ahead of the closed form's.
-function reproduction_number(method::GrowthRate{<:Recurrence}, r::Real)
+# method keeps it ahead of the closed form's. Inlined, as these pass on a
+# recurrence: Enzyme's default mode refuses one holding constant masses
+# beside a fitted coupling if the call is not inlined.
+@inline function reproduction_number(
+        method::GrowthRate{<:Recurrence}, r::Real
+    )
     return CR.growth_gain(method.gt, r)
 end
-function reproduction_number(method::GrowthRate{<:Recurrence}, r::Number)
+@inline function reproduction_number(
+        method::GrowthRate{<:Recurrence}, r::Number
+    )
     return CR.growth_gain(method.gt, r)
 end
 
@@ -307,10 +314,10 @@ function _euler_lotka_slope(gt, r)
     return -derivative(t -> log(mgf(gt, t)), -float(r))
 end
 
-function growth_rate(method::GrowthRate{<:Recurrence}, R::Real)
+@inline function growth_rate(method::GrowthRate{<:Recurrence}, R::Real)
     return CR.growth(method.gt, R).rate
 end
-function growth_rate(method::GrowthRate{<:Recurrence}, R::Number)
+@inline function growth_rate(method::GrowthRate{<:Recurrence}, R::Number)
     return CR.growth(method.gt, R).rate
 end
 

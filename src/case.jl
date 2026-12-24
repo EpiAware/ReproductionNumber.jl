@@ -31,7 +31,8 @@ down.
 `max_delay` and `cutoff` set the GT discretisation, and a GT law needs the
 same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 A continuous `gt` needs `using CensoredDistributions` first.
-`Case(masses)` takes the daily GT masses on lags 1, 2, … directly.
+`Case(masses)` takes the daily GT masses on lags 1, 2, … directly, with no
+same-day share.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `Case(r)` uses a built ComposableRecurrences `Recurrence` `r` as it is.
@@ -116,11 +117,27 @@ function _backward(r::Recurrence)
     isempty(r.modifiers) || throw(
         ArgumentError("`Case` reads incidence, so it takes no modifiers")
     )
-    return Recurrence(_backward_kernel(r.kernel), _transposed(r.coupling), ())
+    _check_backward_kernel(r.kernel)
+    # The kernel keeps its same-day weight.
+    return Recurrence(r.kernel; coupling = _transposed(r.coupling))
 end
 
-_backward_kernel(k::AbstractVector{<:Number}) = k
-function _backward_kernel(k)
+# One kernel shared by all strata and constant over time. A same-day weight
+# wraps the kernel in a type ComposableRecurrences keeps internal; only this
+# check reads it. The backward sum runs time in reverse, so the weight may
+# vary over strata but not over time.
+_check_backward_kernel(::AbstractVector{<:Number}) = nothing
+function _check_backward_kernel(k::CR._SameDay)
+    _check_backward_kernel(k.kernel)
+    k.weight isa Union{Number, CR.PerStratum} || throw(
+        ArgumentError(
+            "`Case` needs a same-day weight constant over time, got a " *
+                "$(nameof(typeof(k.weight)))"
+        )
+    )
+    return nothing
+end
+function _check_backward_kernel(k)
     throw(
         ArgumentError(
             "`Case` needs one kernel shared by all strata and constant over " *

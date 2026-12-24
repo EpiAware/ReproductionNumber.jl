@@ -1,6 +1,11 @@
 @testitem "max_delay defaults to the 1 - cutoff quantile" begin
     using ReproductionNumber: Incidence, Instantaneous, Case
     using ComposableRecurrences, CensoredDistributions, Distributions
+    # The GT masses from lag 1 with day 0 as the same-day weight.
+    function kept(gt, lags)
+        m = ComposableRecurrences.delay_masses(gt, lags)
+        return Recurrence(m[2:end]; same_day = m[1])
+    end
     gt = Gamma(2.5, 2.0)
     Rt = fill(1.2, 10)
     history = fill(10.0, 25)
@@ -8,7 +13,7 @@
     # the kernels run to lags 21 and 16, read from lag 0.
     for (kwargs, lags) in (((;), 22), ((; cutoff = 0.01), 17))
         y = reproduction_number(Incidence(gt; kwargs...), Rt; history)
-        @test y == Recurrence(gt; lags)(Rt; history)
+        @test y == kept(gt, lags)(Rt; history)
     end
     incidence = fill(12.0, 10)
     @test reproduction_number(Case(gt), incidence; history) ==
@@ -48,42 +53,61 @@ end
 @testitem "A truncated generation time runs to its upper bound" begin
     using ReproductionNumber: Incidence, GrowthRate
     using ComposableRecurrences, CensoredDistributions, Distributions
+    # The GT masses from lag 1 with day 0 as the same-day weight.
+    function kept(gt, lags)
+        m = ComposableRecurrences.delay_masses(gt, lags)
+        return Recurrence(m[2:end]; same_day = m[1])
+    end
     gt = truncated(Gamma(2.5, 2.0); upper = 12.0)
     Rt = fill(1.2, 10)
     history = fill(10.0, 13)
     @test reproduction_number(Incidence(gt), Rt; history) ==
-        Recurrence(gt; lags = 13)(Rt; history)
+        kept(gt, 13)(Rt; history)
     @test reproduction_number(GrowthRate(gt), 0.1) ==
-        ComposableRecurrences.growth_gain(Recurrence(gt; lags = 13), 0.1)
+        ComposableRecurrences.growth_gain(kept(gt, 13), 0.1)
 end
 
 @testitem "A GT with no mgf is discretised by default" begin
     using ReproductionNumber: GrowthRate
     using ComposableRecurrences, CensoredDistributions, Distributions
+    # The GT masses from lag 1 with day 0 as the same-day weight.
+    function kept(gt, lags)
+        m = ComposableRecurrences.delay_masses(gt, lags)
+        return Recurrence(m[2:end]; same_day = m[1])
+    end
     d = double_interval_censored(
         Gamma(2.5, 2.0), Uniform(0.0, 1.0); interval = 1
     )
     lags = ceil(Int, quantile(d, 0.999)) + 1
     @test reproduction_number(GrowthRate(d), 0.1) ==
-        ComposableRecurrences.growth_gain(Recurrence(d; lags), 0.1)
+        ComposableRecurrences.growth_gain(kept(d, lags), 0.1)
 end
 
-@testitem "max_delay is a cap that accepts any real number" begin
+@testitem "max_delay sets the number of days" begin
     using ReproductionNumber: Incidence
     using ComposableRecurrences, CensoredDistributions, Distributions
     gt = Gamma(2.5, 2.0)
     Rt = fill(1.2, 10)
     history = fill(10.0, 25)
-    default = reproduction_number(Incidence(gt), Rt; history)
-    # A cap past the default length changes nothing.
-    for max_delay in (21, 30, 100.0, Inf)
-        @test reproduction_number(Incidence(gt; max_delay), Rt; history) ==
-            default
+    # The default runs to day 21, where the mass left is under the cutoff.
+    @test ReproductionNumber._gt_lags(gt, nothing, 1.0e-3) == 22
+    @test reproduction_number(Incidence(gt; max_delay = 21), Rt; history) ==
+        reproduction_number(Incidence(gt), Rt; history)
+    # A longer one keeps more of the GT mass, whatever the GT.
+    for max_delay in (30, 100.0)
+        @test ReproductionNumber._gt_lags(gt, max_delay, 1.0e-3) ==
+            Int(max_delay) + 1
     end
-    # A fractional cap is rounded up to a whole day.
-    @test reproduction_number(Incidence(gt; max_delay = 20.2), Rt; history) ==
-        default
-    # The default is the shortest length within the cutoff, so a shorter cap
+    @test reproduction_number(Incidence(gt; max_delay = 30), Rt; history) ==
+        reproduction_number(
+        Incidence(ComposableRecurrences.Recurrence(gt; lags = 31)), Rt;
+        history
+    )
+    # An infinite one is an error, as the number of days must be finite.
+    @test_throws "must be a finite number" Incidence(gt; max_delay = Inf)
+    # A fractional one is rounded up to a whole day.
+    @test ReproductionNumber._gt_lags(gt, 20.2, 2.0e-3) == 22
+    # The default is the shortest length within the cutoff, so a shorter one
     # leaves out too much.
     msg = "raise `max_delay` to at least 21"
     @test_throws msg Incidence(gt; max_delay = 19.5)

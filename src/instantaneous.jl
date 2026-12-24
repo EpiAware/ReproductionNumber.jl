@@ -32,7 +32,7 @@ same methods, as for [`Incidence`](@ref ReproductionNumber.Incidence).
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
 `Instantaneous(masses; window, prior)` takes the daily GT masses on lags 1,
-2, … directly.
+2, … directly, with no same-day share.
 ComposableRecurrences' `delay_masses` starts at lag 0, so pass the GT law
 rather than its output.
 `Instantaneous(r; window, prior)` uses a built ComposableRecurrences
