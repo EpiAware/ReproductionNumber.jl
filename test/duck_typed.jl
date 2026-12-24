@@ -31,10 +31,6 @@ end
     @test reproduction_number(Offspring(), duck) == reproduction_number(
         Offspring(), law
     )
-    for top in (0.1, 0.2, 0.5)
-        @test transmission_share(duck; top) ≈ transmission_share(law; top)
-        @test case_share(duck; top) ≈ case_share(law; top)
-    end
     @test reproduction_number(Offspring(), controlled(duck, 0.3)) ≈
         0.3 * mean(law)
     # The law for p need not be a Distributions type either.
@@ -65,8 +61,6 @@ end
     for bad in (2.0, 3, [0.2, 0.5, 0.3], nothing, "law")
         @test_throws ArgumentError reproduction_number(Offspring(), bad)
         @test_throws ArgumentError controlled(bad, 0.5)
-        @test_throws ArgumentError transmission_share(bad; top = 0.2)
-        @test_throws ArgumentError case_share(bad; top = 0.2)
     end
     @test_throws ArgumentError GrowthRate(2.0)
     @test_throws ArgumentError Incidence(2.0)

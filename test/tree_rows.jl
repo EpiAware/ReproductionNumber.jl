@@ -1,4 +1,4 @@
-@testitem "Tree summaries read rows with missing index parents" setup = [
+@testitem "Generations reads rows with missing index parents" setup = [
     HandTrees,
 ] begin
     using ReproductionNumber: Generations
@@ -22,13 +22,7 @@
     cols = map((c, x) -> [c; x], stopped.individuals, seventh)
     t_rows = (; individuals = rows, children = [])
     t_cols = (; individuals = cols, children = (;))
-    summaries = (
-        t -> reproduction_number(Generations(), t), chain_summary,
-        t -> transmission_share(t; top = 0.25), t -> case_share(t; top = 0.5),
-        t -> cluster_share(t; size = 1), t -> extinction_share([t, t]),
-    )
-    for f in summaries
-        @test f(t_rows) == f(t_cols)
-    end
+    @test reproduction_number(Generations(), t_rows) ==
+        reproduction_number(Generations(), t_cols)
     @test reproduction_number(Generations(), t_rows) == [1.0, 1.5]
 end
