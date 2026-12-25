@@ -49,8 +49,8 @@ gt_fit = from_inference(prob, Optim.minimizer(fit))
 ```ansi
 Gamma distribution
 Parameters:
-  α = 2.1160715420358778
-  θ = 2.5395144222938124
+  α = 2.116071538950486
+  θ = 2.539514425998348
 ```
 
 ## Pass the fitted generation time in
@@ -66,7 +66,7 @@ r = 0.1
 ```
 
 ```ansi
-(truth = 1.5774409656148782, fitted = 1.6142434512464567)
+(truth = 1.5774409656148782, fitted = 1.6142434511284962)
 ```
 
 Using the serial interval in place of the generation time is a common shortcut. The serial interval has the same mean but is wider, so it gives a lower R. Here a Gamma with the mean and variance of the observed gaps stands in for it.
@@ -101,7 +101,7 @@ draw(
 )
 ```
 
-![](qzuzick.png){width=600px height=450px}
+![](hrzkjmx.png){width=600px height=450px}
 
 ## Rt from incidence with the fitted generation time
 

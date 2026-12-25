@@ -112,7 +112,7 @@ p = probs(compete(:transmit => gt, :isolate => isolation)).transmit
 ```
 
 ```ansi
-0.29580291569591516
+0.2958029156959152
 ```
 
 [`controlled`](/lib/public#ReproductionNumber.controlled) gives the offspring law under control, with mean $p R$.
@@ -123,7 +123,7 @@ reproduction_number(Offspring(), law_c)
 ```
 
 ```ansi
-0.5916058313918303
+0.5916058313918304
 ```
 
 Control makes extinction more likely.
@@ -133,7 +133,7 @@ extinction_probability(law_c; generations = 100)
 ```
 
 ```ansi
-0.9999999999999464
+0.9999999999999469
 ```
 
 Isolation is often shared by all of a case's contacts, so `p` varies between cases rather than between contacts. A law for `p` gives that, with the same mean but more variance.

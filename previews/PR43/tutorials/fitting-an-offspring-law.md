@@ -49,8 +49,8 @@ law = from_inference(prob, Optim.minimizer(fit))
 ```
 
 ```ansi
-reparameterise(NegativeBinomial; dispersion = 0.3497501632926512, mean = 1.4057806704490945)
-  native: NegativeBinomial(0.3497501632926512, 0.1992275820910489)
+reparameterise(NegativeBinomial; dispersion = 0.3497501630409989, mean = 1.4057806705767262)
+  native: NegativeBinomial(0.3497501630409989, 0.1992275819617752)
 ```
 
 ## Pass the fitted law in
@@ -60,7 +60,7 @@ reproduction_number(Offspring(), law)
 ```
 
 ```ansi
-1.4057806704490945
+1.4057806705767262
 ```
 
 ```julia
@@ -68,7 +68,7 @@ extinction_probability(law; generations = 100)
 ```
 
 ```ansi
-0.84202947605416
+0.8420294760958082
 ```
 
 The same law works with any other function that takes an offspring law. Swapping the optimiser for a sampler changes the fit, not this call.
