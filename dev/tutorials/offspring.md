@@ -9,6 +9,7 @@ A negative binomial law with mean `R` and dispersion `k` is a common choice. [`O
 ```julia
 using ReproductionNumber, Distributions, ReparameterisedDistributions
 using ReproductionNumber: Offspring
+using ConvolvedDistributions: extinction_probability
 
 R, k = 2.0, 0.5
 law = reparameterise(NegativeBinomial; mean = R, dispersion = k)
@@ -31,14 +32,14 @@ reproduction_number(Offspring(), Poisson(1.3))
 
 ## Extinction
 
-A branching process with this law dies out with a probability set by the law's probability generating function (PGF). [`extinction_probability`](/lib/public#ReproductionNumber.extinction_probability) iterates the PGF over generations, through ComposableRecurrences.
+A branching process with this law dies out with a probability set by the law's probability generating function (PGF). ConvolvedDistributions' `extinction_probability` iterates the PGF over generations.
 
 ```julia
 extinction_probability(law; generations = 50)
 ```
 
 ```ansi
-0.640388203202205
+0.6403882032022054
 ```
 
 More generations move closer to the limit.
@@ -51,8 +52,8 @@ More generations move closer to the limit.
 4-element Vector{Float64}:
  0.447213595499958
  0.630285514262421
- 0.6403875742415966
- 0.6403882032022081
+ 0.6403875742415968
+ 0.6403882032022079
 ```
 
 Heavier overdispersion, a smaller `k` at the same `R`, makes extinction more likely.
@@ -66,9 +67,9 @@ Heavier overdispersion, a smaller `k` at the same `R`, makes extinction more lik
 ```ansi
 4-element Vector{Float64}:
  0.8904397063152573
- 0.6403882032022081
- 0.3819660112501052
- 0.24507927614437205
+ 0.6403882032022079
+ 0.3819660112501051
+ 0.24507927614437153
 ```
 
 Across R, extinction is certain up to R = 1 and then falls, more slowly for small `k`.
@@ -111,7 +112,7 @@ p = probs(compete(:transmit => gt, :isolate => isolation)).transmit
 ```
 
 ```ansi
-0.2958029155527528
+0.29580291569591516
 ```
 
 [`controlled`](/lib/public#ReproductionNumber.controlled) gives the offspring law under control, with mean $p R$.
@@ -122,7 +123,7 @@ reproduction_number(Offspring(), law_c)
 ```
 
 ```ansi
-0.5916058311055056
+0.5916058313918303
 ```
 
 Control makes extinction more likely.
@@ -143,7 +144,7 @@ reproduction_number(Offspring(), law_s), var(law_s), var(controlled(law, mean(Be
 ```
 
 ```ansi
-(0.6666666666666665, 1.9365079365079354, 1.5555555555555554)
+(0.6666666666666665, 1.9365079365079358, 1.5555555555555556)
 ```
 
 To estimate a law from data first, see [Fitting an offspring law](/tutorials/fitting-an-offspring-law#fitting-offspring).

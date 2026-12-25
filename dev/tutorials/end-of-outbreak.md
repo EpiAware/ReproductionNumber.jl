@@ -36,9 +36,9 @@ Overdispersion matters: at the same R, a smaller `k` means more cases infect no 
 
 ```ansi
 3-element Vector{Float64}:
- 0.9071522015666634
- 0.8919949863326673
- 0.886920781910493
+ 0.9071522015666633
+ 0.8919949863326669
+ 0.8869207819104866
 ```
 
 The plot shows the probability by days since the last case, for each `k`.

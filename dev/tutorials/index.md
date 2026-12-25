@@ -9,6 +9,7 @@ Every method is a small type, and [`reproduction_number`](/lib/public#Reproducti
 ```julia
 using ReproductionNumber, Distributions, ReparameterisedDistributions
 using ReproductionNumber: GrowthRate, Incidence, Instantaneous, Offspring
+using ConvolvedDistributions: extinction_probability, top_share
 
 gt = Gamma(2.5, 2.0)
 reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])
@@ -66,11 +67,11 @@ draw(
 )
 ```
 
-![](jyvnjwo.png){width=600px height=450px}
+![](txumswv.png){width=600px height=450px}
 
 ## Offspring laws
 
-From an offspring law, the package gives R, the extinction probability, the law under control and the concentration of transmission.
+From an offspring law, the package gives R, the law under control and the concentration of transmission; ConvolvedDistributions gives the extinction probability.
 
 ```julia
 R, k = 2.0, 0.5
@@ -79,12 +80,12 @@ law = reparameterise(NegativeBinomial; mean = R, dispersion = k)
     R = reproduction_number(Offspring(), law),
     extinction = extinction_probability(law; generations = 100),
     R_controlled = reproduction_number(Offspring(), controlled(law, 0.5)),
-    top_20_percent = transmission_share(law; top = 0.2),
+    top_20_percent = top_share(law; top = 0.2),
 )
 ```
 
 ```ansi
-(R = 2.0, extinction = 0.6403882032022081, R_controlled = 1.0, top_20_percent = 0.7033714629099153)
+(R = 2.0, extinction = 0.6403882032022079, R_controlled = 1.0, top_20_percent = 0.7033714629099153)
 ```
 
 [`end_of_outbreak`](/lib/public#ReproductionNumber.end_of_outbreak) uses the same law with a generation time to say when an outbreak is likely over; see [End of an outbreak](/tutorials/end-of-outbreak#end-of-outbreak).

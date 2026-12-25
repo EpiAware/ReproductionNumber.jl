@@ -32,21 +32,25 @@ The template is a Gamma generation time. The log-likelihood scores the gaps unde
 
 ```julia
 using DistributionsInference, Bijectors, Optim
+using DistributionsInference: from_inference, to_logdensity
 
 si_loglik(gt, gaps) = loglikelihood(serial_interval(gt, incubation), gaps)
 
-prob = distribution_to_logdensity(Gamma(2.0, 2.0), gaps; loglik = si_loglik)
-objective = logdensity_to_objective(prob)
-start = DistributionsInference.to_unconstrained(prob)
-fit = optimize(objective, start, LBFGS())
-gt_fit = objective_to_distribution(prob, Optim.minimizer(fit))
+prob = to_logdensity(
+    Gamma(2.0, 2.0), gaps; loglik = si_loglik, unconstrained = true
+)
+fit = optimize(
+    z -> -DistributionsInference.logdensity(prob, z),
+    DistributionsInference.to_unconstrained(prob), LBFGS()
+)
+gt_fit = from_inference(prob, Optim.minimizer(fit))
 ```
 
 ```ansi
 Gamma distribution
 Parameters:
-  α = 2.116071534844528
-  θ = 2.5395144313659404
+  α = 2.1160715420358778
+  θ = 2.5395144222938124
 ```
 
 ## Pass the fitted generation time in
@@ -62,7 +66,7 @@ r = 0.1
 ```
 
 ```ansi
-(truth = 1.5774409656148782, fitted = 1.6142434510907495)
+(truth = 1.5774409656148782, fitted = 1.6142434512464567)
 ```
 
 Using the serial interval in place of the generation time is a common shortcut. The serial interval has the same mean but is wider, so it gives a lower R. Here a Gamma with the mean and variance of the observed gaps stands in for it.
@@ -97,7 +101,7 @@ draw(
 )
 ```
 
-![](qzuzick.png){width=600px height=450px}
+![](hrzkjmx.png){width=600px height=450px}
 
 ## Rt from incidence with the fitted generation time
 

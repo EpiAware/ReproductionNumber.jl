@@ -97,10 +97,10 @@ julia> using ReproductionNumber
 julia> using ReproductionNumber: Generations
 
 julia> cases = (; id = 1:6, parent = [0, 1, 1, 2, 2, 3],
-           generation = [0, 1, 1, 2, 2, 2], infection_time = [0.0, 4, 5, 8, 9, 10],
+           generation = [0, 1, 1, 2, 2, 2], birth_time = [0.0, 4, 5, 8, 9, 10],
            open = [false, false, false, true, true, true]);
 
-julia> reproduction_number(Generations(), (; cases, contacts = (;)))
+julia> reproduction_number(Generations(), (; individuals = cases, children = (;)))
 2-element Vector{Float64}:
  2.0
  1.5
@@ -200,9 +200,10 @@ Inside a fit, set `max_delay` generously, since a parameter value that moves
 mass past it raises an error.
 ComposableRecurrences' CensoredDistributions extension does the
 discretisation, so load `using CensoredDistributions` first.
-A GT law needs `cdf`, `maximum` and a ComposableRecurrences `delay_masses`
-method, and under AD a law that is not a Distributions type also needs an
-`EpiAwareADTools.primal_distribution` method; see [Laws](@ref laws).
+A GT law needs `cdf`, `minimum`, `maximum` and a ComposableRecurrences
+`delay_masses` method, and under AD a law that is not a Distributions type
+also needs an `EpiAwareADTools.primal_distribution` method; see
+[Laws](@ref laws).
 `Incidence(masses)` takes the daily GT masses on lags 1, 2, … directly,
 with no same-day share.
 Their elements may be any `Number`, such as masses Reactant has traced.
@@ -403,92 +404,6 @@ Supertype of every reproduction number method.
 A concrete method holds only what its method needs, and selects the method
 through dispatch on [`reproduction_number`](@ref).
 
-## `case_share`
-
-The smallest share of cases that causes the `top` share of transmission.
-
-This is the inverse of [`transmission_share`](@ref): one gives the share of
-transmission from a share of cases, the other the share of cases behind a
-share of transmission, so
-`transmission_share(law; top = case_share(law; top = q)) ≈ q`.
-
-# Arguments
-
-  - `law`: the offspring law, any law with `mean` and `pdf`, or a
-    `(; cases, contacts)` tree; see [Laws](@ref laws).
-
-# Keyword Arguments
-
-  - `top`: the share of transmission, between 0 and 1.
-
-# Examples
-
-```jldoctest
-julia> using ReproductionNumber, Distributions
-
-julia> law = NegativeBinomial(0.16, 0.16 / 2.66);
-
-julia> case_share(law; top = transmission_share(law; top = 0.2)) ≈ 0.2
-true
-```
-
-## `chain_summary`
-
-The size, number of generations, duration and extinction of one transmission
-chain.
-
-`size` is the number of cases, `generations` the number of generations,
-`duration` the time from the first to the last infection, and `extinct` is
-true when no case is open, so the chain ended on its own.
-
-# Arguments
-
-  - `tree`: a `(; cases, contacts)` named tuple, its `cases` rows or columns.
-
-# Examples
-
-```jldoctest
-julia> using ReproductionNumber
-
-julia> cases = (; id = 1:3, parent = [0, 1, 1], generation = [0, 1, 1],
-           infection_time = [0.0, 4.0, 6.5], open = [false, false, false]);
-
-julia> chain_summary((; cases, contacts = (;)))
-(size = 3, generations = 2, duration = 6.5, extinct = true)
-```
-
-## `cluster_share`
-
-The share of clusters whose size exceeds `size`.
-
-A cluster is a transmission chain: an index case, whose parent is not a
-case in the tree, and all the cases descended from it.
-One tree can hold several clusters, and a vector of trees pools the
-clusters of all of them.
-A cluster with open cases counts at its size so far, so for an outbreak
-still growing the share is a lower bound.
-
-# Arguments
-
-  - `trees`: a `(; cases, contacts)` tree, or a vector of them.
-
-# Keyword Arguments
-
-  - `size`: the cluster size to exceed.
-
-# Examples
-
-```jldoctest
-julia> using ReproductionNumber
-
-julia> cases = (; id = 1:6, parent = [0, 1, 1, 0, 0, 5],
-           generation = [0, 1, 1, 0, 0, 1], infection_time = [0.0, 3, 4, 1, 2, 6],
-           open = falses(6));
-
-julia> cluster_share((; cases, contacts = (;)); size = 1)
-0.6666666666666666
-```
-
 ## `controlled`
 
 The offspring law under control, where each transmission survives an
@@ -580,62 +495,6 @@ julia> round.(p; digits = 3)
 2-element Vector{Float64}:
  0.344
  0.976
-```
-
-## `extinction_probability`
-
-The probability that a branching process with offspring law `law` has died
-out by generation `generations`, from one initial case.
-
-With ``G`` the probability generating function (PGF) of the offspring law,
-
-```math
-q_g = G(q_{g-1}), \qquad q_0 = 0,
-```
-
-and ``q_g`` tends to the extinction probability as ``g`` grows.
-ComposableRecurrences iterates the PGF, with ConvolvedDistributions' `pgf`.
-Any law with a `pgf` works, including a [`controlled`](@ref) law.
-
-The map holds the law, so ComposableRecurrences differentiates the iteration
-by plain AD rather than its own rule, and says so once per session.
-
-# Arguments
-
-  - `law`: the offspring law on the non-negative integers: any law with
-    `pgf`, `minimum` and an integer `eltype`; see [Laws](@ref laws).
-
-# Keyword Arguments
-
-  - `generations`: the number of generations to iterate.
-
-# Examples
-
-```julia
-using ReproductionNumber, Distributions
-R, k = 2.0, 0.5
-extinction_probability(NegativeBinomial(k, k / (k + R)); generations = 50)
-# 0.640
-```
-
-## `extinction_share`
-
-The share of outbreaks that went extinct: that ended with no open case.
-
-# Arguments
-
-  - `trees`: a vector of `(; cases, contacts)` named tuples.
-
-# Examples
-
-```jldoctest
-julia> using ReproductionNumber
-
-julia> tree(open) = (; cases = (; id = 1:2, parent = [0, 1], generation = [0, 1],
-           infection_time = [0.0, 5.0], open = [false, open]), contacts = (;));
-
-julia> extinction_share([tree(false), tree(true), tree(false)])
-0.6666666666666666
 ```
 
 ## `growth_rate`
@@ -796,6 +655,23 @@ The output has the shape of `Rt`.
     `PerStratum` of one value per stratum, as ComposableRecurrences' `add`
     takes. They are part of the output and infect others from their own day.
 
+The output starts on the first day of `Rt`, so a `seed` leaves out the days
+before it.
+Where those days are needed too, such as before a reporting delay, build the
+same history with ComposableRecurrences and pass it as `history`:
+
+```julia
+import ComposableRecurrences as CR
+r = method.recurrence
+history = CR.exponential_history(
+    seed, CR.growth(r, first(Rt)).rate, CR.nlags(r)
+)
+incidence = vcat(history, reproduction_number(method, Rt; history))
+```
+
+For a matrix `Rt`, take the rate at `CR.PerStratum(Rt[:, 1])` and join the
+days with `hcat`.
+
 The Gamma posterior of Rt at each time, from `incidence`.
 
 The output has the shape of `incidence`.
@@ -846,47 +722,11 @@ R as the mean of the offspring law `law`.
   - `law`: the offspring law on the non-negative integers: any law with
     `mean`, `minimum` and an integer `eltype`; see [Laws](@ref laws).
 
-R by generation from the `cases` table of `tree`, over the generations that
-have closed cases.
+R by generation from the `individuals` table of `tree`, over the generations
+that have closed cases.
 
 # Arguments
 
   - `method`: a [`Generations`](@ref) method.
-  - `tree`: a `(; cases, contacts)` named tuple, its `cases` rows or columns.
-
-## `transmission_share`
-
-The share of transmission caused by the most infectious `top` share of
-cases.
-
-For an offspring law with mean ``R``, cases are ranked by their number of
-secondary cases ``Z``, with the `top` share split within the boundary
-value ``z^*``, the `1 - top` quantile:
-
-```math
-\frac{1}{R}\left(\sum_{z > z^*} z\, p(z) + z^* \left(\mathrm{top} - P(Z > z^*)\right)\right).
-```
-
-From a tree, the closed cases are ranked by their number of infectees, in
-the same way, as in
-[Lloyd-Smith et al. (2005)](https://doi.org/10.1038/nature04153).
-
-# Arguments
-
-  - `law`: the offspring law, any law with `mean` and `pdf`, or a
-    `(; cases, contacts)` tree; see [Laws](@ref laws).
-
-# Keyword Arguments
-
-  - `top`: the share of cases, between 0 and 1.
-
-# Examples
-
-```jldoctest
-julia> using ReproductionNumber, Distributions
-
-julia> R, k = 2.5, 0.16;
-
-julia> round(transmission_share(NegativeBinomial(k, k / (k + R)); top = 0.2); digits = 3)
-0.903
-```
+  - `tree`: a `(; individuals, children)` named tuple, or its `individuals`
+    as rows or columns.

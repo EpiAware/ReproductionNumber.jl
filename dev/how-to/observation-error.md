@@ -57,7 +57,7 @@ logpdf(d, counts)
 ```
 
 ```ansi
--213.82271978564867
+-213.82271978564896
 ```
 
 A matrix of Rt, strata by time, gives a matrix of expected counts and a matrix-variate product law. `gain` follows the shape of the infections, so a vector is ascertainment over time and a strata-by-time matrix gives each stratum its own. A ComposableRecurrences `PerStratum` kernel gives each stratum its own delay.
