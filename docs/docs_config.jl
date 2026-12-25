@@ -155,7 +155,11 @@ const LINKCHECK_IGNORE = Regex[
 
 # README -> index.md link rewrites: `from => to` pairs applied line by line,
 # e.g. rewriting an absolute docs URL to an in-site `@ref`.
-const INDEX_REWRITES = Pair{String, String}[]
+const INDEX_REWRITES = Pair{String, String}[
+    # The docs run the README's code and show its plot, so the image that
+    # stands in for it on GitHub is dropped there.
+    "![Estimated reproduction number](docs/src/assets/readme-rt.png)" => "",
+]
 
 # Whether README ```julia blocks become runnable `@example readme` blocks on
 # the home page. Keep `true` for real, runnable examples; set `false` when
