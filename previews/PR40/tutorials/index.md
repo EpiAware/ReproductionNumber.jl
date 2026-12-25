@@ -67,7 +67,7 @@ draw(
 )
 ```
 
-![](jyvnjwo.png){width=600px height=450px}
+![](txumswv.png){width=600px height=450px}
 
 ## Offspring laws
 

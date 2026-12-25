@@ -7,9 +7,7 @@ Reproduction numbers from growth rates, incidence, compartmental models and offs
 
 - Get R from an epidemic growth rate, R0 from a compartmental model, or R from the number of secondary cases per case.
 
-- Ask whether an outbreak will die out, how much control it needs, and when it is likely over.
-
-- Measure superspreading: the share of transmission caused by the most infectious cases.
+- Ask how much control an outbreak needs, and when it is likely over.
 
 - Pass in distributions fitted with any tool.
 
@@ -29,7 +27,7 @@ See the [documentation](https://reproductionnumber.epiaware.org/dev/). The [meth
 Here we simulate an outbreak whose reproduction number drops from 1.5 to 0.8. We then estimate the time-varying reproduction number back from the cases, with its uncertainty. `history` holds the daily cases before the first day, one per day of the generation time, because the first estimates depend on them. It has no default, since a silent guess at past cases would bias R.
 
 ```julia
-using ReproductionNumber, Distributions
+using ReproductionNumber, Distributions, CairoMakie
 using ReproductionNumber: Incidence, Instantaneous
 
 gt = [0.1, 0.3, 0.3, 0.2, 0.1]  # daily generation-time distribution
@@ -39,44 +37,35 @@ cases = reproduction_number(Incidence(gt), Rt; history = fill(10.0, 5))
 Rt_post = reproduction_number(
     Instantaneous(gt; window = 7), cases; history = fill(10.0, 5)
 )
-day = [10, 20, 30, 40]
-lower = quantile.(Rt_post[day], 0.025)
-upper = quantile.(Rt_post[day], 0.975)
-round.([day mean.(Rt_post[day]) lower upper]; digits = 2)
+day = eachindex(Rt)
+fig = Figure(size = (600, 300))
+ax = Axis(fig[1, 1]; xlabel = "Day", ylabel = "Reproduction number")
+band!(
+    ax, day, quantile.(Rt_post, 0.025), quantile.(Rt_post, 0.975);
+    color = (:steelblue, 0.3)
+)
+lines!(ax, day, mean.(Rt_post); color = :steelblue, label = "Estimate")
+lines!(ax, day, Rt; color = :black, linestyle = :dash, label = "True")
+axislegend(ax)
+fig
 ```
 
-```ansi
-4×4 Matrix{Float64}:
- 10.0  1.5  1.32  1.7
- 20.0  1.5  1.41  1.6
- 30.0  0.8  0.74  0.86
- 40.0  0.8  0.72  0.89
-```
+![](qzuzick.png){width=600px height=300px}
 
-```
-4×4 Matrix{Float64}:
- 10.0  1.5  1.32  1.7
- 20.0  1.5  1.41  1.6
- 30.0  0.8  0.74  0.86
- 40.0  0.8  0.72  0.89
-```
-
-Each row gives the day, the posterior mean and the 95% interval. The estimate tracks the drop in transmission.
+The line is the posterior mean and the band its 95% interval. The estimate follows the drop in transmission about a week late, because each estimate pools the 7 days up to it. The band is wide on the first days, when few cases have been seen.
 
 ## Related packages
 - [ComposableRecurrences.jl](https://composablerecurrences.epiaware.org/) runs the renewal equation and other recursive quantities.
 
-- [ConvolvedDistributions.jl](https://convolveddistributions.epiaware.org/stable/) gives the probability generating functions and compound laws behind the offspring methods.
+- [ConvolvedDistributions.jl](https://convolveddistributions.epiaware.org/stable/) gives the probability generating functions and compound laws behind the offspring methods. Whether an outbreak dies out is its `extinction_probability`, and the share of transmission from the most infectious cases is its `top_share`.
 
 - [LoweredDistributions.jl](https://lowereddistributions.epiaware.org/stable/) turns a delay into a chain of compartments, from which `NextGeneration` gives R0.
 
-- [GenerationTime.jl](https://epiaware.org/GenerationTime.jl/stable/) gives the generation and serial intervals these methods take.
+- [GenerationTime.jl](https://epiaware.org/GenerationTime.jl/stable/) gives generation times, which every method here takes. A serial interval can be negative, so `Incidence`, `Instantaneous` and `Case` refuse one. `GrowthRate` takes one where its moment generating function exists, such as with a gamma incubation period, but not with a log-normal one.
 
 - [DistributionsInference.jl](https://distributionsinference.epiaware.org/stable/) fits those inputs; the documentation shows how.
 
 ## Where to learn more
-- [GitHub Discussions](https://github.com/EpiAware/ReproductionNumber.jl/discussions)
-
 - [GitHub Repository](https://github.com/EpiAware/ReproductionNumber.jl)
 
 ## Contributing
