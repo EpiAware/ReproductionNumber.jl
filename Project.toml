@@ -32,7 +32,7 @@ EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev =
 ComposableRecurrences = "0.3"
 ConvolvedDistributions = "0.5"
 Distributions = "0.25"
-DocStringExtensions = "0.9.5"
+DocStringExtensions = "0.9.5, 0.10"
 EpiAwareADTools = "0.2.5"
 ForwardDiff = "0.10, 1"
 LinearAlgebra = "1"
