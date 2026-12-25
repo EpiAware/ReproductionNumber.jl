@@ -50,6 +50,7 @@ struct NextGeneration{M <: AbstractMatrix{<:Real}} <: ReproductionMethod
     # A copy of its own, so Enzyme does not mistake a caller's untyped
     # global `V` for an array that may be differentiated.
     function NextGeneration(V::AbstractMatrix{<:Real})
+        _check_exit_rates(V)
         own = copy(V)
         return new{typeof(own)}(own)
     end
@@ -181,7 +182,8 @@ function _check_exit_rates(V)
         ArgumentError(
             "V needs the rates out of each infected stage on its diagonal, " *
                 "positive, as in V = [σ 0; -σ γ]; a generator, with " *
-                "negative rates on its diagonal, is -V"
+                "negative rates on its diagonal, is -V, and a V with zeros " *
+                "there may be F, so check the two are not swapped"
         )
     )
 end
