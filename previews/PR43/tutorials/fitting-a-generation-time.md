@@ -32,21 +32,25 @@ The template is a Gamma generation time. The log-likelihood scores the gaps unde
 
 ```julia
 using DistributionsInference, Bijectors, Optim
+using DistributionsInference: from_inference, to_logdensity
 
 si_loglik(gt, gaps) = loglikelihood(serial_interval(gt, incubation), gaps)
 
-prob = distribution_to_logdensity(Gamma(2.0, 2.0), gaps; loglik = si_loglik)
-objective = logdensity_to_objective(prob)
-start = DistributionsInference.to_unconstrained(prob)
-fit = optimize(objective, start, LBFGS())
-gt_fit = objective_to_distribution(prob, Optim.minimizer(fit))
+prob = to_logdensity(
+    Gamma(2.0, 2.0), gaps; loglik = si_loglik, unconstrained = true
+)
+fit = optimize(
+    z -> -DistributionsInference.logdensity(prob, z),
+    DistributionsInference.to_unconstrained(prob), LBFGS()
+)
+gt_fit = from_inference(prob, Optim.minimizer(fit))
 ```
 
 ```ansi
 Gamma distribution
 Parameters:
-  α = 2.1160705299033236
-  θ = 2.5395156726943755
+  α = 2.1160715420358778
+  θ = 2.5395144222938124
 ```
 
 ## Pass the fitted generation time in
@@ -62,7 +66,7 @@ r = 0.1
 ```
 
 ```ansi
-(truth = 1.5774409656148782, fitted = 1.6142434221295578)
+(truth = 1.5774409656148782, fitted = 1.6142434512464567)
 ```
 
 Using the serial interval in place of the generation time is a common shortcut. The serial interval has the same mean but is wider, so it gives a lower R. Here a Gamma with the mean and variance of the observed gaps stands in for it.
@@ -124,10 +128,10 @@ estimates = [mean.(post[days]) R_case[days]]
 
 ```ansi
 4×4 Matrix{Float64}:
- 10.0  1.5  1.54  1.5
- 20.0  1.5  1.55  1.23
- 30.0  0.8  1.01  0.78
- 40.0  0.8  0.79  0.7
+ 10.0  1.5  1.53  1.52
+ 20.0  1.5  1.54  1.25
+ 30.0  0.8  1.01  0.79
+ 40.0  0.8  0.79  0.71
 ```
 
 The columns are the day, the true Rt, the instantaneous estimate and the case estimate. Both recover the drop in Rt; the case estimate leads it and the instantaneous estimate lags it.
