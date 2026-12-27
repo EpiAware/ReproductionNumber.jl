@@ -95,3 +95,12 @@ Count the onsets on each day to get the daily incidence both methods take.
 onsets = [1, 3, 3, 4, 6, 6, 6, 8]
 [count(==(t), onsets) for t in 1:8]
 ```
+
+Onsets recorded as dates become days since the first onset with `Dates`.
+
+```@example outbreak
+using Dates
+dates = Date(2026, 3, 1) .+ Day.([0, 2, 2, 3, 5, 5, 5, 7])
+days = Dates.value.(dates .- minimum(dates)) .+ 1
+[count(==(t), days) for t in 1:maximum(days)]
+```

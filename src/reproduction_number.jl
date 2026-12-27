@@ -48,3 +48,43 @@ julia> reproduction_number(Double(), [1.0 2.0; 3.0 4.0])
 function reproduction_number(method::ReproductionMethod, x::AbstractArray)
     return map(xi -> reproduction_number(method, xi), x)
 end
+
+# A number for `history` is the same count on every lag of the kernel, in
+# every stratum, so a caller need not know how many lags the GT gives.
+_full_history(r, history, x) = history
+_full_history(r, history::Real, x::AbstractVector) =
+    fill(float(history), CR.nlags(r))
+_full_history(r, history::Real, x::AbstractMatrix) =
+    fill(float(history), size(x, 1), CR.nlags(r))
+
+# Incidence counts cases, so a negative entry is a mistake in the data.
+function _check_counts(incidence)
+    eltype(incidence) <: Number || _counts_error(incidence)
+    negative = any(<(0), incidence)
+    # A traced array, as under Reactant, has no values to check.
+    negative isa Bool || return nothing
+    negative || return nothing
+    throw(
+        ArgumentError(
+            "incidence counts cases, so it cannot be negative; got " *
+                "$(minimum(incidence))"
+        )
+    )
+end
+
+@noinline function _counts_error(incidence)
+    T = eltype(incidence)
+    T >: Missing && nonmissingtype(T) <: Number && throw(
+        ArgumentError(
+            "incidence needs a count for every day; got a " *
+                "$(typeof(incidence)) with missing days"
+        )
+    )
+    throw(
+        ArgumentError(
+            "incidence must be case counts per day, as numbers; got a " *
+                "$(typeof(incidence)). Count a line list's onsets per day " *
+                "first"
+        )
+    )
+end

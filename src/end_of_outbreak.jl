@@ -40,13 +40,22 @@ julia> round.(p; digits = 3)
  0.976
 ```
 """
-@inline function end_of_outbreak(
-        law, gt, onsets::AbstractVector{<:Real}; at
-    )
+@inline function end_of_outbreak(law, gt, onsets::AbstractVector; at)
     # A thin inlined method, so Enzyme sees where a caller's arrays come
     # from, such as an untyped global; the work is in the function it calls.
+    # It is the only keyword method, since Enzyme can get the gradient
+    # wrong when an untyped global picks between keyword methods.
+    return _checked_end_of_outbreak(law, gt, onsets, at)
+end
+
+function _checked_end_of_outbreak(law, gt, onsets::AbstractVector{<:Real}, at)
+    _check_offspring_law(law; binary = (pgf,))
+    _check_law(gt, "generation time"; binary = (cdf,))
     return _end_of_outbreak(law, gt, onsets, at)
 end
+
+# Times are numbers in the generation time's unit, such as days.
+_checked_end_of_outbreak(law, gt, onsets, at) = _times_error("onsets", onsets)
 
 function _end_of_outbreak(law, gt, onsets, at::Real)
     # No onsets, no case to wait for; a missing onset gives a missing answer.
@@ -60,6 +69,19 @@ function _end_of_outbreak(law, gt, onsets, at::AbstractVector{<:Real})
     # global are active.
     own = copy(onsets)
     return _end_of_outbreak.(Ref(law), Ref(gt), Ref(own), at)
+end
+
+_end_of_outbreak(law, gt, onsets, at) = _times_error("`at`", at)
+
+@noinline function _times_error(what, value)
+    throw(
+        ArgumentError(
+            "$(what) must be times as numbers, in the generation time's " *
+                "unit, such as days since the first case; got a " *
+                "$(typeof(value)). Turn dates into days with " *
+                "`Dates.value.(dates .- minimum(dates))`"
+        )
+    )
 end
 
 # The generation time has no mass before zero, and a discrete one may have

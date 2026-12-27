@@ -87,6 +87,15 @@ struct Instantaneous{R <: Recurrence, P <: Gamma} <: ReproductionMethod
     end
 end
 
+# Shown as the call that builds it, on one line.
+function Base.show(io::IO, m::Instantaneous)
+    a, b = params(m.prior)
+    print(io, "Instantaneous(")
+    show(io, MIME"text/plain"(), m.recurrence)
+    print(io, "; window = ", m.window)
+    return print(io, ", prior = Gamma(", a, ", ", b, "))")
+end
+
 @doc raw"""
 The Gamma posterior of Rt at each time, from `incidence`.
 
@@ -96,12 +105,14 @@ The output has the shape of `incidence`.
 
   - `method`: an [`Instantaneous`](@ref) method.
   - `incidence`: the incidence, a vector over time or a matrix of strata by
-    time.
+    time. It counts cases per unit of the GT's time, so a GT in days takes
+    daily counts.
 
 # Keyword Arguments
 
   - `history`: the incidence before the first time, padded with zeros or
     cut to the GT lags, with one row per stratum for a matrix `incidence`.
+    A number is the same count on every one of those days, in every stratum.
 """
 @inline function reproduction_number(
         method::Instantaneous, incidence::AbstractVecOrMat; history
@@ -112,6 +123,8 @@ The output has the shape of `incidence`.
 end
 
 function _instantaneous(method, incidence, history)
+    _check_counts(incidence)
+    history = _full_history(method.recurrence, history, incidence)
     Λ = CR.pressure(method.recurrence, incidence; history = history)
     a, b = params(method.prior)
     T = size(incidence, ndims(incidence))
