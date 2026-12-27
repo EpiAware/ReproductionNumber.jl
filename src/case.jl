@@ -77,13 +77,6 @@ struct Case{R <: Recurrence} <: ReproductionMethod
     end
 end
 
-# Shown as the call that builds it, on one line.
-function Base.show(io::IO, m::Case)
-    print(io, "Case(")
-    show(io, MIME"text/plain"(), m.recurrence)
-    return print(io, ")")
-end
-
 @doc raw"""
 The case reproduction number at each time, from `incidence`.
 
@@ -181,4 +174,20 @@ end
 function _at_most(den, floor)
     bound = float(floor)
     return den < max(nextfloat(bound), floatmin(bound))
+end
+
+# A one-line summary of a renewal method: its name, its recurrence and any
+# settings. It describes the method; it is not code that rebuilds it.
+function Base.show(io::IO, m::Union{Incidence, Instantaneous, Case})
+    print(io, nameof(typeof(m)), "(")
+    show(io, MIME"text/plain"(), m.recurrence)
+    _show_settings(io, m)
+    return print(io, ")")
+end
+
+_show_settings(io, m) = nothing
+function _show_settings(io, m::Instantaneous)
+    a, b = params(m.prior)
+    print(io, "; window = ", m.window)
+    return print(io, ", prior = Gamma(", a, ", ", b, ")")
 end

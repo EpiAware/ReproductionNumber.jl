@@ -106,13 +106,6 @@ struct Incidence{R <: Recurrence} <: ReproductionMethod
     end
 end
 
-# Shown as the call that builds it, on one line.
-function Base.show(io::IO, m::Incidence)
-    print(io, "Incidence(")
-    show(io, MIME"text/plain"(), m.recurrence)
-    return print(io, ")")
-end
-
 # The `Recurrence` keywords with susceptible depletion added after any
 # modifiers passed through.
 function _depletion_modifiers(population, depletion, susceptible, kwargs)
@@ -142,8 +135,12 @@ The output has the shape of `Rt`.
 # Arguments
 
   - `method`: an [`Incidence`](@ref) method.
-  - `Rt`: the reproduction number, a vector over time or a matrix of strata
-    by time.
+  - `Rt`: the reproduction number, a vector over time for one place, or a
+    matrix with one row per place and one column per day.
+    A vector always runs as one place, so give several places as a matrix:
+    for 2 places over 28 days, `Rt` is 2 × 28, such as
+    `permutedims(hcat(R1, R2))` for two vectors `R1` and `R2` of 28 days.
+    The vector `vcat(R1, R2)` would run as 56 days of one place.
 
 # Keyword Arguments
 
