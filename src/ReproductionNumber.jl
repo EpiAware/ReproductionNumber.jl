@@ -18,13 +18,15 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
     TYPEDEF, TYPEDFIELDS, TYPEDSIGNATURES
 using ComposableRecurrences: ComposableRecurrences, Recurrence
 using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
-using Distributions: Distributions, Bernoulli, DiscreteUnivariateDistribution,
-    Gamma, MixtureModel, cdf, mean, mgf, params, probs, support
+using Distributions: Distributions, ArrayLikeVariate, Bernoulli, Continuous,
+    Discrete, DiscreteUnivariateDistribution, Distribution, Gamma, MixtureModel,
+    ValueSupport, cdf, logpdf, mean, mgf, params, probs, support
 using EpiAwareADTools: cdf_ad_safe, has_own_method, nondifferentiable,
     primal_distribution, safe_partype
 using ForwardDiff: derivative
-using LinearAlgebra: I, UniformScaling, dot, eigen, eigvals
+using LinearAlgebra: Diagonal, I, UniformScaling, dot, eigen, eigvals
 using PrecompileTools: @compile_workload, @setup_workload
+using Random: AbstractRNG
 using Roots: A42, find_zero
 
 const CR = ComposableRecurrences
@@ -44,6 +46,9 @@ public ReproductionMethod, GrowthRate, Incidence, Instantaneous, Case,
 # The next-generation eigen-decomposition, for packages that build on it.
 public next_generation_eigen
 
+# The law of an infection series around the renewal equation.
+public RenewalSeries
+
 include("reproduction_number.jl")
 include("max_delay.jl")
 include("growth_rate.jl")
@@ -55,6 +60,7 @@ include("offspring.jl")
 include("controlled.jl")
 include("end_of_outbreak.jl")
 include("generations.jl")
+include("renewal_series.jl")
 include("precompile.jl")
 
 end # module ReproductionNumber
