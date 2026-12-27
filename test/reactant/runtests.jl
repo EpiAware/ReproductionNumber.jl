@@ -10,7 +10,7 @@
 # and Enzyme gradient in the masses match plain Julia.
 
 using Reactant, Enzyme, ReproductionNumber, Test
-using ReproductionNumber: Incidence, GrowthRate
+using ReproductionNumber: Incidence, GrowthRate, Case
 
 const w = [0.2, 0.5, 0.3]
 
@@ -26,6 +26,12 @@ gradient(f, w, R, h) = Enzyme.gradient(Reverse, f, w, Const(R), Const(h))[1]
         @test Float64(@jit(incidence(wr, Rr, hr))) ≈ incidence(w, R, h)
         @test Array(@jit(gradient(incidence, wr, Rr, hr))) ≈
             gradient(incidence, w, R, h)
+    end
+    @testset "Case with traced counts" begin
+        case(y, h) = sum(reproduction_number(Case(w), y; history = h))
+        y, h = [3.0, 5, 4, 8, 9, 12, 15], fill(2.0, 3)
+        yr, hr = Reactant.to_rarray.((y, h))
+        @test Float64(@jit(case(yr, hr))) ≈ case(y, h)
     end
     @testset "GrowthRate with traced masses" begin
         gain(w, r) = reproduction_number(GrowthRate(w), r)

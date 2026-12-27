@@ -53,6 +53,9 @@ end
         @test_throws "Count a line list" reproduction_number(
             M(w), days; history = 1.0
         )
+        @test_throws "missing days" reproduction_number(
+            M(w), [3.0, missing, 4.0]; history = 1.0
+        )
     end
 end
 
@@ -65,7 +68,7 @@ end
         Gamma(1.0, 1.5), gt, onsets; at = 10.0
     )
     days = Date(2026, 1, 1) .+ Day.([0, 3, 5])
-    @test_throws "Dates.value" end_of_outbreak(
+    @test_throws "minimum(dates)" end_of_outbreak(
         law, gt, days; at = Date(2026, 1, 20)
     )
     @test_throws "Dates.value" end_of_outbreak(

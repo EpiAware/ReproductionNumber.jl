@@ -79,7 +79,7 @@ _end_of_outbreak(law, gt, onsets, at) = _times_error("`at`", at)
             "$(what) must be times as numbers, in the generation time's " *
                 "unit, such as days since the first case; got a " *
                 "$(typeof(value)). Turn dates into days with " *
-                "`Dates.value.(dates .- first(dates))`"
+                "`Dates.value.(dates .- minimum(dates))`"
         )
     )
 end
