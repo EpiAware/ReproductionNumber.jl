@@ -106,6 +106,13 @@ struct Incidence{R <: Recurrence} <: ReproductionMethod
     end
 end
 
+# Shown as the call that builds it, on one line.
+function Base.show(io::IO, m::Incidence)
+    print(io, "Incidence(")
+    show(io, MIME"text/plain"(), m.recurrence)
+    return print(io, ")")
+end
+
 # The `Recurrence` keywords with susceptible depletion added after any
 # modifiers passed through.
 function _depletion_modifiers(population, depletion, susceptible, kwargs)
@@ -141,7 +148,8 @@ The output has the shape of `Rt`.
 # Keyword Arguments
 
   - `history`: the seeding incidence, padded with zeros or cut to the GT lags,
-    with one row per stratum for a matrix `Rt`.
+    with one row per stratum for a matrix `Rt`. A number is the same count
+    on every one of those days, in every stratum.
   - `seed`: in place of `history`, the incidence on the last seeding day, a
     number or one per stratum. The history before it grows at the rate the
     first `Rt` implies for the recurrence, as an epidemic already growing
@@ -179,6 +187,7 @@ end
 
 function _incidence(method, Rt, history, seed, add)
     h = _incidence_history(method.recurrence, Rt, history, seed)
+    h = _full_history(method.recurrence, h, Rt)
     return method.recurrence(Rt; history = h, add = add)
 end
 

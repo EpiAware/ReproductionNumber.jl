@@ -77,6 +77,13 @@ struct Case{R <: Recurrence} <: ReproductionMethod
     end
 end
 
+# Shown as the call that builds it, on one line.
+function Base.show(io::IO, m::Case)
+    print(io, "Case(")
+    show(io, MIME"text/plain"(), m.recurrence)
+    return print(io, ")")
+end
+
 @doc raw"""
 The case reproduction number at each time, from `incidence`.
 
@@ -92,6 +99,7 @@ The output has the shape of `incidence`.
 
   - `history`: the incidence before the first time, padded with zeros or
     cut to the GT lags, with one row per stratum for a matrix `incidence`.
+    A number is the same count on every one of those days, in every stratum.
     These cases can be infectors but get no R of their own.
 """
 @inline function reproduction_number(
@@ -103,6 +111,8 @@ The output has the shape of `incidence`.
 end
 
 function _case(method, incidence, history)
+    _check_counts(incidence)
+    history = _full_history(method.recurrence, history, incidence)
     Λ = CR.pressure(method.recurrence, incidence; history = history)
     # Cases with no possible infector add nothing. A broadcast of one scalar
     # function, so a compiled ReverseDiff tape makes the test on each replay.

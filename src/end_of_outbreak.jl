@@ -45,7 +45,14 @@ julia> round.(p; digits = 3)
     )
     # A thin inlined method, so Enzyme sees where a caller's arrays come
     # from, such as an untyped global; the work is in the function it calls.
+    _check_offspring_law(law; binary = (pgf,))
+    _check_law(gt, "generation time"; binary = (cdf,))
     return _end_of_outbreak(law, gt, onsets, at)
+end
+
+# Times are numbers in the generation time's unit, such as days.
+function end_of_outbreak(law, gt, onsets::AbstractVector; at)
+    return _times_error("onsets", onsets)
 end
 
 function _end_of_outbreak(law, gt, onsets, at::Real)
@@ -60,6 +67,19 @@ function _end_of_outbreak(law, gt, onsets, at::AbstractVector{<:Real})
     # global are active.
     own = copy(onsets)
     return _end_of_outbreak.(Ref(law), Ref(gt), Ref(own), at)
+end
+
+_end_of_outbreak(law, gt, onsets, at) = _times_error("`at`", at)
+
+@noinline function _times_error(what, value)
+    throw(
+        ArgumentError(
+            "$(what) must be times as numbers, in the generation time's " *
+                "unit, such as days since the first case; got a " *
+                "$(typeof(value)). Turn dates into days with " *
+                "`Dates.value.(dates .- first(dates))`"
+        )
+    )
 end
 
 # The generation time has no mass before zero, and a discrete one may have
