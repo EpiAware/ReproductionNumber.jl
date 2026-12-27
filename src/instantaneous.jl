@@ -87,19 +87,12 @@ struct Instantaneous{R <: Recurrence, P <: Gamma} <: ReproductionMethod
     end
 end
 
-# Shown as the call that builds it, on one line.
-function Base.show(io::IO, m::Instantaneous)
-    a, b = params(m.prior)
-    print(io, "Instantaneous(")
-    show(io, MIME"text/plain"(), m.recurrence)
-    print(io, "; window = ", m.window)
-    return print(io, ", prior = Gamma(", a, ", ", b, "))")
-end
-
 @doc raw"""
 The Gamma posterior of Rt at each time, from `incidence`.
 
 The output has the shape of `incidence`.
+It does not compile under Reactant, as a Distributions `Gamma` cannot hold
+traced numbers; the posterior is in closed form, so there is little to gain.
 
 # Arguments
 

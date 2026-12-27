@@ -74,9 +74,7 @@ The band is wide on the first days, when few cases have been seen.
 - [ConvolvedDistributions.jl](https://convolveddistributions.epiaware.org/stable/) gives the probability generating functions and compound laws behind the offspring methods.
   Whether an outbreak dies out is its `extinction_probability`, and the share of transmission from the most infectious cases is its `top_share`.
 - [LoweredDistributions.jl](https://lowereddistributions.epiaware.org/stable/) turns a delay into a chain of compartments, from which `NextGeneration` gives R0.
-- [GenerationTime.jl](https://epiaware.org/GenerationTime.jl/stable/) gives generation times, which every method here takes.
-  A serial interval can be negative, so `Incidence`, `Instantaneous` and `Case` refuse one.
-  `GrowthRate` takes one where its moment generating function exists, such as with a gamma incubation period, but not with a log-normal one.
+- [GenerationTime.jl](https://epiaware.org/GenerationTime.jl/stable/) gives the generation times that `GrowthRate`, `Incidence`, `Instantaneous`, `Case` and `end_of_outbreak` take.
 - [DistributionsInference.jl](https://distributionsinference.epiaware.org/stable/) fits those inputs; the documentation shows how.
 
 ## Where to learn more

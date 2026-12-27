@@ -65,6 +65,9 @@ An offspring law counts secondary cases, so it also needs `minimum`, an integer 
 
 A number or an array where a law is expected raises an `ArgumentError`, as does a law without the methods it needs.
 
+A serial interval from GenerationTime can be negative, so `Incidence`, `Instantaneous` and `Case` refuse one.
+`GrowthRate` takes one where its moment generating function exists, such as with a gamma incubation period, but not with a log-normal one.
+
 Under automatic differentiation, a discretised GT is first read on plain numbers to choose its length.
 A Distributions law is rebuilt from its `params`.
 Any other law needs an `EpiAwareADTools.primal_distribution` method that rebuilds it on plain numbers.
