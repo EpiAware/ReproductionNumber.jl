@@ -42,10 +42,10 @@ struct Double <: ReproductionMethod end
 ReproductionNumber.reproduction_number(::Double, x::Real) = 2x
 
 # Build a gradient scenario with an optional ForwardDiff reference.
-function _scenario(f, θ, name, with_reference)
+function _scenario(f, θ, name, with_reference, contexts...)
     return DIT.Scenario{:gradient, :out}(
-        f, θ; name = name,
-        res1 = with_reference ? _reference(f, θ, ()) : nothing
+        f, θ, contexts...; name = name,
+        res1 = with_reference ? _reference(f, θ, contexts) : nothing
     )
 end
 
@@ -237,9 +237,21 @@ function _incidence_scenarios(with_reference)
             )
         )
     end
+    # The gradient a user writes first: R over the GT's log shape and log
+    # scale alone, with constant Rt and history beside them and the default
+    # number of days.
+    gt_only = function (θ, Rt, history)
+        x = log.([2.5, 2.0]) .+ θ
+        m = Incidence(Gamma(exp(x[1]), exp(x[2])))
+        return sum(reproduction_number(m, Rt; history))
+    end
     return [
         _scenario(
             incidence, zeros(12), "Incidence: Rt and GT", with_reference
+        ),
+        _scenario(
+            gt_only, zeros(2), "Incidence: GT only", with_reference,
+            Constant(fill(1.1, 20)), Constant(fill(10.0, 30))
         ),
         _scenario(imports, zeros(5), "Incidence: imports", with_reference),
         _scenario(
@@ -558,6 +570,38 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _offspring_scenarios(with_reference),
         _controlled_scenarios(with_reference),
         _end_of_outbreak_scenarios(with_reference),
+    )
+end
+
+@doc raw"""
+    replay_points()
+
+The points at which the compiled ReverseDiff replay check replays a tape, for
+the scenarios whose default points would cross a choice the tape fixes when
+it is recorded.
+Each such choice refuses a replay that crosses it with an error, by design.
+
+  - "GrowthRate: Uniform GT at r = 0" is recorded at ``r = 0``, so its points
+    keep ``r = 0`` and move the Uniform's bounds.
+  - "GrowthRate: default max_delay" and "Incidence: GT only" keep the number
+    of GT lags they were recorded with, 26 and 22, so their points move the
+    parameters only as far as keeps that number.
+"""
+function replay_points()
+    width = log(2.0)
+    return Dict(
+        "GrowthRate: Uniform GT at r = 0" => [
+            [0.0, 0.3, width], [0.0, -0.3, width],
+            [0.0, 0.0, width + 0.5], [0.0, 0.0, width - 0.5],
+        ],
+        "GrowthRate: default max_delay" => [
+            [0.05, 0.0, 0.0], [-0.05, 0.0, 0.0], [0.1, 0.0, 0.0],
+            [0.0, 0.01, 0.0], [0.0, -0.01, 0.0], [0.0, 0.0, 0.01],
+        ],
+        "Incidence: GT only" => [
+            [0.01, 0.0], [-0.01, 0.0], [0.0, 0.01], [0.0, -0.01],
+            [0.02, -0.02], [-0.02, 0.02],
+        ],
     )
 end
 
