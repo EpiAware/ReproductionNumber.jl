@@ -22,7 +22,8 @@ With a `coupling` that mixes places, ``q_t`` is mixed by it, and the
 same-day term is solved as a linear system for each day.
 
 `logpdf` scores a whole series at once: the expected values come from one
-ComposableRecurrences `pressure` call on the series itself.
+ComposableRecurrences `pressure` call on the series itself, through the law's
+`recurrence` over the earlier days.
 `rand` draws a day at a time.
 
 # Arguments
@@ -43,8 +44,12 @@ ComposableRecurrences `pressure` call on the series itself.
     `μ -> Poisson(μ)`.
     A struct with a call method suits Enzyme better than a closure.
     A `NegativeBinomial` suits observed counts.
-  - `max_delay`, `cutoff` and other keywords are passed on to build the
-    recurrence, as for [`Incidence`](@ref), such as `coupling` to mix places.
+  - `max_delay` and `cutoff`: how a GT distribution is discretised, as for
+    [`Incidence`](@ref).
+  - `coupling`: how places mix, a matrix, as ComposableRecurrences'
+    `Recurrence` takes it.
+  - `same_day`: the share on the day of infection, for GT masses given on
+    lags 1, 2, …; a GT distribution brings its own.
 
 A day where ``R_t w_0 \ge 1``, or a mixed system that cannot be solved, has
 no finite expected value, and `logpdf` is `-Inf` there.
@@ -89,13 +94,30 @@ end
 
 @inline function RenewalSeries(
         generation, R::AbstractVecOrMat; history, noise,
-        max_delay = nothing, cutoff = 1.0e-3, kwargs...
+        max_delay = nothing, cutoff = 1.0e-3, coupling = nothing,
+        same_day = nothing
     )
     # A thin inlined method, so Enzyme sees where a caller's arrays come
     # from, such as an untyped global; the work is in the function it calls.
-    r = _gt_recurrence(generation; max_delay, cutoff, kwargs...)
+    # Its keywords are named, as a splatted rest gives Enzyme wrong
+    # gradients when an untyped global is among them.
+    return _renewal_series(
+        generation, R, history, noise, max_delay, cutoff, coupling, same_day
+    )
+end
+
+function _renewal_series(
+        generation, R, history, noise, max_delay, cutoff, coupling, same_day
+    )
+    kw = _recurrence_keywords(coupling, same_day)
+    r = _gt_recurrence(generation; max_delay, cutoff, kw...)
     return _renewal_series(r, R, history, noise)
 end
+
+_recurrence_keywords(::Nothing, ::Nothing) = (;)
+_recurrence_keywords(coupling, ::Nothing) = (; coupling)
+_recurrence_keywords(::Nothing, same_day) = (; same_day)
+_recurrence_keywords(coupling, same_day) = (; coupling, same_day)
 
 function _renewal_series(r, R, history, noise)
     throw(
@@ -115,7 +137,9 @@ function _renewal_series(r::Recurrence, R, history, noise)
     _check_series_history(h, CR.nlags(r), R)
     parts = CR.kernel_parts(r)
     earlier = Recurrence(parts.kernel; coupling = r.coupling)
-    return RenewalSeries(earlier, parts.same_day, R, h, noise)
+    # Copies, as Enzyme's default mode refuses a law that holds a caller's
+    # constant arrays beside the parameters being differentiated.
+    return RenewalSeries(earlier, parts.same_day, copy(R), copy(h), noise)
 end
 
 function _check_series_history(h, L, R)

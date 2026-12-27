@@ -12,7 +12,7 @@
     import DifferentiationInterface as DI
     import Enzyme, ForwardDiff
     using ReproductionNumber: Incidence, Instantaneous, Case, GrowthRate,
-        NextGeneration, next_generation_eigen
+        NextGeneration, next_generation_eigen, RenewalSeries, InfectionNoise
     Rt = fill(1.1, 20)
     hist = fill(10.0, 30)
     y = 10.0 .* exp.(0.05 .* (1:20))
@@ -28,6 +28,10 @@
     R = 1.5
     V = [1.0 0.0; -0.5 1.0]
     p = 0.4
+    series = 10.0 .* exp.(0.05 .* (1:20))
+    series_history = fill(8.0, 40)
+    places = permutedims(hcat(series, 0.9 .* series))
+    places_history = permutedims(hcat(series_history, series_history))
     gt(θ) = Gamma(exp(θ[1]), exp(θ[2]))
     function nb(θ)
         k, m = exp(θ[2]), exp(θ[1])
@@ -67,6 +71,20 @@
         "NextGeneration" => θ -> reproduction_number(NextGeneration(V), F(θ)),
         "next_generation_eigen" =>
             θ -> first(next_generation_eigen(F(θ), V; r = 0.05)),
+        "RenewalSeries" => θ -> logpdf(
+            RenewalSeries(
+                gt(θ), fill(exp(θ[1]) / 2.3, 20); history = series_history,
+                noise = InfectionNoise(; overdispersion = exp(θ[1]) / 25)
+            ),
+            series
+        ),
+        "RenewalSeries, coupled places" => θ -> logpdf(
+            RenewalSeries(
+                gt(θ), fill(exp(θ[1]) / 2.3, 2, 20); history = places_history,
+                noise = InfectionNoise(), coupling = [0.9 0.1; 0.1 0.9]
+            ),
+            places
+        ),
     ]
     θ = log.([2.5, 2.0])
     """
