@@ -16,8 +16,8 @@ where ``w`` are the daily generation time (GT) masses, ``w_0`` the share on
 the day of infection, and ``I_{t-l}`` before the first day come from
 `history`.
 The same-day term, ComposableRecurrences' `same_day`, is solved for, as its
-`Recurrence` solves it, so ``\mu_t = R_t q_t / (1 - R_t w_0)`` with ``q_t`` the sum over
-the earlier days.
+`Recurrence` solves it, so ``\mu_t = R_t q_t / (1 - R_t w_0)``, with ``q_t``
+the sum over the earlier days.
 With a `coupling` that mixes places, ``q_t`` is mixed by it, and the
 same-day term is solved as a linear system for each day.
 
@@ -39,7 +39,8 @@ ComposableRecurrences `pressure` call on the series itself.
     drawn: at least the GT's number of lags, with one row per place, or one
     number for the same count on each of those days.
   - `noise`: any callable from the expected number ``\mu`` to a
-    distribution, such as `μ -> Poisson(μ)`.
+    distribution, such as [`InfectionNoise`](@ref), EpiSewer's, or
+    `μ -> Poisson(μ)`.
     A struct with a call method suits Enzyme better than a closure.
     A `NegativeBinomial` suits observed counts.
   - `max_delay`, `cutoff` and other keywords are passed on to build the
@@ -136,6 +137,7 @@ end
 _value_support(::Distribution{F, S}) where {F, S} = S
 
 Base.size(d::RenewalSeries) = size(d.R)
+Base.length(d::RenewalSeries) = length(d.R)
 Base.eltype(::Type{<:RenewalSeries{N, Discrete}}) where {N} = Int
 Base.eltype(d::RenewalSeries{N, Continuous}) where {N} = float(eltype(d.R))
 
@@ -179,7 +181,9 @@ end
 
 function _series_logpdf(d, x)
     μ = _series_means(d, x)
-    all(m -> isfinite(m) && m >= 0, μ) || return oftype(float(first(μ)), -Inf)
+    for m in μ
+        _admissible(d.noise, m) || return oftype(float(m), -Inf)
+    end
     return sum(logpdf.(d.noise.(μ), x))
 end
 

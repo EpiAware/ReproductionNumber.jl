@@ -72,3 +72,75 @@ end
     )
     @test logpdf(d, fill(1, 5)) == -Inf
 end
+
+@testitem "InfectionNoise follows EpiSewer's variance and cap" begin
+    using ReproductionNumber: InfectionNoise, infection_sd
+    using Distributions
+    μ, ξ, u, k = 40.0, 0.1, 0.5, 10.0
+    c = sqrt(1 / μ + ξ^2)
+    capped = u - log(1 + exp(k * (u - c))) / k
+    noise = InfectionNoise()
+    @test infection_sd(noise, μ) ≈ capped * μ
+    @test infection_sd(InfectionNoise(; cv_cap = Inf), μ) ≈ c * μ
+    # The cap turns negative for large μ with no overdispersion, where the
+    # uncapped value is used.
+    @test infection_sd(InfectionNoise(; overdispersion = 0.0), 5.0e6) ≈
+        sqrt(5.0e6)
+    # A small μ is held at the cap.
+    @test infection_sd(noise, 1.0e-4) / 1.0e-4 ≈ u rtol = 1.0e-3
+    for F in (LogNormal, Gamma)
+        d = InfectionNoise(; dist = F)(μ)
+        @test mean(d) ≈ μ
+        @test std(d) ≈ infection_sd(noise, μ)
+    end
+    d = noise(μ)
+    @test minimum(d) == 0
+    @test params(d.untruncated) == (μ, infection_sd(noise, μ))
+    @test_throws "discrete" InfectionNoise(; dist = Poisson)
+    @test_throws "overdispersion" InfectionNoise(; overdispersion = -1.0)
+end
+
+@testitem "RenewalSeries scores an impossible expectation -Inf" begin
+    using ReproductionNumber: RenewalSeries, InfectionNoise
+    using Distributions, ForwardDiff
+    noise = InfectionNoise()
+    w = [0.5, 0.5]
+    x = [1.0, 1.0]
+    @test logpdf(RenewalSeries(w, [1.0, 1.0]; history = 0.0, noise), x) ==
+        -Inf
+    @test logpdf(RenewalSeries(w, [Inf, 1.0]; history = 1.0, noise), x) ==
+        -Inf
+    @test logpdf(RenewalSeries(w, [NaN, 1.0]; history = 1.0, noise), x) ==
+        -Inf
+    # Near zero, the score and its gradient stay finite.
+    f = θ -> logpdf(
+        RenewalSeries(
+            w, exp.(θ[1:2]); history = exp(θ[3]), noise = InfectionNoise()
+        ),
+        exp.(θ[4:5])
+    )
+    θ = log.([1.0e-3, 1.0e-3, 1.0e-3, 1.0e-3, 1.0e-3])
+    @test isfinite(f(θ))
+    @test all(isfinite, ForwardDiff.gradient(f, θ))
+end
+
+@testitem "RenewalSeries maps to and from the real line for Turing" begin
+    using ReproductionNumber: RenewalSeries, InfectionNoise
+    using Bijectors: VectorBijectors as VB
+    using .VB: inverse, with_logabsdet_jacobian
+    w = [0.5, 0.5]
+    for R in ([1.1, 1.0, 0.9], [1.1 1.0 0.9; 1.2 0.8 1.0])
+        d = RenewalSeries(w, R; history = 5.0, noise = InfectionNoise())
+        x = rand(d)
+        to, from = VB.to_linked_vec(d), VB.from_linked_vec(d)
+        y = to(x)
+        @test y ≈ vec(log.(x))
+        @test from(y) ≈ x
+        @test size(from(y)) == size(x)
+        @test VB.linked_vec_length(d) == length(x)
+        @test length(VB.linked_optic_vec(d)) == length(x)
+        @test last(with_logabsdet_jacobian(to, x)) ≈ -sum(log.(x))
+        @test last(with_logabsdet_jacobian(from, y)) ≈ sum(y)
+        @test inverse(to)(y) ≈ x
+    end
+end

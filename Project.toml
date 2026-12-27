@@ -17,11 +17,15 @@ Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 Roots = "f2b01f46-fcfa-551c-844a-d8ac1e96c665"
 
 [weakdeps]
+Bijectors = "76274a88-744f-5084-9051-94815aaf08c4"
 LoweredDistributions = "8539b7eb-0b85-40d0-a8a6-65093c3d0137"
+Plaice = "55802ec2-189d-45e6-a786-b4d97e4775f1"
 SciMLBase = "0bca4576-84f4-4d90-8ffe-ffa030f20462"
 
 [extensions]
+ReproductionNumberBijectorsExt = "Bijectors"
 ReproductionNumberLoweredDistributionsExt = "LoweredDistributions"
+ReproductionNumberPlaiceExt = "Plaice"
 ReproductionNumberSciMLBaseExt = "SciMLBase"
 
 [sources]
@@ -30,6 +34,7 @@ ConvolvedDistributions = {url = "https://github.com/EpiAware/ConvolvedDistributi
 EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "47c66224f70e08388ffecfef80064b6e1c9517c5"}
 
 [compat]
+Bijectors = "0.16"
 ComposableRecurrences = "0.3"
 ConvolvedDistributions = "0.5"
 Distributions = "0.25"
@@ -38,6 +43,7 @@ EpiAwareADTools = "0.2.5"
 ForwardDiff = "0.10, 1"
 LinearAlgebra = "1"
 LoweredDistributions = "0.2"
+Plaice = "0.1"
 PrecompileTools = "1"
 Random = "1"
 Roots = "2, 3"

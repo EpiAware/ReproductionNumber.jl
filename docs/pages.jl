@@ -52,7 +52,9 @@ pages = [
         "Public API" => "lib/public.md",
         "Internal API" => "lib/internals.md",
         "Extensions" => [
+            "Bijectors" => "extensions/bijectors.md",
             "LoweredDistributions" => "extensions/lowered-distributions.md",
+            "Plaice" => "extensions/plaice.md",
             "SciMLBase" => "extensions/sci-mlbase.md",
         ],
     ],
