@@ -1,8 +1,8 @@
 @doc raw"""
     ReproductionNumber
 
-Reproduction numbers from growth rates, incidence, compartmental models and
-offspring data.
+Turn growth rates, case counts, compartmental models and offspring data into
+reproduction numbers.
 
 # Examples
 
