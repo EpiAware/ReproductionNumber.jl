@@ -93,9 +93,24 @@ end
         @test mean(d) ≈ μ
         @test std(d) ≈ infection_sd(noise, μ)
     end
+    # The normal family is its own law, which matches Distributions'
+    # truncated normal.
     d = noise(μ)
+    σ = infection_sd(noise, μ)
+    ref = truncated(Normal(μ, σ); lower = 0)
     @test minimum(d) == 0
-    @test params(d.untruncated) == (μ, infection_sd(noise, μ))
+    @test params(d) == (μ, σ)
+    for x in (0.0, 5.0, 40.0, 90.0)
+        @test logpdf(d, x) ≈ logpdf(ref, x)
+        @test cdf(d, x) ≈ cdf(ref, x)
+    end
+    @test logpdf(d, -1.0) == -Inf
+    @test mean(d) ≈ mean(ref)
+    @test var(d) ≈ var(ref)
+    small = noise(0.5)
+    ref = truncated(Normal(0.5, infection_sd(noise, 0.5)); lower = 0)
+    @test logpdf(small, 0.3) ≈ logpdf(ref, 0.3)
+    @test mean(small) ≈ mean(ref)
     @test_throws "discrete" InfectionNoise(; dist = Poisson)
     @test_throws "overdispersion" InfectionNoise(; overdispersion = -1.0)
 end

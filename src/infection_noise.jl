@@ -26,7 +26,9 @@ uncapped ``c`` is used; `cv_cap = Inf` turns the cap off.
 
 `dist` is the family matched to that mean and standard deviation:
 
-  - `Normal`, the default, as EpiSewer uses it, truncated below at 0.
+  - `Normal`, the default, as EpiSewer uses it, truncated below at 0, with
+    its own density, as a Distributions `Truncated` is slower to
+    differentiate when many are scored.
     ``\mu`` is the mean before the truncation, so the mean of a day is a
     little above it: up to 2.8% at the cap, where ``\mu / \sigma = 2``.
   - `LogNormal` and `Gamma`, which are positive and have mean ``\mu``.
@@ -126,7 +128,46 @@ function (noise::InfectionNoise{F})(μ) where {F}
     return _noise_law(F, μ, infection_sd(noise, μ))
 end
 
-_noise_law(::Type{Normal}, μ, σ) = truncated(Normal(μ, σ); lower = zero(μ))
+_noise_law(::Type{Normal}, μ, σ) = PositiveNormal(promote(μ, σ)...)
+
+# A normal kept above 0, with its own density, which is cheaper to
+# differentiate than a Distributions `Truncated` when many are scored.
+struct PositiveNormal{T <: Real} <: ContinuousUnivariateDistribution
+    μ::T
+    σ::T
+end
+
+Distributions.params(d::PositiveNormal) = (d.μ, d.σ)
+Base.minimum(d::PositiveNormal) = zero(d.μ)
+Base.maximum(d::PositiveNormal) = oftype(float(d.μ), Inf)
+Distributions.insupport(::PositiveNormal, x::Real) = x >= 0
+
+# The log of the mass of the untruncated normal above 0.
+_log_mass(d::PositiveNormal) = logcdf(Normal(), d.μ / d.σ)
+
+function Distributions.logpdf(d::PositiveNormal, x::Real)
+    z = (x - d.μ) / d.σ
+    lp = -z^2 / 2 - log(d.σ) - log(2π) / 2 - _log_mass(d)
+    return ifelse(x < 0, oftype(lp, -Inf), lp)
+end
+Distributions.pdf(d::PositiveNormal, x::Real) = exp(logpdf(d, x))
+function Distributions.cdf(d::PositiveNormal, x::Real)
+    p0 = cdf(Normal(d.μ, d.σ), zero(x))
+    p = (cdf(Normal(d.μ, d.σ), x) - p0) / (1 - p0)
+    return ifelse(x < 0, zero(p), p)
+end
+function Distributions.mean(d::PositiveNormal)
+    a = d.μ / d.σ
+    return d.μ + d.σ * exp(logpdf(Normal(), a) - logcdf(Normal(), a))
+end
+function Distributions.var(d::PositiveNormal)
+    a = d.μ / d.σ
+    λ = exp(logpdf(Normal(), a) - logcdf(Normal(), a))
+    return d.σ^2 * (1 - a * λ - λ^2)
+end
+function Base.rand(rng::AbstractRNG, d::PositiveNormal)
+    return rand(rng, truncated(Normal(d.μ, d.σ); lower = zero(d.μ)))
+end
 function _noise_law(::Type{LogNormal}, μ, σ)
     s2 = log1p((σ / μ)^2)
     return LogNormal(log(μ) - s2 / 2, sqrt(s2))

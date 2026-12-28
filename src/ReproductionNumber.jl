@@ -19,9 +19,9 @@ using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS,
 using ComposableRecurrences: ComposableRecurrences, Recurrence
 using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
 using Distributions: Distributions, ArrayLikeVariate, Bernoulli, Continuous,
-    Discrete, DiscreteUnivariateDistribution, Distribution, Gamma, LogNormal,
-    MixtureModel, Normal, ValueSupport, cdf, logpdf, mean, mgf, params, probs,
-    support, truncated
+    ContinuousUnivariateDistribution, Discrete, DiscreteUnivariateDistribution,
+    Distribution, Gamma, LogNormal, MixtureModel, Normal, ValueSupport, cdf,
+    logcdf, logpdf, mean, mgf, params, probs, support, truncated
 using EpiAwareADTools: cdf_ad_safe, has_own_method, nondifferentiable, primal,
     primal_distribution, safe_partype
 using ForwardDiff: derivative
