@@ -168,3 +168,30 @@ end
         @test inverse(to)(y) ≈ x
     end
 end
+
+@testitem "A product of InfectionNoise laws maps to the real line by logs" begin
+    using ReproductionNumber: InfectionNoise
+    using Distributions
+    using Bijectors: VectorBijectors as VB
+    using .VB: with_logabsdet_jacobian
+    noise = InfectionNoise()
+    for μ in ([4.0, 10.0, 25.0, 60.0], [12.0])
+        d = product_distribution(noise.(μ))
+        # The generic transform, as for Distributions' truncated normals.
+        generic = product_distribution(
+            [truncated(Normal(params(l)...); lower = 0) for l in d.v]
+        )
+        x = [3.0, 9.0, 30.0, 55.0][1:length(μ)]
+        y, ladj = with_logabsdet_jacobian(VB.to_linked_vec(d), x)
+        yg, ladjg = with_logabsdet_jacobian(VB.to_linked_vec(generic), x)
+        @test y ≈ yg
+        @test ladj ≈ ladjg
+        x2, ladj2 = with_logabsdet_jacobian(VB.from_linked_vec(d), y)
+        x2g, ladj2g = with_logabsdet_jacobian(VB.from_linked_vec(generic), y)
+        @test x2 ≈ x
+        @test x2 ≈ x2g
+        @test ladj2 ≈ ladj2g
+        @test VB.linked_vec_length(d) == length(μ)
+        @test length(VB.linked_optic_vec(d)) == length(μ)
+    end
+end

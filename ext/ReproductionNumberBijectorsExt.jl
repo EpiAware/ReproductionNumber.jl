@@ -1,13 +1,14 @@
 # The log transform Turing samples a continuous RenewalSeries through: a
 # series of positive infections, of any shape, to a vector on the real line
-# and back.
+# and back. A product of InfectionNoise's normal laws, such as seeding days,
+# takes the same transform.
 module ReproductionNumberBijectorsExt
 
-using ReproductionNumber: RenewalSeries
+using ReproductionNumber: PositiveNormal, RenewalSeries
 using Bijectors.VectorBijectors: optic_vec
 import Bijectors.VectorBijectors: from_linked_vec, linked_optic_vec,
     linked_vec_length, to_linked_vec
-using Distributions: Continuous
+using Distributions: Continuous, Product
 import Bijectors.VectorBijectors: inverse, with_logabsdet_jacobian
 
 # Infections to their logs, as a vector.
@@ -29,7 +30,12 @@ end
 with_logabsdet_jacobian(t::ExpArray, y) = (t(y), sum(y))
 inverse(t::ExpArray) = LogVec(t.size)
 
-const PositiveSeries = RenewalSeries{N, Continuous} where {N}
+# A product of the normal laws kept above 0 that InfectionNoise returns. The
+# generic transform, element by element, is several times slower.
+const PositiveSeries = Union{
+    RenewalSeries{N, Continuous} where {N},
+    Product{Continuous, <:PositiveNormal},
+}
 
 to_linked_vec(d::PositiveSeries) = LogVec(size(d))
 from_linked_vec(d::PositiveSeries) = ExpArray(size(d))

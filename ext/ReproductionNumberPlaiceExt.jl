@@ -1,13 +1,14 @@
 # The log transform Wren samples a continuous RenewalSeries through: a
 # series of positive infections, of any shape, to a vector on the real line
-# and back.
+# and back. A product of InfectionNoise's normal laws, such as seeding days,
+# takes the same transform.
 module ReproductionNumberPlaiceExt
 
-using ReproductionNumber: RenewalSeries
+using ReproductionNumber: PositiveNormal, RenewalSeries
 using Plaice: optic_vec
 import Plaice: from_unconstrained_vec, to_unconstrained_vec,
     unconstrained_optic_vec, unconstrained_vec_length
-using Distributions: Continuous
+using Distributions: Continuous, Product
 import Plaice: inverse, with_logabsdet_jacobian
 
 # Infections to their logs, as a vector.
@@ -29,7 +30,12 @@ end
 with_logabsdet_jacobian(t::ExpArray, y) = (t(y), sum(y))
 inverse(t::ExpArray) = LogVec(t.size)
 
-const PositiveSeries = RenewalSeries{N, Continuous} where {N}
+# A product of the normal laws kept above 0 that InfectionNoise returns. The
+# generic transform, element by element, is several times slower.
+const PositiveSeries = Union{
+    RenewalSeries{N, Continuous} where {N},
+    Product{Continuous, <:PositiveNormal},
+}
 
 to_unconstrained_vec(d::PositiveSeries) = LogVec(size(d))
 from_unconstrained_vec(d::PositiveSeries) = ExpArray(size(d))
