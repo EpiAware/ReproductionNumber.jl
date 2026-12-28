@@ -223,13 +223,17 @@ end
 
 function Base.rand(rng::AbstractRNG, d::RenewalSeries)
     x = zeros(eltype(d), size(d))
-    for t in axes(d.R, ndims(d.R))
-        # Day t's expectation reads only the days before it.
-        days = 1:t
-        past = selectdim(x, ndims(x), days)
-        R = selectdim(d.R, ndims(x), days)
-        μ = selectdim(_series_means(d, past, R), ndims(x), t)
-        selectdim(x, ndims(x), t) .= rand.(rng, d.noise.(μ))
+    n = ndims(x)
+    for t in axes(d.R, n)
+        # Day t's expectation reads only the days before it, and the
+        # same-day term is solved for that day alone.
+        past = selectdim(x, n, 1:t)
+        q = CR.pressure(d.recurrence, past; history = d.history)
+        μ = _solve_same_day(
+            d.same_day, d.recurrence.coupling, selectdim(d.R, n, t:t),
+            selectdim(q, n, t:t)
+        )
+        selectdim(x, n, t) .= rand.(rng, d.noise.(vec(μ)))
     end
     return x
 end

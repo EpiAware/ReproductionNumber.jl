@@ -1,6 +1,6 @@
 @doc raw"""
-The noise of a day's infections around their expected number, as EpiSewer
-writes it.
+The noise of a day's infections around their expected number, as Adrian
+Lison's EpiSewer writes it.
 
 `InfectionNoise(; dist, overdispersion, cv_cap, cv_sharpness)` is a callable
 from the expected number ``\mu`` to the law of the day's infections, for the
