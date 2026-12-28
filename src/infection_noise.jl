@@ -152,9 +152,12 @@ function Distributions.logpdf(d::PositiveNormal, x::Real)
 end
 Distributions.pdf(d::PositiveNormal, x::Real) = exp(logpdf(d, x))
 function Distributions.cdf(d::PositiveNormal, x::Real)
+    # Past the support the cdf is a constant, written as one so that its
+    # gradient is zero rather than the NaN the normal's cdf gives at Inf.
+    x < 0 && return zero(float(d.μ))
+    isinf(x) && return one(float(d.μ))
     p0 = cdf(Normal(d.μ, d.σ), zero(x))
-    p = (cdf(Normal(d.μ, d.σ), x) - p0) / (1 - p0)
-    return ifelse(x < 0, zero(p), p)
+    return (cdf(Normal(d.μ, d.σ), x) - p0) / (1 - p0)
 end
 function Distributions.mean(d::PositiveNormal)
     a = d.μ / d.σ

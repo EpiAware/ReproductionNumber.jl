@@ -105,6 +105,15 @@ end
         @test cdf(d, x) ≈ cdf(ref, x)
     end
     @test logpdf(d, -1.0) == -Inf
+    @test cdf(d, Inf) == 1
+    @test cdf(d, -1.0) == 0
+    # Its gradient at the ends of the support is zero, not NaN, for a law
+    # that is truncated or censored again.
+    using ForwardDiff
+    for x in (-1.0, Inf)
+        g = ForwardDiff.derivative(m -> cdf(noise(m), x), μ)
+        @test g == 0
+    end
     @test mean(d) ≈ mean(ref)
     @test var(d) ≈ var(ref)
     small = noise(0.5)
