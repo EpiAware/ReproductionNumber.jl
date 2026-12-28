@@ -56,6 +56,9 @@ no finite expected value, and `logpdf` is `-Inf` there.
 A series with `missing` days is an error, as each day feeds every later
 expectation.
 For a forecast, pass the future `R` and the last fitted days as `history`.
+Under Enzyme's reverse mode, `R` and `history` both read from untyped
+globals, with the GT differentiated, raise Enzyme's runtime activity error;
+pass either as an argument, or turn on runtime activity.
 
 ```jldoctest
 julia> using ReproductionNumber, Distributions
