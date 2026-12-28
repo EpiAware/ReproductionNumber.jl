@@ -1,0 +1,182 @@
+@doc raw"""
+The noise of a day's infections around their expected number, as Adrian
+Lison's EpiSewer writes it.
+
+`InfectionNoise(; dist, overdispersion, cv_cap, cv_sharpness)` is a callable
+from the expected number ``\mu`` to the law of the day's infections, for the
+`noise` of a [`RenewalSeries`](@ref).
+The law has mean ``\mu`` and standard deviation ``\sigma``, from a
+coefficient of variation that falls as ``\mu`` grows, as a negative binomial's
+does:
+
+```math
+c = \sqrt{1 / \mu + \xi^2}, \qquad
+c' = u - \frac{1}{k} \log\left(1 + e^{k (u - c)}\right), \qquad
+\sigma = c' \mu,
+```
+
+with ``\xi`` the `overdispersion`, so the variance is
+``\mu (1 + \mu \xi^2)`` before the cap, and ``\xi = 0`` leaves the Poisson
+variance.
+The cap ``u``, `cv_cap`, keeps a small ``\mu`` from giving very wide draws,
+and ``k``, `cv_sharpness`, sets how sharply it bends.
+Where ``c' \le 0``, as for ``\xi = 0`` and ``\mu`` in the millions, the
+uncapped ``c`` is used; `cv_cap = Inf` turns the cap off.
+[`infection_sd`](@ref) gives ``\sigma`` on its own.
+
+`dist` is the family matched to that mean and standard deviation:
+
+  - `Normal`, the default, as EpiSewer uses it, truncated below at 0, with
+    its own density, as a Distributions `Truncated` is slower to
+    differentiate when many are scored.
+    ``\mu`` is the mean before the truncation, so the mean of a day is a
+    little above it: up to 2.8% at the cap, where ``\mu / \sigma = 2``.
+  - `LogNormal` and `Gamma`, which are positive and have mean ``\mu``.
+
+An expected number that is zero, negative or not finite gives no law, and a
+[`RenewalSeries`](@ref) scores it `-Inf`.
+
+A noise written by hand with `truncated(d, 0, Inf)` has NaN gradients, as
+Distributions differentiates its cdf at `Inf`; write `truncated(d; lower = 0)`
+or EpiAwareADTools' `truncated_ad_safe` instead.
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> using ReproductionNumber: InfectionNoise, infection_sd
+
+julia> noise = InfectionNoise(; overdispersion = 0.1, cv_cap = Inf);
+
+julia> infection_sd(noise, 100.0) ≈ sqrt(100 * (1 + 100 * 0.1^2))
+true
+
+julia> mean(InfectionNoise(; dist = Gamma)(100.0)) ≈ 100
+true
+```
+"""
+struct InfectionNoise{F, X, U, K}
+    "The overdispersion ``\\xi``."
+    overdispersion::X
+    "The cap ``u`` on the coefficient of variation."
+    cv_cap::U
+    "How sharply the cap bends, ``k``."
+    cv_sharpness::K
+    function InfectionNoise{F}(
+            overdispersion::X, cv_cap::U, cv_sharpness::K
+        ) where {F, X, U, K}
+        _check_noise(F, overdispersion, cv_cap, cv_sharpness)
+        return new{F, X, U, K}(overdispersion, cv_cap, cv_sharpness)
+    end
+end
+
+@inline function InfectionNoise(;
+        dist::Type = Normal, overdispersion = 0.1, cv_cap = 0.5,
+        cv_sharpness = 10.0
+    )
+    return InfectionNoise{dist}(overdispersion, cv_cap, cv_sharpness)
+end
+
+function _check_noise(F, ξ, u, k)
+    F in (Normal, LogNormal, Gamma) || throw(
+        ArgumentError(
+            "InfectionNoise takes `dist = Normal`, `LogNormal` or `Gamma`; " *
+                "got $(F). A discrete law cannot be sampled by gradients"
+        )
+    )
+    primal(ξ) >= 0 || throw(
+        ArgumentError("`overdispersion` must be at least 0; got $(ξ)")
+    )
+    primal(u) > 0 && primal(k) > 0 || throw(
+        ArgumentError(
+            "`cv_cap` and `cv_sharpness` must be positive; got $(u) and $(k)"
+        )
+    )
+    return nothing
+end
+
+@doc raw"""
+    infection_sd(noise, μ)
+
+The standard deviation of a day's infections with expected number `μ`, under
+`noise`, from the variance and cap of [`InfectionNoise`](@ref).
+
+# Arguments
+
+  - `noise`: an [`InfectionNoise`](@ref).
+  - `μ`: the expected number of infections, above 0.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber: InfectionNoise, infection_sd
+
+julia> infection_sd(InfectionNoise(; cv_cap = Inf), 100.0) ≈ sqrt(200)
+true
+```
+"""
+function infection_sd(noise::InfectionNoise, μ)
+    ξ, u, k = noise.overdispersion, noise.cv_cap, noise.cv_sharpness
+    c = sqrt(inv(μ) + ξ^2)
+    isinf(u) && return c * μ
+    # A softplus written so that it neither overflows nor loses its tail.
+    x = k * (u - c)
+    capped = u - (max(x, zero(x)) + log1p(exp(-abs(x)))) / k
+    return ifelse(capped > 0, capped, c) * μ
+end
+
+function (noise::InfectionNoise{F})(μ) where {F}
+    return _noise_law(F, μ, infection_sd(noise, μ))
+end
+
+_noise_law(::Type{Normal}, μ, σ) = PositiveNormal(promote(μ, σ)...)
+
+# A normal kept above 0, with its own density, which is cheaper to
+# differentiate than a Distributions `Truncated` when many are scored.
+struct PositiveNormal{T <: Real} <: ContinuousUnivariateDistribution
+    μ::T
+    σ::T
+end
+
+Distributions.params(d::PositiveNormal) = (d.μ, d.σ)
+Base.minimum(d::PositiveNormal) = zero(d.μ)
+Base.maximum(d::PositiveNormal) = oftype(float(d.μ), Inf)
+Distributions.insupport(::PositiveNormal, x::Real) = x >= 0
+
+# The log of the mass of the untruncated normal above 0.
+_log_mass(d::PositiveNormal) = logcdf(Normal(), d.μ / d.σ)
+
+function Distributions.logpdf(d::PositiveNormal, x::Real)
+    z = (x - d.μ) / d.σ
+    lp = -z^2 / 2 - log(d.σ) - log(2π) / 2 - _log_mass(d)
+    return ifelse(x < 0, oftype(lp, -Inf), lp)
+end
+Distributions.pdf(d::PositiveNormal, x::Real) = exp(logpdf(d, x))
+function Distributions.cdf(d::PositiveNormal, x::Real)
+    p0 = cdf(Normal(d.μ, d.σ), zero(x))
+    p = (cdf(Normal(d.μ, d.σ), x) - p0) / (1 - p0)
+    return ifelse(x < 0, zero(p), p)
+end
+function Distributions.mean(d::PositiveNormal)
+    a = d.μ / d.σ
+    return d.μ + d.σ * exp(logpdf(Normal(), a) - logcdf(Normal(), a))
+end
+function Distributions.var(d::PositiveNormal)
+    a = d.μ / d.σ
+    λ = exp(logpdf(Normal(), a) - logcdf(Normal(), a))
+    return d.σ^2 * (1 - a * λ - λ^2)
+end
+function Base.rand(rng::AbstractRNG, d::PositiveNormal)
+    return rand(rng, truncated(Normal(d.μ, d.σ); lower = zero(d.μ)))
+end
+function _noise_law(::Type{LogNormal}, μ, σ)
+    s2 = log1p((σ / μ)^2)
+    return LogNormal(log(μ) - s2 / 2, sqrt(s2))
+end
+function _noise_law(::Type{Gamma}, μ, σ)
+    cv2 = (σ / μ)^2
+    return Gamma(inv(cv2), μ * cv2)
+end
+
+# Whether `noise` has a law at the expected number `μ`.
+_admissible(noise, μ) = isfinite(μ) && μ >= 0
+_admissible(::InfectionNoise, μ) = isfinite(μ) && μ > 0

@@ -19,8 +19,8 @@ import DifferentiationInterfaceTest as DIT
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
 using ReproductionNumber
 using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
-    Instantaneous, NextGeneration, Offspring, ReproductionMethod,
-    next_generation_eigen
+    InfectionNoise, Instantaneous, NextGeneration, Offspring,
+    RenewalSeries, ReproductionMethod, next_generation_eigen
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences, ConvolvedDistributions, EpiAwareADTools
 using Distributions: Distributions, Beta, Gamma, LogNormal, NegativeBinomial,
@@ -553,6 +553,58 @@ function _offspring_scenarios(with_reference)
     ]
 end
 
+# Infections and Rt over 8 days, 30 days of history, then the log shape and
+# log scale of a Gamma GT and the log overdispersion.
+const SERIES_DAYS = 8
+const SERIES0 = [
+    log.(10.0 .* exp.(0.05 .* (1:SERIES_DAYS)));
+    fill(log(1.1), SERIES_DAYS); fill(log(8.0), 30);
+    log(2.5); log(1.0); log(0.1)
+]
+
+# The law of an infection series, with the series, Rt, the history, the GT
+# and the noise all fitted at once, as offsets from `SERIES0` so the scenario
+# is evaluated at zero, where compiled ReverseDiff tapes are recorded.
+function _series_parts(θ)
+    x = SERIES0 .+ θ
+    T = SERIES_DAYS
+    I, R = exp.(x[1:T]), exp.(x[(T + 1):(2T)])
+    h = exp.(x[(2T + 1):(2T + 30)])
+    gt = Gamma(exp(x[2T + 31]), exp(x[2T + 32]))
+    noise = InfectionNoise(; overdispersion = exp(x[2T + 33]))
+    return I, R, h, gt, noise
+end
+function _renewal_series_scenarios(with_reference)
+    one_place = function (θ)
+        I, R, h, gt, noise = _series_parts(θ)
+        d = RenewalSeries(gt, R; history = h, noise, max_delay = 30)
+        return logpdf(d, I)
+    end
+    # Two places mixed by a coupling, the second at 0.9 times the first,
+    # with the coupling's off-diagonal share fitted too.
+    two_places = function (θ)
+        I, R, h, gt, noise = _series_parts(θ[1:(end - 1)])
+        c = 0.1 * exp(θ[end])
+        K = [1 - c c; c 1 - c]
+        d = RenewalSeries(
+            gt, permutedims(hcat(R, 0.9 .* R)); history = permutedims(
+                hcat(h, 0.9 .* h)
+            ), noise, max_delay = 30, coupling = K
+        )
+        return logpdf(d, permutedims(hcat(I, 0.9 .* I)))
+    end
+    return [
+        _scenario(
+            one_place, zeros(length(SERIES0)),
+            "RenewalSeries: all fitted", with_reference
+        ),
+        _scenario(
+            two_places, zeros(length(SERIES0) + 1),
+            "RenewalSeries: two coupled places", with_reference
+        ),
+    ]
+end
+
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
@@ -570,6 +622,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _offspring_scenarios(with_reference),
         _controlled_scenarios(with_reference),
         _end_of_outbreak_scenarios(with_reference),
+        _renewal_series_scenarios(with_reference),
     )
 end
 

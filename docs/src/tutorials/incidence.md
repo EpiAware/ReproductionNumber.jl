@@ -52,5 +52,67 @@ draw(
 
 Pass a `coupling` matrix to `Incidence` to mix strata, as in ComposableRecurrences' `Recurrence`.
 
+## Infections that vary around the renewal
+
+Real infections vary at random around what the renewal expects.
+[`RenewalSeries`](@ref ReproductionNumber.RenewalSeries) is the law of such a series: each day's infections are drawn around what the renewal expects from the days before.
+Its `noise` gives the law of a day's infections from their expected number.
+[`InfectionNoise`](@ref ReproductionNumber.InfectionNoise) is EpiSewer's: a normal kept above zero, with a variance like a negative binomial's and a cap on its coefficient of variation.
+`history` holds the infections before the first day, which are known and not drawn.
+
+```@example incidence
+using ReproductionNumber: RenewalSeries, InfectionNoise
+using Random
+
+law = RenewalSeries(gt, Rt; history = 10.0, noise = InfectionNoise())
+expected = reproduction_number(Incidence(gt), Rt; history = 10.0)
+draws = [rand(Xoshiro(i), law) for i in 1:20]
+df = reduce(
+    vcat,
+    [
+        DataFrame(day = 1:60, infections = x, series = i)
+            for (i, x) in enumerate(draws)
+    ]
+)
+draw(
+    data(df) *
+        mapping(
+        :day => "Day", :infections => "Infections",
+        group = :series => nonnumeric
+    ) *
+        visual(Lines, color = (:grey50, 0.5)) +
+        data(DataFrame(day = 1:60, infections = expected)) *
+        mapping(:day => "Day", :infections => "Infections") *
+        visual(Lines, linewidth = 3, color = :black)
+)
+```
+
+The grey lines are 20 drawn series and the black line is the expected run from `Incidence`.
+Each day's draw feeds the days after it, so the series spread out over time.
+
+`logpdf` scores a whole series at once, from one pass of the renewal over it.
+
+```@example incidence
+logpdf(law, draws[1])
+```
+
+In a model, the infections are a series of parameters with this law, and the data are observed around them.
+With Turing, through the [Bijectors](@ref extension-bijectors) extension, a model is
+
+```julia
+using Turing
+
+@model function renewal(cases, gt)
+    logR ~ Normal(0, 0.5)
+    seed ~ LogNormal(log(10), 0.5)
+    R = fill(exp(logR), length(cases))
+    I ~ RenewalSeries(gt, R; history = seed, noise = InfectionNoise())
+    cases ~ product_distribution(Poisson.(I))
+end
+```
+
+A model that estimates its seeding days writes them as their own parameters and passes them as `history`.
+For a forecast, pass the future Rt and the last fitted days as `history`.
+
 To estimate Rt from incidence, see [Rt from an outbreak](@ref rt-from-an-outbreak).
 To fit Rt to reported counts with delays and noise, see [Rt with observation error](@ref observation-error).

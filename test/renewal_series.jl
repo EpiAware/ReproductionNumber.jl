@@ -1,0 +1,161 @@
+@testitem "RenewalSeries scores each day around the renewal" begin
+    using ReproductionNumber: RenewalSeries
+    using Distributions
+    w = [0.5, 0.3, 0.2]
+    R = [1.2, 1.1, 0.9, 1.0]
+    h = [4.0, 6.0, 8.0]
+    I = [9, 10, 8, 9]
+    d = RenewalSeries(w, R; history = h, noise = Poisson)
+    # A loop over days, independent of ComposableRecurrences.
+    x = [h; I]
+    μ = [R[t] * sum(w[l] * x[3 + t - l] for l in 1:3) for t in 1:4]
+    @test logpdf(d, I) ≈ sum(logpdf.(Poisson.(μ), I))
+    @test size(d) == (4,)
+    @test eltype(d) == Int
+    @test length(rand(d)) == 4
+    # A number history is the same count on every day.
+    @test logpdf(RenewalSeries(w, R; history = 5.0, noise = Poisson), I) ≈
+        logpdf(RenewalSeries(w, R; history = fill(5.0, 3), noise = Poisson), I)
+end
+
+@testitem "RenewalSeries expects what the renewal runs" begin
+    using ReproductionNumber: RenewalSeries, Incidence
+    using Distributions
+    gt = Gamma(2.5, 2.0)
+    R = [fill(1.4, 10); fill(0.8, 10)]
+    # A GT law keeps its same-day share, which is solved for as the renewal
+    # solves it, so the expected series is the renewal's own run.
+    y = reproduction_number(Incidence(gt), R; history = 10.0)
+    d = RenewalSeries(gt, R; history = 10.0, noise = μ -> Normal(μ, 1.0))
+    @test logpdf(d, y) ≈ length(y) * logpdf(Normal(), 0)
+    # The same for places mixed by a coupling.
+    K = [0.9 0.1; 0.2 0.8]
+    R2 = permutedims(hcat(R, 0.9 .* R))
+    y2 = reproduction_number(Incidence(gt; coupling = K), R2; history = 10.0)
+    d2 = RenewalSeries(
+        gt, R2; history = 10.0, noise = μ -> Normal(μ, 1.0), coupling = K
+    )
+    @test logpdf(d2, y2) ≈ length(y2) * logpdf(Normal(), 0)
+    @test size(rand(d2)) == size(R2)
+end
+
+@testitem "RenewalSeries draws scatter around the expected series" begin
+    using ReproductionNumber: RenewalSeries, Incidence
+    using Distributions, Random
+    w = [0.2, 0.5, 0.3]
+    R = fill(1.0, 30)
+    d = RenewalSeries(w, R; history = 100.0, noise = Poisson)
+    draws = reduce(hcat, (rand(Xoshiro(i), d) for i in 1:2000))
+    # At R = 1 from a flat history the expected count stays at 100.
+    @test mean(draws[1, :]) ≈ 100 rtol = 0.02
+    @test mean(draws[end, :]) ≈ 100 rtol = 0.05
+end
+
+@testitem "RenewalSeries refuses what it cannot score" begin
+    using ReproductionNumber: RenewalSeries, Incidence
+    using Distributions
+    gt = Gamma(2.5, 2.0)
+    R = fill(1.0, 5)
+    @test_throws "history needs the last" RenewalSeries(
+        gt, R; history = fill(1.0, 3), noise = Poisson
+    )
+    d = RenewalSeries([0.5, 0.5], R; history = 1.0, noise = Poisson)
+    @test_throws "missing days" logpdf(d, [1, missing, 1, 1, 1])
+    depleted = Incidence(gt; population = 1000).recurrence
+    @test_throws "modifiers" RenewalSeries(
+        depleted, R; history = 1.0, noise = Poisson
+    )
+    # A day with R w0 >= 1 has no finite expected value.
+    d = RenewalSeries(
+        [0.6, 0.4], fill(3.0, 5); history = 1.0, noise = Poisson,
+        same_day = 0.5
+    )
+    @test logpdf(d, fill(1, 5)) == -Inf
+end
+
+@testitem "InfectionNoise follows EpiSewer's variance and cap" begin
+    using ReproductionNumber: InfectionNoise, infection_sd
+    using Distributions
+    μ, ξ, u, k = 40.0, 0.1, 0.5, 10.0
+    c = sqrt(1 / μ + ξ^2)
+    capped = u - log(1 + exp(k * (u - c))) / k
+    noise = InfectionNoise()
+    @test infection_sd(noise, μ) ≈ capped * μ
+    @test infection_sd(InfectionNoise(; cv_cap = Inf), μ) ≈ c * μ
+    # The cap turns negative for large μ with no overdispersion, where the
+    # uncapped value is used.
+    @test infection_sd(InfectionNoise(; overdispersion = 0.0), 5.0e6) ≈
+        sqrt(5.0e6)
+    # A small μ is held at the cap.
+    @test infection_sd(noise, 1.0e-4) / 1.0e-4 ≈ u rtol = 1.0e-3
+    for F in (LogNormal, Gamma)
+        d = InfectionNoise(; dist = F)(μ)
+        @test mean(d) ≈ μ
+        @test std(d) ≈ infection_sd(noise, μ)
+    end
+    # The normal family is its own law, which matches Distributions'
+    # truncated normal.
+    d = noise(μ)
+    σ = infection_sd(noise, μ)
+    ref = truncated(Normal(μ, σ); lower = 0)
+    @test minimum(d) == 0
+    @test params(d) == (μ, σ)
+    for x in (0.0, 5.0, 40.0, 90.0)
+        @test logpdf(d, x) ≈ logpdf(ref, x)
+        @test cdf(d, x) ≈ cdf(ref, x)
+    end
+    @test logpdf(d, -1.0) == -Inf
+    @test mean(d) ≈ mean(ref)
+    @test var(d) ≈ var(ref)
+    small = noise(0.5)
+    ref = truncated(Normal(0.5, infection_sd(noise, 0.5)); lower = 0)
+    @test logpdf(small, 0.3) ≈ logpdf(ref, 0.3)
+    @test mean(small) ≈ mean(ref)
+    @test_throws "discrete" InfectionNoise(; dist = Poisson)
+    @test_throws "overdispersion" InfectionNoise(; overdispersion = -1.0)
+end
+
+@testitem "RenewalSeries scores an impossible expectation -Inf" begin
+    using ReproductionNumber: RenewalSeries, InfectionNoise
+    using Distributions, ForwardDiff
+    noise = InfectionNoise()
+    w = [0.5, 0.5]
+    x = [1.0, 1.0]
+    @test logpdf(RenewalSeries(w, [1.0, 1.0]; history = 0.0, noise), x) ==
+        -Inf
+    @test logpdf(RenewalSeries(w, [Inf, 1.0]; history = 1.0, noise), x) ==
+        -Inf
+    @test logpdf(RenewalSeries(w, [NaN, 1.0]; history = 1.0, noise), x) ==
+        -Inf
+    # Near zero, the score and its gradient stay finite.
+    f = θ -> logpdf(
+        RenewalSeries(
+            w, exp.(θ[1:2]); history = exp(θ[3]), noise = InfectionNoise()
+        ),
+        exp.(θ[4:5])
+    )
+    θ = log.([1.0e-3, 1.0e-3, 1.0e-3, 1.0e-3, 1.0e-3])
+    @test isfinite(f(θ))
+    @test all(isfinite, ForwardDiff.gradient(f, θ))
+end
+
+@testitem "RenewalSeries maps to and from the real line for Turing" begin
+    using ReproductionNumber: RenewalSeries, InfectionNoise
+    using Bijectors: VectorBijectors as VB
+    using .VB: inverse, with_logabsdet_jacobian
+    w = [0.5, 0.5]
+    for R in ([1.1, 1.0, 0.9], [1.1 1.0 0.9; 1.2 0.8 1.0])
+        d = RenewalSeries(w, R; history = 5.0, noise = InfectionNoise())
+        x = rand(d)
+        to, from = VB.to_linked_vec(d), VB.from_linked_vec(d)
+        y = to(x)
+        @test y ≈ vec(log.(x))
+        @test from(y) ≈ x
+        @test size(from(y)) == size(x)
+        @test VB.linked_vec_length(d) == length(x)
+        @test length(VB.linked_optic_vec(d)) == length(x)
+        @test last(with_logabsdet_jacobian(to, x)) ≈ -sum(log.(x))
+        @test last(with_logabsdet_jacobian(from, y)) ≈ sum(y)
+        @test inverse(to)(y) ≈ x
+    end
+end
