@@ -22,21 +22,14 @@ Turn growth rates, case counts, compartmental models and offspring data into rep
 
 ## Getting started
 
-Install ReproductionNumber from GitHub on Julia 1.13 or later:
+Install ReproductionNumber:
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/EpiAware/ReproductionNumber.jl")
+Pkg.add("ReproductionNumber")
 ```
 
-On Julia 1.12, `Pkg.add` cannot read the GitHub versions of the packages ReproductionNumber depends on, so use `Pkg.develop` instead:
-
-```julia
-using Pkg
-Pkg.develop(url = "https://github.com/EpiAware/ReproductionNumber.jl")
-```
-
-The example below also uses Distributions and CairoMakie:
+The example below also uses Distributions, and CairoMakie.
 
 ```julia
 Pkg.add(["Distributions", "CairoMakie"])

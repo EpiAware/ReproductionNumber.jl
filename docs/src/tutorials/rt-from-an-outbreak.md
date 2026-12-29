@@ -3,7 +3,7 @@
 This page estimates the reproduction number from the incidence of one outbreak in two ways.
 The instantaneous reproduction number uses the method of [Cori et al. (2013)](https://doi.org/10.1093/aje/kwt133).
 The case reproduction number uses the method of [Wallinga and Teunis (2004)](https://doi.org/10.1093/aje/kwh255).
-To run this page, see [Set up](@ref tutorials-setup).
+The example below also uses CensoredDistributions, Distributions, CairoMakie, AlgebraOfGraphics, and DataFramesMeta.
 
 ## The data
 

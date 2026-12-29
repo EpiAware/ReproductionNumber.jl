@@ -2,7 +2,7 @@
 
 ReproductionNumber does no fitting.
 This demo fits a generation time to serial intervals with GenerationTime and DistributionsInference, then passes the fitted generation time to [`GrowthRate`](@ref ReproductionNumber.GrowthRate).
-Both are in the docs environment; to run this page, see [Set up](@ref tutorials-setup).
+The example below also uses GenerationTime, Distributions, DistributionsInference, Bijectors, Optim, CairoMakie, AlgebraOfGraphics, DataFramesMeta, and CensoredDistributions.
 
 ## Serial intervals
 

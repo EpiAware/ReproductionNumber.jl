@@ -154,16 +154,17 @@ function _renewal_series(r::Recurrence, R, history, noise, add)
                 "susceptible depletion"
         )
     )
-    h = _full_history(r, history, R)
+    # Copies of one concrete number type, as Enzyme's default mode refuses a
+    # law that holds a caller's constant arrays beside the parameters being
+    # differentiated, and gives wrong gradients for a copy of mixed types.
+    R = _own_numbers(R, "R")
+    h = _own_numbers(_full_history(r, history, R), "history")
     _check_series_history(h, CR.nlags(r), R)
     _day_overdispersion(noise, R)  # an overdispersion by day fits R
     parts = CR.kernel_parts(r)
     earlier = Recurrence(parts.kernel; coupling = r.coupling)
-    # Copies, as Enzyme's default mode refuses a law that holds a caller's
-    # constant arrays beside the parameters being differentiated.
     return RenewalSeries(
-        earlier, parts.same_day, copy(R), copy(h), _by_day(add, R, "add"),
-        noise
+        earlier, parts.same_day, R, h, _by_day(add, R, "add"), noise
     )
 end
 
@@ -173,11 +174,11 @@ _by_day(::Nothing, R, name) = nothing
 _by_day(x::Real, R, name) = x
 function _by_day(x::AbstractVector, R::AbstractVector, name)
     _check_days(x, R, name)
-    return copy(x)
+    return _own_numbers(x, name)
 end
 function _by_day(x::AbstractVector, R::AbstractMatrix, name)
     _check_days(x, R, name)
-    return repeat(permutedims(x), size(R, 1))
+    return repeat(permutedims(_as_numbers(x, name)), size(R, 1))
 end
 function _by_day(x::AbstractMatrix, R::AbstractMatrix, name)
     size(x) == size(R) || throw(
@@ -186,7 +187,7 @@ function _by_day(x::AbstractMatrix, R::AbstractMatrix, name)
                 "places by days as R, $(size(R))"
         )
     )
-    return copy(x)
+    return _own_numbers(x, name)
 end
 function _by_day(x, R, name)
     throw(
@@ -276,7 +277,8 @@ function Distributions._logpdf(d::RenewalSeries{2}, x::AbstractMatrix{<:Real})
     return _series_logpdf(d, x)
 end
 
-function _series_logpdf(d, x)
+function _series_logpdf(d, series)
+    x = _as_numbers(series, "the series")
     μ = _series_means(d, x)
     for m in μ
         _admissible(d.noise, m) || return oftype(float(m), -Inf)
@@ -285,14 +287,16 @@ function _series_logpdf(d, x)
     return sum(logpdf.(_law_at.(Ref(d.noise), μ, ξ), x))
 end
 
-function Distributions.logpdf(::RenewalSeries, x::AbstractArray{>:Missing})
-    throw(
+# An array that may hold `missing` is scored when it holds none, as numbers.
+function Distributions.logpdf(d::RenewalSeries, x::AbstractArray{>:Missing})
+    any(ismissing, x) && throw(
         ArgumentError(
             "the series has missing days, and each day feeds every later " *
                 "expectation; give infections as parameters, and put missing " *
                 "observations in the observation model"
         )
     )
+    return logpdf(d, _as_numbers(x, "the series"))
 end
 
 function Base.rand(rng::AbstractRNG, d::RenewalSeries)
@@ -316,8 +320,9 @@ end
 # == Drawn from standard normal scores ==
 
 function (d::RenewalSeries{N, Continuous})(
-        z::AbstractArray{<:Real, N}
+        scores::AbstractArray{<:Any, N}
     ) where {N}
+    z = _as_numbers(scores, "z")
     size(z) == size(d.R) || throw(
         DimensionMismatch(
             "z needs one score per day and place, the size of R, " *

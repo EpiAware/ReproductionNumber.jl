@@ -7,7 +7,7 @@ This page builds the likelihood of reported counts given Rt from three existing 
 - ComposableRecurrences' `Convolution` applies a reporting delay and the share of infections reported;
 - a count law from Distributions turns the expected counts into a distribution over reported counts.
 
-To run this page, see [Set up](@ref tutorials-setup).
+The example below also uses CensoredDistributions, ComposableRecurrences, Distributions, ReparameterisedDistributions, CairoMakie, AlgebraOfGraphics, and DataFramesMeta.
 
 This is a forward model, not an estimate of R, so it is not a `ReproductionMethod`.
 

@@ -57,6 +57,19 @@ _full_history(r, history::Real, x::AbstractVector) =
 _full_history(r, history::Real, x::AbstractMatrix) =
     fill(float(history), size(x, 1), CR.nlags(r))
 
+# Counts or a history whose element type may hold a float beside something
+# that is not one, such as a column that could hold `missing` and holds
+# none, as numbers of one concrete type (`_as_numbers`), which refuses a
+# missing day. The choice reads the element type only, so the result's type
+# is known to the compiler; other element types go to `_check_counts`.
+function _as_counts(x::AbstractArray{T}) where {T}
+    return _as_counts(x, Val(!isconcretetype(T) && nonmissingtype(T) <: Real))
+end
+_as_counts(x, ::Val{false}) = x
+_as_counts(x, ::Val{true}) = _as_numbers(x, "incidence")
+_history_numbers(h) = h
+_history_numbers(h::AbstractArray) = _as_numbers(h, "history")
+
 # Incidence counts cases, so a negative entry is a mistake in the data.
 function _check_counts(incidence)
     eltype(incidence) <: Number || _counts_error(incidence)

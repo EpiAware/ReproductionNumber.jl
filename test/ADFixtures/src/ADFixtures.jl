@@ -689,6 +689,79 @@ function _positive_normal_scenarios(with_reference)
     ]
 end
 
+# Arrays whose element type allows a float beside something that is not
+# one, at a length read at run time so the compiler cannot see it: a column
+# that could hold `missing` and holds none, given as data beside fitted
+# values and with the fitted values inside it. Enzyme refuses arrays of
+# `Real` and of `Union{Int, Float64}`, which `test/ad/number_types.jl`
+# checks on its own.
+const UNION_DAYS = parse(Int, "37")
+_union(x) = convert(Vector{Union{Missing, Float64}}, x)
+const UNION_SERIES = _union(round.(10.0 .* exp.(0.02 .* (1:UNION_DAYS))))
+const UNION_SCORES = _union(0.7 .* sin.(1:UNION_DAYS))
+const UNION_XI = _union(0.05 .+ 0.2 .* abs.(sin.(1:UNION_DAYS)))
+const UNION_ADD = _union(round.(2 .* abs.(cos.(1:UNION_DAYS))))
+const UNION_HISTORY = _union(fill(8.0, 30))
+# Fitted values in an array that allows `missing`, as a caller filling a
+# table column would build it.
+function _in_union(x)
+    v = Vector{Union{Missing, eltype(x)}}(undef, length(x))
+    v .= x
+    return v
+end
+const UNION_W = [0.2, 0.5, 0.3]
+function _union_scenarios(with_reference)
+    T = UNION_DAYS
+    # Union data beside a fitted R and history scale.
+    beside = function (θ)
+        d = RenewalSeries(
+            UNION_W, fill(1.1 * exp(θ[1]), T);
+            history = fill(8.0 * exp(θ[2]), 3), add = UNION_ADD,
+            noise = InfectionNoise(; overdispersion = UNION_XI)
+        )
+        return logpdf(d, UNION_SERIES) + sum(log1p.(d(UNION_SCORES)))
+    end
+    # The fitted values inside union arrays.
+    inside = function (θ)
+        R = _in_union(fill(1.1 * exp(θ[1]), T))
+        ξ = _in_union(0.1 .* exp.(θ[2] .* sin.(1:T)))
+        a = _in_union(exp.(θ[2] .+ zeros(T)))
+        d = RenewalSeries(
+            UNION_W, R; history = fill(8.0, 3), add = a,
+            noise = InfectionNoise(; overdispersion = ξ)
+        )
+        z = _in_union(θ[1] .+ Float64.(UNION_SCORES))
+        return logpdf(d, Float64.(UNION_SERIES)) + sum(log1p.(d(z)))
+    end
+    # Instantaneous and Case read union incidence and history.
+    methods = function (θ)
+        gt = Gamma(2.5 * exp(θ[1]), 2.0)
+        inst = Instantaneous(gt; window = 4, max_delay = 30)
+        a = sum(
+            mean.(
+                reproduction_number(inst, UNION_SERIES; history = UNION_HISTORY)
+            )
+        )
+        case = Case(gt; max_delay = 30)
+        b = reproduction_number(case, UNION_SERIES; history = UNION_HISTORY)
+        return a + sum(b)
+    end
+    return [
+        _scenario(
+            beside, [0.05, 0.1], "Union data beside fitted values",
+            with_reference
+        ),
+        _scenario(
+            inside, [0.05, 0.1], "Fitted values inside union arrays",
+            with_reference
+        ),
+        _scenario(
+            methods, [0.05], "Instantaneous and Case: union incidence",
+            with_reference
+        ),
+    ]
+end
+
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
@@ -709,6 +782,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _renewal_series_scenarios(with_reference),
         _positive_normal_scenarios(with_reference),
         _score_draw_scenarios(with_reference),
+        _union_scenarios(with_reference),
     )
 end
 

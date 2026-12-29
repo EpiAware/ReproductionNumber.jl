@@ -81,10 +81,9 @@ end
     return InfectionNoise{dist}(_owned(overdispersion), cv_cap, cv_sharpness)
 end
 
-# A copy of a caller's array, as Enzyme's default mode refuses a constant
-# array, such as an untyped global, held beside parameters it differentiates.
+# A copy of a caller's array, of one concrete number type (`_own_numbers`).
 _owned(x) = x
-_owned(x::AbstractArray) = copy(x)
+_owned(x::AbstractArray) = _own_numbers(x, "overdispersion")
 
 function _check_noise(F, ξ, u, k)
     F in (Normal, LogNormal, Gamma) || throw(

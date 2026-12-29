@@ -53,6 +53,7 @@ public next_generation_eigen
 # The law of an infection series around the renewal equation, and its noise.
 public RenewalSeries, InfectionNoise, infection_sd
 
+include("number_arrays.jl")
 include("reproduction_number.jl")
 include("max_delay.jl")
 include("growth_rate.jl")

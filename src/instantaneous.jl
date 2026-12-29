@@ -135,9 +135,12 @@ julia> round.(mean.(post); digits = 2)
     return _instantaneous(method, incidence, history)
 end
 
-function _instantaneous(method, incidence, history)
+function _instantaneous(method, counts, history)
+    incidence = _as_counts(counts)
     _check_counts(incidence)
-    history = _full_history(method.recurrence, history, incidence)
+    history = _history_numbers(
+        _full_history(method.recurrence, history, incidence)
+    )
     Λ = CR.pressure(method.recurrence, incidence; history = history)
     a, b = params(method.prior)
     T = size(incidence, ndims(incidence))
