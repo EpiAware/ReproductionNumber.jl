@@ -32,6 +32,7 @@
     series_history = fill(8.0, 40)
     places = permutedims(hcat(series, 0.9 .* series))
     places_history = permutedims(hcat(series_history, series_history))
+    scores = sin.(1:20)
     gt(θ) = Gamma(exp(θ[1]), exp(θ[2]))
     function nb(θ)
         k, m = exp(θ[2]), exp(θ[1])
@@ -84,6 +85,12 @@
                 noise = InfectionNoise(), coupling = [0.9 0.1; 0.1 0.9]
             ),
             places
+        ),
+        "RenewalSeries from scores" => θ -> sum(
+            RenewalSeries(
+                gt(θ), fill(exp(θ[1]) / 2.3, 20); history = series_history,
+                noise = InfectionNoise()
+            )(scores)
         ),
     ]
     θ = log.([2.5, 2.0])

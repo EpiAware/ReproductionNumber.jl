@@ -230,3 +230,107 @@ end
         @test ForwardDiff.gradient(f, θ) ≈ fd rtol = 1.0e-5
     end
 end
+
+@testitem "RenewalSeries draws from standard normal scores" begin
+    using ReproductionNumber: RenewalSeries, InfectionNoise
+    using Distributions, Random
+    const RN = ReproductionNumber
+    # The plain loop: each day's expected value from the days drawn before,
+    # then the noise's quantile at the score's probability.
+    function by_loop(d, z)
+        x = zeros(size(d.R))
+        n = ndims(x)
+        for t in axes(d.R, n)
+            past = selectdim(x, n, 1:t)
+            μ = selectdim(
+                RN._series_means(d, past, selectdim(d.R, n, 1:t)), n, t
+            )
+            p = cdf.(Normal(), selectdim(z, n, t))
+            selectdim(x, n, t) .= quantile.(d.noise.(μ), p)
+        end
+        return x
+    end
+    w = [0.2, 0.5, 0.3]
+    gt = Gamma(2.5, 2.0)
+    K = [0.9 0.1; 0.2 0.8]
+    noise = InfectionNoise()
+    series = (
+        RenewalSeries(w, fill(1.2, 30); history = 10.0, noise),
+        RenewalSeries(gt, fill(1.1, 30); history = 10.0, noise),
+        RenewalSeries(
+            w, fill(1.2, 30); history = 10.0,
+            noise = InfectionNoise(; dist = LogNormal)
+        ),
+        RenewalSeries(
+            w, fill(1.1, 2, 30); history = 10.0, noise = InfectionNoise(),
+            coupling = K
+        ),
+        RenewalSeries(
+            gt, fill(1.1, 2, 30); history = 10.0, noise = InfectionNoise()
+        ),
+        RenewalSeries(
+            w, fill(1.2, 30); history = 10.0,
+            noise = InfectionNoise(; dist = Gamma)
+        ),
+        RenewalSeries(
+            w, fill(1.2, 30); history = 10.0, noise = μ -> Gamma(μ, 1.0)
+        ),
+    )
+    for d in series
+        z = randn(Xoshiro(1), size(d.R))
+        @test d(z) ≈ by_loop(d, z) rtol = 1.0e-8
+    end
+    d = first(series)
+    @test_throws DimensionMismatch d(zeros(29))
+    @test_throws "discrete" RenewalSeries(
+        w, fill(1.0, 5); history = 1.0, noise = Poisson
+    )(zeros(5))
+    @test_throws "same-day share" RenewalSeries(
+        gt, fill(1.1, 2, 5); history = 1.0, noise = InfectionNoise(),
+        coupling = K
+    )(zeros(2, 5))
+end
+
+@testitem "RenewalSeries drawn from scores changes variables exactly" begin
+    using ReproductionNumber: RenewalSeries, InfectionNoise
+    using Distributions, ForwardDiff, LinearAlgebra, Random
+    # Each day's infections rise with its own score and the days before
+    # only, so the slopes are lower triangular and the density of the
+    # scores is the series' density plus the log of the diagonal.
+    for d in (
+            RenewalSeries(
+                Gamma(2.5, 2.0), fill(1.1, 20); history = 10.0,
+                noise = InfectionNoise()
+            ),
+            RenewalSeries(
+                [0.2, 0.5, 0.3], fill(1.2, 20); history = 10.0,
+                noise = InfectionNoise(; dist = LogNormal)
+            ),
+            RenewalSeries(
+                [0.2, 0.5, 0.3], fill(1.2, 20); history = 10.0,
+                noise = InfectionNoise(; dist = Gamma)
+            ),
+        )
+        z = randn(Xoshiro(2), 20)
+        J = ForwardDiff.jacobian(d, z)
+        @test istril(J)
+        @test sum(logpdf.(Normal(), z)) ≈
+            logpdf(d, d(z)) + sum(log.(diag(J))) rtol = 1.0e-8
+    end
+end
+
+@testitem "RenewalSeries drawn from extreme scores stays finite" begin
+    using ReproductionNumber: RenewalSeries, InfectionNoise
+    using Distributions, ForwardDiff
+    for dist in (Normal, LogNormal, Gamma), history in (1.0e-6, 10.0, 1.0e7),
+            z in (-30.0, -10.0, 10.0, 30.0)
+        d = RenewalSeries(
+            [0.2, 0.5, 0.3], fill(1.0, 4); history,
+            noise = InfectionNoise(; dist)
+        )
+        x = d(fill(z, 4))
+        @test all(isfinite, x)
+        @test all(>=(0), x)
+        @test all(isfinite, ForwardDiff.gradient(z -> sum(d(z)), fill(z, 4)))
+    end
+end
