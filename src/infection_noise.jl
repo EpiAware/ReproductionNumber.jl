@@ -18,6 +18,9 @@ c' = u - \frac{1}{k} \log\left(1 + e^{k (u - c)}\right), \qquad
 with ``\xi`` the `overdispersion`, so the variance is
 ``\mu (1 + \mu \xi^2)`` before the cap, and ``\xi = 0`` leaves the Poisson
 variance.
+Inside a [`RenewalSeries`](@ref) the overdispersion may differ by day: one
+per day, or places by days as `R`.
+Such a noise has no law at ``\mu`` alone, as it needs the day.
 The cap ``u``, `cv_cap`, keeps a small ``\mu`` from giving very wide draws,
 and ``k``, `cv_sharpness`, sets how sharply it bends.
 Where ``c' \le 0``, as for ``\xi = 0`` and ``\mu`` in the millions, the
@@ -85,7 +88,7 @@ function _check_noise(F, ξ, u, k)
                 "got $(F). A discrete law cannot be sampled by gradients"
         )
     )
-    primal(ξ) >= 0 || throw(
+    _nonnegative(ξ) || throw(
         ArgumentError("`overdispersion` must be at least 0; got $(ξ)")
     )
     primal(u) > 0 && primal(k) > 0 || throw(
@@ -141,6 +144,34 @@ end
 
 function (noise::InfectionNoise{F})(μ) where {F}
     return _noise_law(F, μ, infection_sd(noise, μ))
+end
+
+_nonnegative(ξ::Real) = primal(ξ) >= 0
+_nonnegative(ξ::AbstractArray) = all(_nonnegative, ξ)
+
+# An overdispersion by day is read by the series, which knows the day.
+@noinline function _needs_day()
+    throw(
+        ArgumentError(
+            "this InfectionNoise has an overdispersion by day, which a " *
+                "RenewalSeries reads day by day; it has no law at μ alone"
+        )
+    )
+end
+(::InfectionNoise{F, <:AbstractArray})(μ) where {F} = _needs_day()
+infection_sd(::InfectionNoise{F, <:AbstractArray}, μ) where {F} = _needs_day()
+
+# A noise's support, and its law at μ with the day's overdispersion `ξ`,
+# which is `nothing` for a noise that has none.
+_noise_support(noise, R) = _value_support(noise(one(float(eltype(R)))))
+_noise_support(::InfectionNoise, R) = Continuous
+_day_overdispersion(noise, R) = nothing
+function _day_overdispersion(n::InfectionNoise, R)
+    return _by_day(n.overdispersion, R, "overdispersion")
+end
+_law_at(noise, μ, ξ) = noise(μ)
+function _law_at(n::InfectionNoise{F}, μ, ξ) where {F}
+    return _noise_law(F, μ, _capped_sd(ξ, n.cv_cap, n.cv_sharpness, μ))
 end
 
 _noise_law(::Type{Normal}, μ, σ) = PositiveNormal(promote(μ, σ)...)

@@ -635,10 +635,26 @@ function _score_draw_scenarios(with_reference)
         d = RenewalSeries([0.2, 0.5, 0.3], R; history = fill(8.0, 3), noise)
         return sum(log1p.(d(SCORES0 .+ θ[1:T])))
     end
+    # Imports and an overdispersion by day, fitted with the scores, in the
+    # draw and in the density of what it draws.
+    by_day = function (θ)
+        a = exp.(θ[(T + 1):(2T)])
+        ξ = 0.1 .* exp.(θ[(2T + 1):(3T)])
+        d = RenewalSeries(
+            [0.2, 0.5, 0.3], fill(1.1, T); history = fill(8.0, 3), add = a,
+            noise = InfectionNoise(; overdispersion = ξ)
+        )
+        x = d(SCORES0 .+ θ[1:T])
+        return sum(log1p.(x)) + logpdf(d, x)
+    end
     return [
         _scenario(
             one_place, zeros(T + length(SERIES0)),
             "RenewalSeries from scores: all fitted", with_reference
+        ),
+        _scenario(
+            by_day, zeros(3T),
+            "RenewalSeries: imports and overdispersion by day", with_reference
         ),
         _scenario(
             gamma, [zeros(T); 0.0; log(0.1)],
