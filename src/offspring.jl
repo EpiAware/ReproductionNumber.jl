@@ -34,6 +34,17 @@ R as the mean of the offspring law `law`.
   - `method`: an [`Offspring`](@ref) method.
   - `law`: the offspring law on the non-negative integers: any law with
     `mean`, `minimum` and an integer `eltype`; see [Laws](@ref laws).
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> using ReproductionNumber: Offspring
+
+julia> reproduction_number(Offspring(), NegativeBinomial(0.5, 0.25))
+1.5
+```
 """
 function reproduction_number(::Offspring, law)
     _check_offspring_law(law; unary = (mean,))

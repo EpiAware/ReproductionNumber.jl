@@ -106,6 +106,26 @@ traced numbers; the posterior is in closed form, so there is little to gain.
   - `history`: the incidence before the first time, padded with zeros or
     cut to the GT lags, with one row per stratum for a matrix `incidence`.
     A number is the same count on every one of those days, in every stratum.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber, Distributions
+
+julia> using ReproductionNumber: Instantaneous
+
+julia> post = reproduction_number(
+           Instantaneous([0.2, 0.5, 0.3]; window = 3), [10.0, 12, 14, 16];
+           history = fill(10.0, 3)
+       );
+
+julia> round.(mean.(post); digits = 2)
+4-element Vector{Float64}:
+ 1.08
+ 1.14
+ 1.21
+ 1.33
+```
 """
 @inline function reproduction_number(
         method::Instantaneous, incidence::AbstractVecOrMat; history

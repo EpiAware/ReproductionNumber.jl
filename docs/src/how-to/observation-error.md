@@ -7,6 +7,8 @@ This page builds the likelihood of reported counts given Rt from three existing 
 - ComposableRecurrences' `Convolution` applies a reporting delay and the share of infections reported;
 - a count law from Distributions turns the expected counts into a distribution over reported counts.
 
+To run this page, see [Set up](@ref tutorials-setup).
+
 This is a forward model, not an estimate of R, so it is not a `ReproductionMethod`.
 
 ## From Rt to reported counts
@@ -63,6 +65,8 @@ d2 = product_distribution([reparameterise(NegativeBinomial; mean = μ, dispersio
 size(expected2), size(d2)
 ```
 
+Both the expected reports and their law have one row per place and one column per day.
+
 ```@example obs
 using CairoMakie, AlgebraOfGraphics, DataFramesMeta
 set_theme!(theme_latexfonts(); fontsize = 14)
@@ -80,6 +84,8 @@ draw(
 )
 ```
 
+The reported counts scatter around the expected reports.
+
 ## From a fit to the reproduction numbers
 
 Fitting Rt to the counts gives draws of Rt and of the latent infections.
@@ -91,6 +97,8 @@ Here the true infections stand in for one draw.
 R_case = reproduction_number(Case(gt), infections; history = history)
 [days[[10, 30, 50]] Rt[[10, 30, 50]] round.(R_case[[10, 30, 50]]; digits = 2)]
 ```
+
+The case reproduction number looks forward: on day 30, the last day at 1.4, it is already near 0.8, as the cases it counts are infected after the drop.
 
 ## Fitting
 

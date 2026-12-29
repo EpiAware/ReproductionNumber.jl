@@ -3,6 +3,7 @@
 This page estimates the reproduction number from the incidence of one outbreak in two ways.
 The instantaneous reproduction number uses the method of [Cori et al. (2013)](https://doi.org/10.1093/aje/kwt133).
 The case reproduction number uses the method of [Wallinga and Teunis (2004)](https://doi.org/10.1093/aje/kwh255).
+To run this page, see [Set up](@ref tutorials-setup).
 
 ## The data
 
@@ -18,6 +19,8 @@ history = fill(10.0, 20)
 incidence = reproduction_number(Incidence(gt), Rt; history = history)
 round.(incidence[[1, 25, 50]]; digits = 1)
 ```
+
+Incidence grows while Rt is 1.5 and falls once it drops to 0.8.
 
 ## Instantaneous reproduction number
 
@@ -47,6 +50,8 @@ reproduction_number(
     Instantaneous(gt; prior = Gamma(1.0, 1.0)), incidence; history = history
 )
 ```
+
+`Gamma(1, 1)` has mean 1, so it pulls a low Rt upwards less than the default.
 
 ## Case reproduction number
 
@@ -104,3 +109,5 @@ dates = Date(2026, 3, 1) .+ Day.([0, 2, 2, 3, 5, 5, 5, 7])
 days = Dates.value.(dates .- minimum(dates)) .+ 1
 [count(==(t), days) for t in 1:maximum(days)]
 ```
+
+Each count is the number of onsets on a day, from the day of the first onset.

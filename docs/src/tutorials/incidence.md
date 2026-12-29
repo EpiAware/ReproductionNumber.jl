@@ -2,6 +2,7 @@
 
 The renewal equation gives the expected incidence from a reproduction number over time and a generation time (GT).
 [`Incidence`](@ref ReproductionNumber.Incidence) is this forward map, run by ComposableRecurrences.
+To run this page, see [Set up](@ref tutorials-setup).
 
 ## Incidence from Rt
 

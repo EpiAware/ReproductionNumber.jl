@@ -67,6 +67,19 @@ vector.
 
   - `method`: a [`NextGeneration`](@ref) method.
   - `F`: the new-infection rates into the infected compartments.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: NextGeneration
+
+julia> F = [1.0 0.5; 0.5 1.0];
+
+julia> round(reproduction_number(NextGeneration([2.0 0.0; 0.0 1.0]), F); digits = 3)
+1.183
+```
 """
 function reproduction_number(method::NextGeneration, F::AbstractMatrix{<:Real})
     x, _, y, _ = _plain_eigen(F, method.V)
