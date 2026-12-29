@@ -3,6 +3,7 @@
 Overdispersed offspring laws concentrate transmission in a few cases.
 This page measures that from an offspring law, and summarises observed or simulated transmission trees.
 ConvolvedDistributions gives the shares of a law, ComposedDistributions the summaries of a tree, and ReproductionNumber R by generation.
+To run this page, see [Set up](@ref tutorials-setup).
 
 ## Concentration from an offspring law
 
@@ -19,6 +20,8 @@ laws = [reparameterise(NegativeBinomial; mean = R, dispersion = k)
     for k in (0.16, 1.0, 10.0)]
 [top_share(law; top = 0.2) for law in laws]
 ```
+
+With `k = 0.16`, the most infectious 20% of cases cause about 90% of transmission, and with `k = 10` about 41%.
 
 ```@example spread
 [top_fraction(law; share = 0.8) for law in laws]
@@ -53,6 +56,8 @@ draw(
         visual(Lines, linewidth = 2)
 )
 ```
+
+The smaller `k`, the faster the share of transmission rises with the share of cases.
 
 ## Transmission trees
 
@@ -89,3 +94,5 @@ The number of secondary cases of each closed case is a law of its own, so the sh
 observed = fit(DiscreteNonParametric, offspring_counts(tree; open = false))
 top_share(observed; top = 1 / 3)
 ```
+
+In this tree, the most infectious third of cases caused 40% of the transmission.

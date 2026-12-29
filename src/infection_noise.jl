@@ -40,6 +40,8 @@ A noise written by hand with `truncated(d, 0, Inf)` has NaN gradients, as
 Distributions differentiates its cdf at `Inf`; write `truncated(d; lower = 0)`
 or EpiAwareADTools' `truncated_ad_safe` instead.
 
+# Examples
+
 ```jldoctest
 julia> using ReproductionNumber, Distributions
 

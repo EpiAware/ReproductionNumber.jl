@@ -2,6 +2,7 @@
 
 After the last case, an outbreak can be declared over once further cases are unlikely.
 [`end_of_outbreak`](@ref) gives the probability that no case after a time is infected by the cases so far, from an offspring law and a generation time.
+To run this page, see [Set up](@ref tutorials-setup).
 
 ```@example eoo
 using ReproductionNumber, Distributions, ReparameterisedDistributions
@@ -50,3 +51,5 @@ draw(
         visual(Lines, linewidth = 2)
 )
 ```
+
+Each curve rises towards one, and it rises sooner for a smaller `k`, as more cases infect no one.

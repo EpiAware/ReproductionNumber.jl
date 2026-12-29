@@ -172,6 +172,22 @@ incidence = vcat(history, reproduction_number(method, Rt; history))
 
 For a matrix `Rt`, take the rate at `CR.PerStratum(Rt[:, 1])` and join the
 days with `hcat`.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: Incidence
+
+julia> reproduction_number(
+           Incidence([0.2, 0.5, 0.3]), fill(1.0, 3); history = fill(10.0, 3)
+       )
+3-element Vector{Float64}:
+ 10.0
+ 10.0
+ 10.0
+```
 """
 @inline function reproduction_number(
         method::Incidence, Rt::AbstractVecOrMat; history = nothing,

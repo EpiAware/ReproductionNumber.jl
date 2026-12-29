@@ -2,7 +2,7 @@
 
 ReproductionNumber does no fitting.
 This demo fits a generation time to serial intervals with GenerationTime and DistributionsInference, then passes the fitted generation time to [`GrowthRate`](@ref ReproductionNumber.GrowthRate).
-Both are docs dependencies only.
+Both are in the docs environment; to run this page, see [Set up](@ref tutorials-setup).
 
 ## Serial intervals
 
@@ -20,6 +20,8 @@ incubation = LogNormal(1.6, 0.5)
 gaps = rand(serial_interval(gt_true, incubation), 300)
 round.(first(gaps, 5); digits = 1)
 ```
+
+Some gaps are negative, as a case can show symptoms before the person who infected them.
 
 ## Fit the generation time
 
@@ -41,6 +43,8 @@ fit = optimize(
 )
 gt_fit = from_inference(prob, Optim.minimizer(fit))
 ```
+
+The fitted generation time has a mean of about 5.4 days, against 5 days for the true one.
 
 ## Pass the fitted generation time in
 
@@ -83,6 +87,8 @@ draw(
         visual(Lines, linewidth = 2)
 )
 ```
+
+The serial interval used as the generation time is the widest of the three laws.
 
 ## Rt from incidence with the fitted generation time
 

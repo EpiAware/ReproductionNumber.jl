@@ -94,6 +94,22 @@ The output has the shape of `incidence`.
     cut to the GT lags, with one row per stratum for a matrix `incidence`.
     A number is the same count on every one of those days, in every stratum.
     These cases can be infectors but get no R of their own.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: Case
+
+julia> reproduction_number(
+           Case([0.5, 0.5]), [10.0, 10.0, 10.0]; history = fill(10.0, 2)
+       )
+3-element Vector{Float64}:
+ 1.0
+ 0.5
+ 0.0
+```
 """
 @inline function reproduction_number(
         method::Case, incidence::AbstractVecOrMat; history

@@ -41,6 +41,8 @@ The package lifts it to vectors and matrices.
 reproduction_number(Double(), [0.5, 1.0, 1.5])
 ```
 
+The scalar method applies to each element, and the vector keeps its shape.
+
 ```@example dims
 reproduction_number(Double(), [0.5 1.0 1.5; 2.0 2.5 3.0])
 ```

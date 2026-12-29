@@ -3,6 +3,7 @@
 For a compartmental model, R0 is the spectral radius of the next-generation matrix ``F V^{-1}`` ([Diekmann, Heesterbeek and Roberts, 2010](https://doi.org/10.1098/rsif.2009.0386)).
 ``F`` holds the rates of new infections into the infected compartments, and ``V`` the transitions between and out of them.
 [`NextGeneration`](@ref ReproductionNumber.NextGeneration) takes ``V`` and is applied to ``F``.
+To run this page, see [Set up](@ref tutorials-setup).
 
 ## SEIR
 
@@ -35,6 +36,8 @@ B = [0.4 0.1; 0.2 0.3]
 reproduction_number(NextGeneration([γ 0.0; 0.0 γ]), B)
 ```
 
+Here R0 is 2: the largest eigenvalue of `B` is 0.5, and each infection lasts ``1 / \gamma = 4`` days on average.
+
 ## Transmission over time
 
 A vector of ``F`` matrices, one per time, gives R0 over time.
@@ -60,3 +63,5 @@ draw(
         visual(Lines, linewidth = 2)
 )
 ```
+
+R0 is one where the transmission rate equals the recovery rate γ, 0.25.
