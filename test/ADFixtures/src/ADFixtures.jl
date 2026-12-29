@@ -24,7 +24,7 @@ using ReproductionNumber: Case, Generations, GrowthRate, Incidence,
 using CensoredDistributions: CensoredDistributions
 import ComposableRecurrences, ConvolvedDistributions, EpiAwareADTools
 using Distributions: Distributions, Beta, Gamma, LogNormal, NegativeBinomial,
-    Uniform, logpdf, mean, truncated
+    Uniform, logpdf, mean, quantile, truncated
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios
@@ -605,6 +605,28 @@ function _renewal_series_scenarios(with_reference)
     ]
 end
 
+# The quantile of InfectionNoise's normal law kept above 0, in its mean, log
+# scale and the logit of p, for a mean above 0 and one far below.
+function _positive_normal_scenarios(with_reference)
+    q = function (θ)
+        x = [10.0, log(3.0), 0.0] .+ θ
+        p = 1 / (1 + exp(-x[3]))
+        return quantile(ReproductionNumber.PositiveNormal(x[1], exp(x[2])), p)
+    end
+    below = function (θ)
+        x = [-20.0, 0.0, 0.0] .+ θ
+        p = 1 / (1 + exp(-x[3]))
+        return quantile(ReproductionNumber.PositiveNormal(x[1], exp(x[2])), p)
+    end
+    return [
+        _scenario(q, zeros(3), "PositiveNormal: quantile", with_reference),
+        _scenario(
+            below, zeros(3), "PositiveNormal: quantile far below 0",
+            with_reference
+        ),
+    ]
+end
+
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
@@ -623,6 +645,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _controlled_scenarios(with_reference),
         _end_of_outbreak_scenarios(with_reference),
         _renewal_series_scenarios(with_reference),
+        _positive_normal_scenarios(with_reference),
     )
 end
 
