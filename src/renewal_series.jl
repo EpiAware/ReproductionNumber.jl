@@ -60,6 +60,8 @@ Under Enzyme's reverse mode, `R` and `history` both read from untyped
 globals, with the GT differentiated, raise Enzyme's runtime activity error;
 pass either as an argument, or turn on runtime activity.
 
+# Examples
+
 ```jldoctest
 julia> using ReproductionNumber, Distributions
 

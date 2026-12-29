@@ -18,3 +18,5 @@ using ReproductionNumber: RenewalSeries, InfectionNoise
     end
 end
 ```
+
+Wren samples `I` on the log scale through this extension, with no other code.

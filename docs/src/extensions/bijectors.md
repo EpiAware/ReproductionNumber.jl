@@ -16,3 +16,5 @@ using ReproductionNumber: RenewalSeries, InfectionNoise
     cases ~ product_distribution(Poisson.(I))
 end
 ```
+
+Turing samples `I` on the log scale through this extension, with no other code.

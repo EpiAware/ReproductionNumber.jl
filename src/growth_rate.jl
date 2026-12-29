@@ -102,6 +102,17 @@ A `DomainError` reports an `r` past that bound.
 
   - `method`: a [`GrowthRate`](@ref) method.
   - `r`: the growth rate per day.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: GrowthRate
+
+julia> round(reproduction_number(GrowthRate([0.2, 0.5, 0.3]), 0.1); digits = 3)
+1.231
+```
 """
 function reproduction_number(method::GrowthRate, r::Real)
     gt = method.gt

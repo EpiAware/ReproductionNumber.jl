@@ -3,6 +3,7 @@
 An offspring law gives the number of secondary cases of one case.
 Its mean is the reproduction number.
 This page starts from a law and computes R, the extinction probability and R under control from it.
+To run this page, see [Set up](@ref tutorials-setup).
 
 ## R from an offspring law
 
@@ -25,6 +26,8 @@ Any discrete law on the non-negative integers works the same way.
 reproduction_number(Offspring(), Poisson(1.3))
 ```
 
+R is 1.3, the mean of the Poisson law.
+
 ## Extinction
 
 A branching process with this law dies out with a probability set by the law's probability generating function (PGF).
@@ -37,7 +40,10 @@ extinction_probability(law; generations = 50)
 More generations move closer to the limit.
 
 ```@example offspring
-[extinction_probability(law; generations = g) for g in (1, 5, 20, 100)]
+round.(
+    [extinction_probability(law; generations = g) for g in (1, 5, 20, 100)];
+    digits = 3
+)
 ```
 
 Heavier overdispersion, a smaller `k` at the same `R`, makes extinction more likely.
@@ -72,6 +78,8 @@ draw(
         visual(Lines, linewidth = 2)
 )
 ```
+
+Extinction is certain up to R = 1, and above it a larger `k` makes extinction less likely.
 
 ## Control
 

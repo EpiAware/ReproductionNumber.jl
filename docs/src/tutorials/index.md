@@ -4,6 +4,20 @@ ReproductionNumber turns the quantities an analysis already has into reproductio
 It does no fitting: estimate inputs elsewhere, such as a generation time or an offspring law, and pass them in.
 This page shows each method once, then points to the tutorial for it.
 
+## [Set up](@id tutorials-setup)
+
+The tutorials load packages beyond ReproductionNumber, such as Distributions, ReparameterisedDistributions, ConvolvedDistributions, the plotting packages and the fitting packages.
+The repository's docs environment has them all, at the versions the documentation is built with.
+To run a tutorial, clone the repository and instantiate that environment, with Julia 1.12 or later:
+
+```sh
+git clone https://github.com/EpiAware/ReproductionNumber.jl
+cd ReproductionNumber.jl
+julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+```
+
+Then start Julia from the repository with `julia --project=docs`, and run a page's code blocks in order.
+
 ## Usage
 
 Every method is a small type, and [`reproduction_number`](@ref) applies it.
@@ -18,6 +32,8 @@ using ConvolvedDistributions: extinction_probability, top_share
 gt = Gamma(2.5, 2.0)
 reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])
 ```
+
+Faster growth gives a larger R.
 
 ## [The methods](@id which-reproduction-number)
 
@@ -48,6 +64,8 @@ post = reproduction_number(
 nothing # hide
 ```
 
+`post` holds a Gamma posterior for Rt on each day.
+
 ```@example overview
 using CairoMakie, AlgebraOfGraphics, DataFramesMeta
 set_theme!(theme_latexfonts(); fontsize = 14)
@@ -64,6 +82,8 @@ draw(
     axis = (ylabel = "Rt",)
 )
 ```
+
+The posterior mean is a little above the Rt of 1.2 that made the incidence, and moves towards it as cases accumulate.
 
 ## Offspring laws
 

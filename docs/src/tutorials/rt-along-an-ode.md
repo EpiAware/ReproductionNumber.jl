@@ -3,7 +3,7 @@
 R0 holds at the start of an epidemic, when everyone is susceptible.
 Along a solved compartmental model, the next-generation matrix changes as the susceptibles are used up, and its spectral radius is the reproduction number at each time.
 [`NextGeneration`](@ref ReproductionNumber.NextGeneration) gives it from the state of the model, with no ODE-specific code.
-The ODE solver, OrdinaryDiffEq, is a docs dependency only.
+The ODE solver, OrdinaryDiffEq, is in the docs environment; to run this page, see [Set up](@ref tutorials-setup).
 
 ## Solve an SEIR model
 
@@ -27,6 +27,8 @@ u0 = [9990.0, 0.0, 10.0, 0.0]
 sol = solve(ODEProblem(seir!, u0, (0.0, 150.0), (β, σ, γ)), Tsit5(); saveat = 1.0)
 nothing # hide
 ```
+
+`sol` holds the state of each compartment on each day.
 
 ## Rt along the trajectory
 
@@ -62,3 +64,5 @@ draw(
         visual(Lines, linewidth = 2)
 )
 ```
+
+Rt keeps falling after the peak, as the susceptibles are used up.

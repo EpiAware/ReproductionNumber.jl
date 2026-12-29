@@ -2,6 +2,7 @@
 
 An epidemic that grows at rate ``r`` per day has a reproduction number set by the generation time (GT).
 [`GrowthRate`](@ref ReproductionNumber.GrowthRate) maps between the two.
+To run this page, see [Set up](@ref tutorials-setup).
 
 ## The closed form
 
@@ -20,6 +21,8 @@ A vector of growth rates gives a vector of R, and a matrix of strata by time giv
 ```@example growth
 reproduction_number(GrowthRate(gt), [0.05, 0.1, 0.15])
 ```
+
+R rises with the growth rate, to about 1.27, 1.58 and 1.93 at 0.05, 0.1 and 0.15 per day.
 
 ```@example growth
 reproduction_number(GrowthRate(gt), [0.10 0.12 0.08; 0.05 0.06 0.04])
@@ -56,6 +59,8 @@ draw(
         visual(Lines, linewidth = 2)
 )
 ```
+
+Every curve passes through R = 1 at r = 0, and at the same positive growth rate a longer generation time gives a larger R.
 
 ## The discretised GT
 

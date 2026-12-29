@@ -45,6 +45,21 @@ that have closed cases.
   - `method`: a [`Generations`](@ref) method.
   - `tree`: a `(; individuals, children)` named tuple, or its `individuals`
     as rows or columns.
+
+# Examples
+
+```jldoctest
+julia> using ReproductionNumber
+
+julia> using ReproductionNumber: Generations
+
+julia> cases = (; id = 1:3, parent = [0, 1, 1], generation = [0, 1, 1],
+           birth_time = [0.0, 4, 5], open = [false, true, true]);
+
+julia> reproduction_number(Generations(), (; individuals = cases, children = (;)))
+1-element Vector{Float64}:
+ 2.0
+```
 """
 function reproduction_number(::Generations, tree::NamedTuple)
     cases = _cases(tree)
