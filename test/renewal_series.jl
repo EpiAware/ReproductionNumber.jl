@@ -240,13 +240,15 @@ end
     function by_loop(d, z)
         x = zeros(size(d.R))
         n = ndims(x)
+        ξ = RN._day_overdispersion(d.noise, d.R)
         for t in axes(d.R, n)
             past = selectdim(x, n, 1:t)
-            μ = selectdim(
-                RN._series_means(d, past, selectdim(d.R, n, 1:t)), n, t
-            )
-            p = cdf.(Normal(), selectdim(z, n, t))
-            selectdim(x, n, t) .= quantile.(d.noise.(μ), p)
+            a = d.add isa AbstractArray ? selectdim(d.add, n, 1:t) : d.add
+            means = RN._series_means(d, past, selectdim(d.R, n, 1:t), a)
+            μ = selectdim(means, n, t:t)
+            p = cdf.(Normal(), selectdim(z, n, t:t))
+            laws = RN._law_at.(Ref(d.noise), μ, RN._day(ξ, n, t))
+            selectdim(x, n, t:t) .= quantile.(laws, p)
         end
         return x
     end
@@ -274,6 +276,18 @@ end
         ),
         RenewalSeries(
             w, fill(1.2, 30); history = 10.0, noise = μ -> Gamma(μ, 1.0)
+        ),
+        # Imports and an overdispersion by day, with a same-day share and
+        # for coupled places.
+        RenewalSeries(
+            gt, fill(1.1, 30); history = 10.0, add = [fill(3.0, 5); zeros(25)],
+            noise = InfectionNoise(; overdispersion = range(0.05, 0.3, 30))
+        ),
+        RenewalSeries(
+            w, fill(1.1, 2, 30); history = 10.0, coupling = K, add = 1.0,
+            noise = InfectionNoise(;
+                dist = LogNormal, overdispersion = fill(0.1, 2, 30)
+            )
         ),
     )
     for d in series
@@ -333,4 +347,41 @@ end
         @test all(>=(0), x)
         @test all(isfinite, ForwardDiff.gradient(z -> sum(d(z)), fill(z, 4)))
     end
+end
+
+@testitem "RenewalSeries adds imports and reads overdispersion by day" begin
+    using ReproductionNumber: RenewalSeries, InfectionNoise, infection_sd
+    using Distributions, Random
+    w = [0.5, 0.3, 0.2]
+    R = [1.2, 1.1, 0.9, 1.0]
+    h = [4.0, 6.0, 8.0]
+    I = [9.0, 10.0, 8.0, 9.0]
+    a = [2.0, 0.0, 1.0, 0.5]
+    ξ = [0.1, 0.2, 0.3, 0.4]
+    x = [h; I]
+    q = [sum(w[l] * x[3 + t - l] for l in 1:3) for t in 1:4]
+    # Imports join each day's expected value before the noise.
+    noise = InfectionNoise(; overdispersion = ξ)
+    d = RenewalSeries(w, R; history = h, noise, add = a)
+    μ = R .* q .+ a
+    by_day = [InfectionNoise(; overdispersion = ξ[t])(μ[t]) for t in 1:4]
+    @test logpdf(d, I) ≈ sum(logpdf.(by_day, I))
+    @test length(rand(Xoshiro(1), d)) == 4
+    # With a same-day share they are solved with the rest.
+    d = RenewalSeries(
+        w, R; history = h, noise = InfectionNoise(), same_day = 0.2, add = 1.0
+    )
+    μ = (R .* q .+ 1.0) ./ (1 .- 0.2 .* R)
+    @test logpdf(d, I) ≈ sum(logpdf.(InfectionNoise().(μ), I))
+    # A noise by day has no law without the day, and each value fits R.
+    @test_throws "overdispersion by day" noise(3.0)
+    @test_throws "overdispersion by day" infection_sd(noise, 3.0)
+    @test_throws DimensionMismatch RenewalSeries(
+        w, R; history = h, noise, add = [1.0, 2.0]
+    )
+    @test_throws DimensionMismatch RenewalSeries(
+        w, R; history = h,
+        noise = InfectionNoise(; overdispersion = [0.1, 0.2])
+    )
+    @test_throws "at least 0" InfectionNoise(; overdispersion = [0.1, -0.2])
 end
