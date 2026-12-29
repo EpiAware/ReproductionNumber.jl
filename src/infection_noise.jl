@@ -117,13 +117,26 @@ true
 ```
 """
 function infection_sd(noise::InfectionNoise, μ)
-    ξ, u, k = noise.overdispersion, noise.cv_cap, noise.cv_sharpness
+    return _capped_sd(noise.overdispersion, noise.cv_cap, noise.cv_sharpness, μ)
+end
+
+function _capped_sd(ξ, u, k, μ)
+    isinf(u) && return sqrt(μ * (1 + ξ^2 * μ))
+    return _capped_cv(ξ, u, k, μ) * μ
+end
+
+# The coefficient of variation, sqrt(1 / μ + ξ²) softly capped at u.
+function _capped_cv(ξ, u, k, μ)
+    # Where the cap is fully on it is u. Taking that branch also keeps the
+    # derivative finite as μ goes to 0, where 1 / μ overflows.
+    b = (u + 50 / k)^2 - ξ^2
+    b > 0 && μ * b < 1 && return u + zero(μ)
     c = sqrt(inv(μ) + ξ^2)
-    isinf(u) && return c * μ
+    isinf(u) && return c
     # A softplus written so that it neither overflows nor loses its tail.
     x = k * (u - c)
     capped = u - (max(x, zero(x)) + log1p(exp(-abs(x)))) / k
-    return ifelse(capped > 0, capped, c) * μ
+    return ifelse(capped > 0, capped, c)
 end
 
 function (noise::InfectionNoise{F})(μ) where {F}
@@ -181,15 +194,24 @@ end
 function Distributions.quantile(d::PositiveNormal, p::Real)
     iszero(p) && return zero(float(d.μ + p))
     isone(p) && return oftype(float(d.μ + p), Inf)
+    return _positive_normal_at(d, log(p), log1p(-p))
+end
+
+# The value of `d` whose cdf has log `lp` and log complement `lq`, so that a
+# caller holding the two tails, such as a standard normal score, never forms
+# a probability that has lost its digits.
+function _positive_normal_at(d::PositiveNormal, lp, lq)
     a = -d.μ / d.σ
-    z = if a < 0
+    # log Q(s) = log Q(a) + log(1 - p), exact in logs; it keeps its digits
+    # where Q(s) is small, and the lower tail where Φ(s) is.
+    upper = logccdf(Normal(), a) + lq
+    z = if upper < log(oftype(upper, 0.5))
+        _score_from_logccdf(upper)
+    else
         # log(Φ(a) + p (1 - Φ(a))), the lower tail of the score.
-        x, y = logcdf(Normal(), a), log(p) + logccdf(Normal(), a)
+        x, y = logcdf(Normal(), a), lp + logccdf(Normal(), a)
         m = max(x, y)
         _score_from_logcdf(m + log1p(exp(-abs(x - y))))
-    else
-        # log((1 - p) (1 - Φ(a))), the upper tail of the score.
-        _score_from_logccdf(logccdf(Normal(), a) + log1p(-p))
     end
     return max(d.μ + d.σ * z, zero(z))
 end
@@ -223,3 +245,53 @@ end
 # Whether `noise` has a law at the expected number `μ`.
 _admissible(noise, μ) = isfinite(μ) && μ >= 0
 _admissible(::InfectionNoise, μ) = isfinite(μ) && μ > 0
+
+# The value of a law at the standard normal score `z`, its quantile at
+# Φ(z), from the two tails of `z` rather than Φ(z) itself, which for a large
+# `z` has lost its digits.
+function _from_score(d::PositiveNormal, z)
+    return _positive_normal_at(d, logcdf(Normal(), z), logccdf(Normal(), z))
+end
+_from_score(d::LogNormal, z) = exp(d.μ + d.σ * z)
+# The gamma quantile at the score: found on plain numbers from the tail that
+# keeps its digits, then one Newton step through ADTools' log cdf, which
+# carries the derivative in the shape, as `_score_from_logcdf` does for z.
+function _from_score(d::Gamma, z)
+    lp, lq = logcdf(Normal(), z), logccdf(Normal(), z)
+    T = promote_type(typeof(lp), Distributions.partype(d))
+    upper = lq < log(oftype(lq, 0.5))
+    x0 = if upper
+        nondifferentiable(_gamma_upper)(shape(d), scale(d), lq)
+    else
+        nondifferentiable(_gamma_lower)(shape(d), scale(d), lp)
+    end
+    # At the edges of the support the quantile carries no derivative.
+    (x0 > 0 && isfinite(x0)) || return T(x0)
+    lf = logpdf_ad_safe(d, x0)
+    if upper
+        l = logccdf_ad_safe(d, x0)
+        return T(x0 + (l - lq) * exp(l - lf))
+    end
+    l = logcdf_ad_safe(d, x0)
+    return T(x0 - (l - lp) * exp(l - lf))
+end
+
+_gamma_lower(α, θ, lp) = Distributions.quantile(Gamma(α, θ), exp(lp))
+
+# The gamma quantile with log survival `lq`. Far in the tail, where
+# SpecialFunctions' inverse fails for a shape below 1, Newton steps on the
+# log survival, which is close to linear there, start from its slope of -1/θ,
+# well above the mean.
+function _gamma_upper(α, θ, lq)
+    (α >= 1 || lq > -300) && return cquantile(Gamma(α, θ), exp(lq))
+    d = Gamma(α, θ)
+    x = -θ * lq
+    for _ in 1:100
+        l = logccdf(d, x)
+        step = (l - lq) * exp(l - logpdf(d, x))
+        x += step
+        abs(step) <= 4 * eps(x) && break
+    end
+    return x
+end
+_from_score(d, z) = Distributions.quantile(d, cdf(Normal(), z))

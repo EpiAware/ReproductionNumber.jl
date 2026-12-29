@@ -25,6 +25,11 @@ same-day term is solved as a linear system for each day.
 ComposableRecurrences `pressure` call on the series itself, through the law's
 `recurrence` over the earlier days.
 `rand` draws a day at a time.
+`d(z)` gives the series whose standard normal scores are `z`, one per day
+and place in the shape of `R`, as a model draws them with
+`z ~ product_distribution(Fill(Normal(), n))`.
+It needs a continuous noise, and takes a same-day share only without a
+`coupling`.
 
 # Arguments
 
@@ -242,3 +247,92 @@ function Base.rand(rng::AbstractRNG, d::RenewalSeries)
     end
     return x
 end
+
+# == Drawn from standard normal scores ==
+
+function (d::RenewalSeries{N, Continuous})(
+        z::AbstractArray{<:Real, N}
+    ) where {N}
+    size(z) == size(d.R) || throw(
+        DimensionMismatch(
+            "z needs one score per day and place, the size of R, " *
+                "$(size(d.R)); got $(size(z))"
+        )
+    )
+    return _score_recurrence(d, z)(d.R; history = d.history)
+end
+function (d::RenewalSeries{N, Discrete})(z) where {N}
+    throw(
+        ArgumentError(
+            "a series drawn from standard normal scores needs a continuous " *
+                "noise; this one is discrete"
+        )
+    )
+end
+
+# The renewal over the earlier days with the noise as its modifier: each
+# day's expected value, its same-day share solved as the density solves it,
+# goes to the noise's value at that day's score, which the days after read.
+function _score_recurrence(d, z)
+    C = d.recurrence.coupling
+    θ = _same_day_params(d.same_day, C, d.R, _score_params(d.noise, z))
+    noise = CR.Transform(_score_map(d.noise, d.same_day), θ)
+    kernel = CR.kernel_parts(d.recurrence).kernel
+    return Recurrence(kernel; coupling = C, modifiers = (noise,))
+end
+
+_same_day_params(::Nothing, C, R, θ) = θ
+function _same_day_params(w::Number, ::UniformScaling, R, θ)
+    return (; θ..., R = _over_days(R), w = w)
+end
+function _same_day_params(w, C, R, θ)
+    throw(
+        ArgumentError(
+            "a series drawn from standard normal scores takes a same-day " *
+                "share as one number, without a coupling; this one has a " *
+                "same-day share of type $(typeof(w)) with a " *
+                "$(typeof(C)) coupling. Give the GT as masses on lags 1, " *
+                "2, … to leave the same-day share out"
+        )
+    )
+end
+
+_over_days(z::AbstractVector) = CR.TimeVarying(z)
+_over_days(z::AbstractMatrix) = CR.TimeVarying(CR.PerStratum(z))
+
+# The expected value from the renewal's step `v`, with the same-day share
+# solved, μ = v / (1 - R w), or `v` itself without one.
+_expected(v, θ, ::Val{false}) = v
+_expected(v, θ, ::Val{true}) = v / (1 - θ.R * θ.w)
+
+# InfectionNoise's parameters are read as the modifier's, so a gradient
+# reaches them through ComposableRecurrences' rule. Each of its laws is μ
+# times the law with mean 1 and the same coefficient of variation, which
+# stays smooth as μ goes to 0.
+struct InfectionScore{F, S} end
+function (::InfectionScore{F, S})(v, θ) where {F, S}
+    μ = _expected(v, θ, Val(S))
+    cv = _capped_cv(θ.ξ, θ.u, θ.k, μ)
+    return μ * _from_score(_noise_law(F, one(cv), cv), θ.z)
+end
+function _score_map(::InfectionNoise{F}, same_day) where {F}
+    return InfectionScore{F, same_day !== nothing}()
+end
+function _score_params(n::InfectionNoise, z)
+    return (;
+        z = _over_days(z), ξ = n.overdispersion, u = n.cv_cap,
+        k = n.cv_sharpness,
+    )
+end
+
+# Any other noise is held by the map, and its law's quantile is used.
+struct LawScore{S, F}
+    noise::F
+end
+function (m::LawScore{S})(v, θ) where {S}
+    return _from_score(m.noise(_expected(v, θ, Val(S))), θ.z)
+end
+function _score_map(noise, same_day)
+    return LawScore{same_day !== nothing, typeof(noise)}(noise)
+end
+_score_params(noise, z) = (; z = _over_days(z))

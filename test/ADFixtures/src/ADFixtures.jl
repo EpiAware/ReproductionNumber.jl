@@ -605,6 +605,52 @@ function _renewal_series_scenarios(with_reference)
     ]
 end
 
+# The series drawn from standard normal scores, with the scores fitted along
+# with the rest: a GT with a same-day share for one place, and masses on lags
+# 1 to 3 for two coupled places.
+const SCORES0 = [-0.8, 0.3, 1.1, -0.2, 0.6, -1.4, 0.9, 0.1]
+const SCORES2 = permutedims(hcat(SCORES0, reverse(SCORES0)))
+function _score_draw_scenarios(with_reference)
+    T = SERIES_DAYS
+    one_place = function (θ)
+        _, R, h, gt, noise = _series_parts(θ[(T + 1):end])
+        d = RenewalSeries(gt, R; history = h, noise, max_delay = 30)
+        return sum(log1p.(d(SCORES0 .+ θ[1:T])))
+    end
+    two_places = function (θ)
+        z = SCORES2 .+ reshape(θ[1:(2T)], 2, T)
+        a = exp.(θ[(2T + 1):(2T + 3)] .+ [0.0, 0.5, 0.2])
+        c = 0.1 * exp(θ[2T + 4])
+        R = fill(1.1 * exp(θ[2T + 5]), 2, T)
+        d = RenewalSeries(
+            a ./ sum(a), R; history = fill(8.0, 2, 3),
+            noise = InfectionNoise(), coupling = [1 - c c; c 1 - c]
+        )
+        return sum(log1p.(d(z)))
+    end
+    # The gamma family, whose shape follows the expected value.
+    gamma = function (θ)
+        R = fill(1.1 * exp(θ[T + 1]), T)
+        noise = InfectionNoise(; dist = Gamma, overdispersion = exp(θ[T + 2]))
+        d = RenewalSeries([0.2, 0.5, 0.3], R; history = fill(8.0, 3), noise)
+        return sum(log1p.(d(SCORES0 .+ θ[1:T])))
+    end
+    return [
+        _scenario(
+            one_place, zeros(T + length(SERIES0)),
+            "RenewalSeries from scores: all fitted", with_reference
+        ),
+        _scenario(
+            gamma, [zeros(T); 0.0; log(0.1)],
+            "RenewalSeries from scores: gamma noise", with_reference
+        ),
+        _scenario(
+            two_places, zeros(2T + 5),
+            "RenewalSeries from scores: two coupled places", with_reference
+        ),
+    ]
+end
+
 # The quantile of InfectionNoise's normal law kept above 0, in its mean, log
 # scale and the logit of p, for a mean above 0 and one far below.
 function _positive_normal_scenarios(with_reference)
@@ -646,6 +692,7 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
         _end_of_outbreak_scenarios(with_reference),
         _renewal_series_scenarios(with_reference),
         _positive_normal_scenarios(with_reference),
+        _score_draw_scenarios(with_reference),
     )
 end
 
