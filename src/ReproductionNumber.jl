@@ -21,7 +21,8 @@ using ConvolvedDistributions: ConvolvedDistributions, compound, mixed, pgf
 using Distributions: Distributions, ArrayLikeVariate, Bernoulli, Continuous,
     ContinuousUnivariateDistribution, Discrete, DiscreteUnivariateDistribution,
     Distribution, Gamma, LogNormal, MixtureModel, Normal, ValueSupport, cdf,
-    logcdf, logpdf, mean, mgf, params, probs, support, truncated
+    invlogccdf, invlogcdf, logccdf, logcdf, logpdf, mean, mgf, params, probs,
+    support, truncated
 using EpiAwareADTools: cdf_ad_safe, has_own_method, nondifferentiable, primal,
     primal_distribution, safe_partype
 using ForwardDiff: derivative

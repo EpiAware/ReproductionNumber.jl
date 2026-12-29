@@ -195,3 +195,38 @@ end
         @test length(VB.linked_optic_vec(d)) == length(μ)
     end
 end
+
+@testitem "InfectionNoise's normal law has a quantile" begin
+    using ReproductionNumber: PositiveNormal
+    using Distributions, ForwardDiff
+    for (μ, σ) in ((10.0, 3.0), (0.5, 2.0), (-3.0, 1.0), (60.0, 2.0))
+        d, ref = PositiveNormal(μ, σ), truncated(Normal(μ, σ); lower = 0)
+        for p in (0.01, 0.3, 0.5, 0.99)
+            @test quantile(d, p) ≈ quantile(ref, p) rtol = 1.0e-8
+        end
+        # Near 0 the answer is as accurate as μ + σ z can be.
+        tiny = 1.0e-12
+        @test quantile(d, tiny) ≈ quantile(ref, tiny) atol = 1.0e-13 * abs(μ)
+        @test quantile(d, 0.0) == 0
+        @test quantile(d, 1.0) == Inf
+    end
+    # Far below 0, where the mass above 0 is tiny, it still inverts the cdf.
+    for μ in (-20.0, -40.0)
+        d = PositiveNormal(μ, 1.0)
+        for p in (0.01, 0.3, 0.99)
+            q = quantile(d, p)
+            @test isfinite(q)
+            @test cdf(d, q) ≈ p rtol = 1.0e-9
+        end
+    end
+    # Its gradient matches finite differences.
+    f = θ -> quantile(PositiveNormal(θ[1], θ[2]), θ[3])
+    for θ in ([10.0, 3.0, 0.3], [-20.0, 1.0, 0.3])
+        h = 1.0e-6
+        fd = map(1:3) do i
+            e = (1:3) .== i
+            (f(θ .+ h .* e) - f(θ .- h .* e)) / (2h)
+        end
+        @test ForwardDiff.gradient(f, θ) ≈ fd rtol = 1.0e-5
+    end
+end

@@ -139,6 +139,8 @@ struct PositiveNormal{T <: Real} <: ContinuousUnivariateDistribution
     σ::T
 end
 
+PositiveNormal(μ::Real, σ::Real) = PositiveNormal(promote(μ, σ)...)
+
 Distributions.params(d::PositiveNormal) = (d.μ, d.σ)
 Base.minimum(d::PositiveNormal) = zero(d.μ)
 Base.maximum(d::PositiveNormal) = oftype(float(d.μ), Inf)
@@ -158,8 +160,10 @@ function Distributions.cdf(d::PositiveNormal, x::Real)
     # gradient is zero rather than the NaN the normal's cdf gives at Inf.
     x < 0 && return zero(float(d.μ))
     isinf(x) && return one(float(d.μ))
-    p0 = cdf(Normal(d.μ, d.σ), zero(x))
-    return (cdf(Normal(d.μ, d.σ), x) - p0) / (1 - p0)
+    # 1 - Q(z) / Q(a) in logs, which keeps its digits when the mean is far
+    # below 0 and both tail masses are small.
+    a, z = -d.μ / d.σ, (x - d.μ) / d.σ
+    return -expm1(logccdf(Normal(), z) - logccdf(Normal(), a))
 end
 function Distributions.mean(d::PositiveNormal)
     a = d.μ / d.σ
@@ -170,6 +174,40 @@ function Distributions.var(d::PositiveNormal)
     λ = exp(logpdf(Normal(), a) - logcdf(Normal(), a))
     return d.σ^2 * (1 - a * λ - λ^2)
 end
+# The quantile of the untruncated normal's standard score: on the lower tail
+# when most of the mass is above 0 and on the upper tail when most is below,
+# both in logs, so neither a mean far from 0 nor a tail probability loses
+# digits.
+function Distributions.quantile(d::PositiveNormal, p::Real)
+    iszero(p) && return zero(float(d.μ + p))
+    isone(p) && return oftype(float(d.μ + p), Inf)
+    a = -d.μ / d.σ
+    z = if a < 0
+        # log(Φ(a) + p (1 - Φ(a))), the lower tail of the score.
+        x, y = logcdf(Normal(), a), log(p) + logccdf(Normal(), a)
+        m = max(x, y)
+        _score_from_logcdf(m + log1p(exp(-abs(x - y))))
+    else
+        # log((1 - p) (1 - Φ(a))), the upper tail of the score.
+        _score_from_logccdf(logccdf(Normal(), a) + log1p(-p))
+    end
+    return max(d.μ + d.σ * z, zero(z))
+end
+
+# The standard normal score with log cdf, or log ccdf, `l`. The inverse is
+# found on plain numbers, and one Newton step from it carries the derivative,
+# ``dz/dl = Φ(z) / φ(z)`` or ``-Q(z) / φ(z)``, so every AD backend has it.
+function _score_from_logcdf(l)
+    z0 = nondifferentiable(x -> invlogcdf(Normal(), x))(l)
+    slope = exp(logcdf(Normal(), z0) - logpdf(Normal(), z0))
+    return z0 + (l - logcdf(Normal(), z0)) * slope
+end
+function _score_from_logccdf(l)
+    z0 = nondifferentiable(x -> invlogccdf(Normal(), x))(l)
+    slope = exp(logccdf(Normal(), z0) - logpdf(Normal(), z0))
+    return z0 - (l - logccdf(Normal(), z0)) * slope
+end
+
 function Base.rand(rng::AbstractRNG, d::PositiveNormal)
     return rand(rng, truncated(Normal(d.μ, d.σ); lower = zero(d.μ)))
 end
