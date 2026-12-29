@@ -30,6 +30,8 @@ and place in the shape of `R`, as a model draws them with
 `z ~ product_distribution(Fill(Normal(), n))`.
 It needs a continuous noise, and takes a same-day share only without a
 `coupling`.
+It is the form to try when a fit of the infections mixes badly, or for tools
+that want independent inputs; each step costs more, so it is not faster.
 
 # Arguments
 
