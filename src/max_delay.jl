@@ -73,9 +73,11 @@ function _gt_recurrence(
                 "masses already set the number of lags"
         )
     )
-    # A copy, as Enzyme's default mode refuses a recurrence that holds a
-    # caller's constant masses beside a coupling being differentiated.
-    return Recurrence(copy(masses); kwargs...)
+    # A copy of one concrete number type (`_own_numbers`): Enzyme's default
+    # mode refuses a recurrence that holds a caller's constant masses beside
+    # a coupling being differentiated, and its forward mode gets the gradient
+    # wrong for masses in an array of `Real`.
+    return Recurrence(_own_numbers(masses, "masses"); kwargs...)
 end
 
 function _gt_recurrence(r::Recurrence; max_delay, cutoff, kwargs...)

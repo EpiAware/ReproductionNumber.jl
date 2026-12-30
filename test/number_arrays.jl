@@ -77,3 +77,54 @@ end
     gap[4] = missing
     @test_throws "missing days" reproduction_number(inst, gap; history = h)
 end
+
+@testitem "RenewalSeries reads place-by-day columns allowing missing" begin
+    using ReproductionNumber: RenewalSeries, InfectionNoise
+    using Distributions
+    col(x) = convert(Array{Union{Missing, Float64}}, x)
+    T = 15
+    w = [0.2, 0.5, 0.3]
+    R = [1.05 .+ 0.01 .* sin.(1:T)'; 0.95 .+ 0.01 .* cos.(1:T)']
+    h = fill(8.0, 2, 3)
+    a = 0.5 .* abs.(cos.(1:T))
+    A = [a'; 0.5 .* a']
+    I = round.(10.0 .* exp.(0.02 .* (1:T)'))
+    I = [I; I .+ 1.0]
+    z = 0.7 .* [sin.(1:T)'; cos.(1:T)']
+    ξ = 0.05 .+ 0.2 .* abs.([sin.(1:T)'; cos.(1:T)'])
+    for (add, uadd) in ((a, col(a)), (A, col(A)))
+        noise = InfectionNoise(; overdispersion = ξ)
+        d = RenewalSeries(w, R; history = h, add, noise)
+        unoise = InfectionNoise(; overdispersion = col(ξ))
+        u = RenewalSeries(
+            w, col(R); history = col(h), add = uadd, noise = unoise
+        )
+        @test logpdf(u, col(I)) ≈ logpdf(d, I)
+        @test u(col(z)) ≈ d(z)
+    end
+end
+
+@testitem "Other array inputs convert mixed number types" begin
+    using ReproductionNumber: NextGeneration, Incidence, Case
+    using Distributions
+    mixed(x) = convert(Array{Union{Int, Float64}}, x)
+    V = [2.0 0.0; 0.0 1.0]
+    F = [1.0 0.5; 0.5 1.0]
+    R0 = reproduction_number(NextGeneration(V), F)
+    @test reproduction_number(NextGeneration(mixed(V)), mixed(F)) ≈ R0
+    @test reproduction_number(NextGeneration(Real[2 0; 0 1.0]), F) ≈ R0
+    law = NegativeBinomial(0.5, 0.5 / 1.5)
+    gt = Gamma(2.0, 2.0)
+    onsets = [0.0, 1.0, 3.0]
+    p = end_of_outbreak(law, gt, onsets; at = [6.0, 9.0])
+    @test end_of_outbreak(law, gt, mixed(onsets); at = [6.0, 9.0]) ≈ p
+    w = [0.2, 0.5, 0.3]
+    R = fill(1.1, 10)
+    y = reproduction_number(Incidence(w), R; history = fill(5.0, 3))
+    @test reproduction_number(
+        Incidence(convert(Vector{Real}, w)), R; history = fill(5.0, 3)
+    ) ≈ y
+    @test_throws "incidence has missing days" reproduction_number(
+        Case(w), Missing[missing, missing]; history = 1.0
+    )
+end

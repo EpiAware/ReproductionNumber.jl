@@ -47,11 +47,12 @@ true
 struct NextGeneration{M <: AbstractMatrix{<:Real}} <: ReproductionMethod
     "The transition matrix of the infected compartments."
     V::M
-    # A copy of its own, so Enzyme does not mistake a caller's untyped
-    # global `V` for an array that may be differentiated.
+    # A copy of its own, of one concrete number type (`_own_numbers`), so
+    # Enzyme does not mistake a caller's untyped global `V` for an array that
+    # may be differentiated, and the eigen step gets one number type.
     function NextGeneration(V::AbstractMatrix{<:Real})
         _check_exit_rates(V)
-        own = copy(V)
+        own = _own_numbers(V, "V")
         return new{typeof(own)}(own)
     end
 end
@@ -82,6 +83,7 @@ julia> round(reproduction_number(NextGeneration([2.0 0.0; 0.0 1.0]), F); digits 
 ```
 """
 function reproduction_number(method::NextGeneration, F::AbstractMatrix{<:Real})
+    F = _as_numbers(F, "F")
     x, _, y, _ = _plain_eigen(F, method.V)
     return _eigenvalue(F, method.V, x, y)
 end

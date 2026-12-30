@@ -67,7 +67,7 @@ function _end_of_outbreak(law, gt, onsets, at::AbstractVector{<:Real})
     # refuses a closure that holds a caller's constant onsets beside a law
     # being differentiated, and cannot tell whether onsets from an untyped
     # global are active.
-    own = copy(onsets)
+    own = _own_numbers(onsets, "onsets")
     return _end_of_outbreak.(Ref(law), Ref(gt), Ref(own), at)
 end
 

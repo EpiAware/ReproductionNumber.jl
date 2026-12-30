@@ -21,14 +21,15 @@ end
 _own_numbers(x, name, ::Val{true}) = copy(x)
 _own_numbers(x, name, ::Val{false}) = _converted(x, name)
 
-# Whether an element type is one concrete number type. The choices above
-# dispatch on it, as a method with an early return of the caller's array or
-# a converted one crashed Mooncake's reverse mode.
-_one_number_type(::Type{T}) where {T} = isconcretetype(T) && T <: Real
+# Whether an element type is one concrete number type, including a traced
+# number under Reactant, which is a `Number` but not a `Real`. The choices
+# above dispatch on it because Mooncake's reverse mode cannot handle a
+# method that returns either the caller's array or a converted one early.
+_one_number_type(::Type{T}) where {T} = isconcretetype(T) && T <: Number
 
 function _converted(x, name)
     any(ismissing, x) && _missing_error(name)
-    all(v -> v isa Real, x) || throw(
+    all(v -> v isa Number, x) || throw(
         ArgumentError("$(name) holds $(eltype(x)); give an array of numbers")
     )
     return convert(Array{_number_type(x)}, x)

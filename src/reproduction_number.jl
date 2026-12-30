@@ -60,10 +60,12 @@ _full_history(r, history::Real, x::AbstractMatrix) =
 # Counts or a history whose element type may hold a float beside something
 # that is not one, such as a column that could hold `missing` and holds
 # none, as numbers of one concrete type (`_as_numbers`), which refuses a
-# missing day. The choice reads the element type only, so the result's type
-# is known to the compiler; other element types go to `_check_counts`.
+# missing day, as does an array of `missing` alone. The choice reads the
+# element type only, so the result's type is known to the compiler; other
+# element types go to `_check_counts`.
 function _as_counts(x::AbstractArray{T}) where {T}
-    return _as_counts(x, Val(!isconcretetype(T) && nonmissingtype(T) <: Real))
+    numbers = !isconcretetype(T) && nonmissingtype(T) <: Real
+    return _as_counts(x, Val(numbers || T === Missing))
 end
 _as_counts(x, ::Val{false}) = x
 _as_counts(x, ::Val{true}) = _as_numbers(x, "incidence")
@@ -86,13 +88,6 @@ function _check_counts(incidence)
 end
 
 @noinline function _counts_error(incidence)
-    T = eltype(incidence)
-    T >: Missing && nonmissingtype(T) <: Number && throw(
-        ArgumentError(
-            "incidence needs a count for every day; got a " *
-                "$(typeof(incidence)) with missing days"
-        )
-    )
     throw(
         ArgumentError(
             "incidence must be case counts per day, as numbers; got a " *
