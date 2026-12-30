@@ -16,6 +16,9 @@
     using ForwardDiff: Dual
     @test RN._as_numbers(Real[Dual(1.0, 1.0), 2.0], "x") isa
         Vector{<:Dual}
+    duals = Vector{Union{Missing, Dual{Nothing, Float64, 1}}}(undef, 2)
+    duals .= [Dual(1.0, 1.0), Dual(2.0, 0.0)]
+    @test RN._as_numbers(duals, "x") isa Vector{Dual{Nothing, Float64, 1}}
     # One concrete number type is used as it is, and kept as a copy.
     x = [1.0, 2.0]
     @test RN._as_numbers(x, "x") === x

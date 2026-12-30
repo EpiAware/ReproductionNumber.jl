@@ -34,12 +34,13 @@ function _converted(x, name)
     return convert(Array{_number_type(x)}, x)
 end
 
-# The concrete number type an array converts to. For a union of concrete
+# The concrete number type an array converts to. For a union of Base's own
 # number types it is worked out from the type alone, so the converted array's
 # type is known to the compiler: their promotion without `Missing`, as a float
-# unless all are integers. An abstract type such as `Real` can hold a
-# backend's own numbers, dual or tracked, so the type is read from the
-# values, which keeps them.
+# unless all are integers. Any other element type, such as `Real` or a union
+# holding a backend's dual or tracked numbers, is read from the values, which
+# keeps those numbers. Only Base's types are promoted inside the generated
+# function, as methods defined later cannot be called there.
 _number_type(x::AbstractArray{T}) where {T} = _number_type(x, _static_type(T))
 _number_type(x, ::Type{S}) where {S} = S
 function _number_type(x, ::Nothing)
@@ -49,7 +50,7 @@ end
 @generated function _static_type(::Type{T}) where {T}
     members = filter(!=(Missing), Base.uniontypes(T))
     concrete = !isempty(members) &&
-        all(M -> isconcretetype(M) && M <: Real, members)
+        all(M -> M <: Union{Base.IEEEFloat, Base.BitInteger, Bool}, members)
     concrete || return :(nothing)
     S = _as_float(reduce(promote_type, members))
     return isconcretetype(S) ? :($S) : :(nothing)
