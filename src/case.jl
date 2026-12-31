@@ -119,9 +119,12 @@ julia> reproduction_number(
     return _case(method, incidence, history)
 end
 
-function _case(method, incidence, history)
+function _case(method, counts, history)
+    incidence = _as_counts(counts)
     _check_counts(incidence)
-    history = _full_history(method.recurrence, history, incidence)
+    history = _history_numbers(
+        _full_history(method.recurrence, history, incidence)
+    )
     Λ = CR.pressure(method.recurrence, incidence; history = history)
     # Cases with no possible infector add nothing. A broadcast of one scalar
     # function, so a compiled ReverseDiff tape makes the test on each replay.

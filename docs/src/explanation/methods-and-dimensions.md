@@ -50,6 +50,14 @@ reproduction_number(Double(), [0.5 1.0 1.5; 2.0 2.5 3.0])
 A method that needs the whole series, such as a renewal model over time, writes its own vector and matrix methods.
 These take precedence over the lift.
 
+## [Arrays of numbers](@id arrays-of-numbers)
+
+`RenewalSeries`, `Instantaneous` and `Case` convert an array whose element type allows a missing value, such as a column read from a table, to one number type where it enters, if it holds no missing value.
+A missing value is refused, with the name of the argument that holds it.
+These methods, `NextGeneration`, `end_of_outbreak` and daily masses also convert an array of mixed number types, such as `Union{Int, Float64}` or `Real`, to one number type.
+An array without a single number type, such as a `Vector{Real}`, needs Enzyme's runtime activity, `set_runtime_activity(Reverse)` or `set_runtime_activity(Forward)`.
+Under Enzyme a `Union{Int, Float64}` array is refused in every mode, so convert it to `Float64` first.
+
 ## [Laws](@id laws)
 
 A law argument, such as an offspring law or a generation time (GT), does not have to be a Distributions type.

@@ -3,7 +3,7 @@
 An offspring law gives the number of secondary cases of one case.
 Its mean is the reproduction number.
 This page starts from a law and computes R, the extinction probability and R under control from it.
-To run this page, see [Set up](@ref tutorials-setup).
+The example below also uses Distributions, ReparameterisedDistributions, ConvolvedDistributions, CairoMakie, AlgebraOfGraphics, DataFramesMeta, and ComposedDistributions.
 
 ## R from an offspring law
 

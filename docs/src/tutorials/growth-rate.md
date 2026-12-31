@@ -2,7 +2,7 @@
 
 An epidemic that grows at rate ``r`` per day has a reproduction number set by the generation time (GT).
 [`GrowthRate`](@ref ReproductionNumber.GrowthRate) maps between the two.
-To run this page, see [Set up](@ref tutorials-setup).
+The example below also uses Distributions, CairoMakie, AlgebraOfGraphics, DataFramesMeta, and CensoredDistributions.
 
 ## The closed form
 
