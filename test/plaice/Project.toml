@@ -12,9 +12,9 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 Wren = "bcabdda7-19af-429b-97ac-a6b557ca0f6c"
 
 [sources]
-ComposableRecurrences = {url = "https://github.com/EpiAware/ComposableRecurrences.jl", rev = "bb71e20db7f9961b5ae4fc1cc86fb89a6ab8b989"}
-ConvolvedDistributions = {url = "https://github.com/EpiAware/ConvolvedDistributions.jl", rev = "50dd8aceaec2e9a1fd80be0920699bbb970940a7"}
-EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "91a833f27be16241a8141ae5a8efe3baf3086837"}
+ComposableRecurrences = {url = "https://github.com/EpiAware/ComposableRecurrences.jl", rev = "5e5ccc831492a4c7bf7ebc023fafe9cf285feda2"}
+ConvolvedDistributions = {url = "https://github.com/EpiAware/ConvolvedDistributions.jl", rev = "c487848818efb9f158ea0a6be7190251ac3a59c3"}
+EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "66c3b0de5ec63b90c1ba1037ac3c21cbec02dc8e"}
 ReproductionNumber = {path = "../.."}
 
 [compat]
