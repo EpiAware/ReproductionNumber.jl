@@ -8,8 +8,8 @@ ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [sources]
-ComposableRecurrences = {url = "https://github.com/EpiAware/ComposableRecurrences.jl", rev = "5e5ccc831492a4c7bf7ebc023fafe9cf285feda2"}
-ConvolvedDistributions = {url = "https://github.com/EpiAware/ConvolvedDistributions.jl", rev = "c487848818efb9f158ea0a6be7190251ac3a59c3"}
+ComposableRecurrences = {url = "https://github.com/EpiAware/ComposableRecurrences.jl", rev = "14954218393f79e4bb6a4e5608efc09196977e65"}
+ConvolvedDistributions = {url = "https://github.com/EpiAware/ConvolvedDistributions.jl", rev = "b184422548ab297b10e870efeff03758abbc2678"}
 EpiAwareADTools = {url = "https://github.com/EpiAware/EpiAwareADTools.jl", rev = "66c3b0de5ec63b90c1ba1037ac3c21cbec02dc8e"}
 ReproductionNumber = {path = "../.."}
 
