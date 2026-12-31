@@ -29,7 +29,7 @@ using Pkg
 Pkg.add("ReproductionNumber")
 ```
 
-The example below also uses Distributions, and CairoMakie.
+The example below also uses Distributions and CairoMakie.
 
 ```julia
 Pkg.add(["Distributions", "CairoMakie"])
