@@ -7,7 +7,7 @@ Reported cases are a noisy, delayed and incomplete record of infections. This pa
 
 - a count law from Distributions turns the expected counts into a distribution over reported counts.
 
-To run this page, see [Set up](/tutorials/index#tutorials-setup).
+The example below also uses CensoredDistributions, ComposableRecurrences, Distributions, ReparameterisedDistributions, CairoMakie, AlgebraOfGraphics, and DataFramesMeta.
 
 This is a forward model, not an estimate of R, so it is not a `ReproductionMethod`.
 

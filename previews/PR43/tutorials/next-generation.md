@@ -1,6 +1,6 @@
 # R0 from a compartmental model
 
-For a compartmental model, R0 is the spectral radius of the next-generation matrix $F V^{-1}$ ([Diekmann, Heesterbeek and Roberts, 2010](https://doi.org/10.1098/rsif.2009.0386)). $F$ holds the rates of new infections into the infected compartments, and $V$ the transitions between and out of them. [`NextGeneration`](/lib/public#ReproductionNumber.NextGeneration) takes $V$ and is applied to $F$. To run this page, see [Set up](/tutorials/index#tutorials-setup).
+For a compartmental model, R0 is the spectral radius of the next-generation matrix $F V^{-1}$ ([Diekmann, Heesterbeek and Roberts, 2010](https://doi.org/10.1098/rsif.2009.0386)). $F$ holds the rates of new infections into the infected compartments, and $V$ the transitions between and out of them. [`NextGeneration`](/lib/public#ReproductionNumber.NextGeneration) takes $V$ and is applied to $F$. The example below also uses CairoMakie, AlgebraOfGraphics, and DataFramesMeta.
 
 ## SEIR
 

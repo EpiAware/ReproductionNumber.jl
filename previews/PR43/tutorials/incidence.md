@@ -1,6 +1,6 @@
 # Renewal incidence
 
-The renewal equation gives the expected incidence from a reproduction number over time and a generation time (GT). [`Incidence`](/lib/public#ReproductionNumber.Incidence) is this forward map, run by ComposableRecurrences. To run this page, see [Set up](/tutorials/index#tutorials-setup).
+The renewal equation gives the expected incidence from a reproduction number over time and a generation time (GT). [`Incidence`](/lib/public#ReproductionNumber.Incidence) is this forward map, run by ComposableRecurrences. The example below also uses CensoredDistributions, Distributions, CairoMakie, AlgebraOfGraphics, DataFramesMeta, and Turing.
 
 ## Incidence from Rt
 

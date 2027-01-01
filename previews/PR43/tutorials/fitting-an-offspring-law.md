@@ -1,6 +1,6 @@
 # Fitting an offspring law
 
-ReproductionNumber does no fitting. This demo fits an offspring law with DistributionsInference, then passes the fitted law to [`Offspring`](/lib/public#ReproductionNumber.Offspring). DistributionsInference is in the docs environment; to run this page, see [Set up](/tutorials/index#tutorials-setup).
+ReproductionNumber does no fitting. This demo fits an offspring law with DistributionsInference, then passes the fitted law to [`Offspring`](/lib/public#ReproductionNumber.Offspring). The example below also uses Distributions, ReparameterisedDistributions, ConvolvedDistributions, DistributionsInference, Bijectors, Optim, CairoMakie, AlgebraOfGraphics, and DataFramesMeta.
 
 ## Offspring counts
 

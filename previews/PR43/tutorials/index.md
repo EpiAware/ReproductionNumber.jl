@@ -4,15 +4,18 @@ ReproductionNumber turns the quantities an analysis already has into reproductio
 
 ## Set up
 
-The tutorials load packages beyond ReproductionNumber, such as Distributions, ReparameterisedDistributions, ConvolvedDistributions, the plotting packages and the fitting packages. The repository's docs environment has them all, at the versions the documentation is built with. To run a tutorial, clone the repository and instantiate that environment, with Julia 1.12 or later:
+Each tutorial names the packages it uses beyond ReproductionNumber. Add them with `Pkg.add`, for example for this page:
 
-```sh
-git clone https://github.com/EpiAware/ReproductionNumber.jl
-cd ReproductionNumber.jl
-julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+```julia
+using Pkg
+Pkg.add([
+    "ReproductionNumber", "Distributions", "ReparameterisedDistributions",
+    "ConvolvedDistributions", "CensoredDistributions", "CairoMakie",
+    "AlgebraOfGraphics", "DataFramesMeta",
+])
 ```
 
-Then start Julia from the repository with `julia --project=docs`, and run a page's code blocks in order.
+Then run a page's code blocks in order.
 
 ## Usage
 
