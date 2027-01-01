@@ -1,6 +1,6 @@
 # Superspreading and transmission trees
 
-Overdispersed offspring laws concentrate transmission in a few cases. This page measures that from an offspring law, and summarises observed or simulated transmission trees. ConvolvedDistributions gives the shares of a law, ComposedDistributions the summaries of a tree, and ReproductionNumber R by generation. To run this page, see [Set up](/tutorials/index#tutorials-setup).
+Overdispersed offspring laws concentrate transmission in a few cases. This page measures that from an offspring law, and summarises observed or simulated transmission trees. ConvolvedDistributions gives the shares of a law, ComposedDistributions the summaries of a tree, and ReproductionNumber R by generation. The example below also uses Distributions, ReparameterisedDistributions, ConvolvedDistributions, CairoMakie, AlgebraOfGraphics, DataFramesMeta, and ComposedDistributions.
 
 ## Concentration from an offspring law
 

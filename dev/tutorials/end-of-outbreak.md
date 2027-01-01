@@ -1,6 +1,6 @@
 # End of an outbreak
 
-After the last case, an outbreak can be declared over once further cases are unlikely. [`end_of_outbreak`](/lib/public#ReproductionNumber.end_of_outbreak) gives the probability that no case after a time is infected by the cases so far, from an offspring law and a generation time. To run this page, see [Set up](/tutorials/index#tutorials-setup).
+After the last case, an outbreak can be declared over once further cases are unlikely. [`end_of_outbreak`](/lib/public#ReproductionNumber.end_of_outbreak) gives the probability that no case after a time is infected by the cases so far, from an offspring law and a generation time. The example below also uses Distributions, ReparameterisedDistributions, CairoMakie, AlgebraOfGraphics, and DataFramesMeta.
 
 ```julia
 using ReproductionNumber, Distributions, ReparameterisedDistributions

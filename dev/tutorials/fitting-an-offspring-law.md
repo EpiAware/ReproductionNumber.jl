@@ -1,6 +1,6 @@
 # Fitting an offspring law
 
-ReproductionNumber does no fitting. This demo fits an offspring law with DistributionsInference, then passes the fitted law to [`Offspring`](/lib/public#ReproductionNumber.Offspring). DistributionsInference is in the docs environment; to run this page, see [Set up](/tutorials/index#tutorials-setup).
+ReproductionNumber does no fitting. This demo fits an offspring law with DistributionsInference, then passes the fitted law to [`Offspring`](/lib/public#ReproductionNumber.Offspring). The example below also uses Distributions, ReparameterisedDistributions, ConvolvedDistributions, DistributionsInference, Bijectors, Optim, CairoMakie, AlgebraOfGraphics, and DataFramesMeta.
 
 ## Offspring counts
 
@@ -51,8 +51,8 @@ law = from_inference(prob, Optim.minimizer(fit))
 ```
 
 ```ansi
-reparameterise(NegativeBinomial; dispersion = 0.3497501632926512, mean = 1.4057806704490945)
-  native: NegativeBinomial(0.3497501632926512, 0.1992275820910489)
+reparameterise(NegativeBinomial; dispersion = 0.3497501630409989, mean = 1.4057806705767262)
+  native: NegativeBinomial(0.3497501630409989, 0.1992275819617752)
 ```
 
 The fitted law has a mean of 1.41 and a dispersion of 0.35, against the true 1.6 and 0.3.
@@ -64,7 +64,7 @@ reproduction_number(Offspring(), law)
 ```
 
 ```ansi
-1.4057806704490945
+1.4057806705767262
 ```
 
 R is the mean of the fitted law.
@@ -74,7 +74,7 @@ extinction_probability(law; generations = 100)
 ```
 
 ```ansi
-0.84202947605416
+0.8420294760958082
 ```
 
 The same law works with any other function that takes an offspring law. Swapping the optimiser for a sampler changes the fit, not this call.

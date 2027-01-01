@@ -1,6 +1,6 @@
 # From a fitted generation time to R
 
-ReproductionNumber does no fitting. This demo fits a generation time to serial intervals with GenerationTime and DistributionsInference, then passes the fitted generation time to [`GrowthRate`](/lib/public#ReproductionNumber.GrowthRate). Both are in the docs environment; to run this page, see [Set up](/tutorials/index#tutorials-setup).
+ReproductionNumber does no fitting. This demo fits a generation time to serial intervals with GenerationTime and DistributionsInference, then passes the fitted generation time to [`GrowthRate`](/lib/public#ReproductionNumber.GrowthRate). The example below also uses GenerationTime, Distributions, DistributionsInference, Bijectors, Optim, CairoMakie, AlgebraOfGraphics, DataFramesMeta, and CensoredDistributions.
 
 ## Serial intervals
 
@@ -51,8 +51,8 @@ gt_fit = from_inference(prob, Optim.minimizer(fit))
 ```ansi
 Gamma distribution
 Parameters:
-  α = 2.1160715420358778
-  θ = 2.5395144222938124
+  α = 2.1160715931342553
+  θ = 2.5395143468692742
 ```
 
 The fitted generation time has a mean of about 5.4 days, against 5 days for the true one.
@@ -70,7 +70,7 @@ r = 0.1
 ```
 
 ```ansi
-(truth = 1.5774409656148782, fitted = 1.6142434512464567)
+(truth = 1.5774409656148782, fitted = 1.6142434493666469)
 ```
 
 Using the serial interval in place of the generation time is a common shortcut. The serial interval has the same mean but is wider, so it gives a lower R. Here a Gamma with the mean and variance of the observed gaps stands in for it.
